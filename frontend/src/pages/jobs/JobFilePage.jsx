@@ -184,6 +184,9 @@ export const JobFilePage = () => {
   const [companies, setCompanies] = useState([]);
   const [surveyors, setSurveyors] = useState([]);
   const [contacts, setContacts] = useState([]);
+  const [emails, setEmails] = useState([]);
+  const [emailTrackingInfo, setEmailTrackingInfo] = useState({ provider: 'resend', openTrackingAvailable: true });
+  const [previewEmail, setPreviewEmail] = useState(null);
 
   // Modals
   const [sendTermsOpen, setSendTermsOpen] = useState(false);
@@ -224,6 +227,8 @@ export const JobFilePage = () => {
       setCompanies(data.companies || []);
       setSurveyors(data.surveyors || []);
       setContacts(data.contacts || []);
+      setEmails(data.emails || []);
+      if (data.emailTrackingInfo) setEmailTrackingInfo(data.emailTrackingInfo);
     } catch (err) {
       setError(err?.message || 'Failed to load job file');
     } finally {
@@ -1044,14 +1049,93 @@ export const JobFilePage = () => {
             </div>
           )}
 
-          {/* 9. EMAILS (P40 Placeholder) */}
+          {/* 9. EMAILS (P40) */}
           {activeTab === 'emails' && (
-            <div className="p-8 text-center border border-dashed border-slate-300 rounded-xl bg-slate-50/50">
-              <Mail className="w-8 h-8 text-slate-400 mx-auto mb-2" />
-              <h3 className="text-sm font-bold text-[#0B1F4D]">Emails</h3>
-              <p className="text-xs text-slate-500 mt-1">
-                No automated email log records attached to this job view yet (populated by P40).
-              </p>
+            <div className="space-y-4">
+              {!emailTrackingInfo.openTrackingAvailable && (
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                  Active provider is <strong>SMTP</strong>: open tracking unavailable (SENT/FAILED statuses only).
+                </div>
+              )}
+              {emails.length === 0 ? (
+                <div className="p-8 text-center border border-dashed border-slate-300 rounded-xl bg-slate-50/50">
+                  <Mail className="w-8 h-8 text-slate-400 mx-auto mb-2" />
+                  <h3 className="text-sm font-bold text-[#0B1F4D]">No Emails Sent Yet</h3>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Outgoing emails for this job or linked lead will appear here with delivery/open status.
+                  </p>
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden">
+                  {emails.map((em) => (
+                    <div key={em.id} className="p-4 flex flex-wrap items-center justify-between gap-3 bg-white">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold">
+                            {em.templateKey}
+                          </span>
+                          <StatusPill status={em.status} />
+                          <span className="text-xs text-slate-500">{em.recipientEmail}</span>
+                        </div>
+                        <div className="text-sm font-bold text-[#0B1F4D]">{em.subject || '(No subject)'}</div>
+                        <div className="text-[11px] text-slate-500 flex flex-wrap gap-3">
+                          <span>Sent: {new Date(em.sentAt).toLocaleString('en-GB')}</span>
+                          {em.deliveredAt && <span>Delivered: {new Date(em.deliveredAt).toLocaleString('en-GB')}</span>}
+                          {em.openedAt && <span>Opened: {new Date(em.openedAt).toLocaleString('en-GB')}</span>}
+                          {em.clickedAt && <span>Clicked: {new Date(em.clickedAt).toLocaleString('en-GB')}</span>}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {em.htmlBody && (
+                          <button
+                            type="button"
+                            onClick={() => setPreviewEmail(em)}
+                            className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-[#0B1F4D] hover:bg-slate-50 cursor-pointer"
+                          >
+                            View Content
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await api.post(`/settings/email-logs/${em.id}/resend`, {});
+                              addToast('Email resend processed', 'success');
+                              await loadJobFile();
+                            } catch (err) {
+                              addToast(err?.message || 'Resend failed', 'error');
+                            }
+                          }}
+                          className="px-3 py-1.5 rounded-lg bg-[#0B1F4D] text-white text-xs font-bold hover:bg-[#142e6e] cursor-pointer"
+                        >
+                          Resend
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {previewEmail && (
+                <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+                  <div className="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-sm font-extrabold text-[#0B1F4D]">{previewEmail.subject}</h4>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewEmail(null)}
+                        className="text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer"
+                      >
+                        Close
+                      </button>
+                    </div>
+                    <div
+                      className="border border-slate-200 rounded-xl p-4 text-sm"
+                      dangerouslySetInnerHTML={{ __html: previewEmail.htmlBody }}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

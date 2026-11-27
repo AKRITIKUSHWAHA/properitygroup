@@ -9,6 +9,7 @@ import {
   getResend,
   handleUnconfiguredOrFailedEmail,
 } from './emailService.js';
+import { getActiveEmailProvider, maskSensitiveLinks } from './emailProvider.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const ATTACHMENTS_BASE_DIR = path.resolve(__dirname, '../../data/email_attachments');
@@ -123,6 +124,7 @@ async function dispatchCustomerStageEmail({
   templateKey,
   dedupeKey,
   jobId = null,
+  leadId = null,
   attachments = [],
 }) {
   const existingLog = await prisma.emailLog.findUnique({ where: { dedupeKey } });
@@ -143,6 +145,9 @@ async function dispatchCustomerStageEmail({
   const resend = getResend();
   const from = process.env.EMAIL_FROM || 'NJS Property Group <info@njspropertygroup.com>';
 
+  const maskedHtml = maskSensitiveLinks(wrappedHtml);
+  const provider = getActiveEmailProvider();
+
   if (!resend) {
     await handleUnconfiguredOrFailedEmail({
       to,
@@ -154,13 +159,15 @@ async function dispatchCustomerStageEmail({
     await prisma.emailLog.create({
       data: {
         jobId,
+        leadId,
         recipientEmail: to,
         recipientRole: 'CUSTOMER',
         templateKey,
         dedupeKey,
         status: 'FAILED',
+        provider,
         subject,
-        htmlBody: wrappedHtml,
+        htmlBody: maskedHtml,
         errorMessage: 'RESEND_API_KEY missing or invalid',
       },
     });
@@ -178,14 +185,16 @@ async function dispatchCustomerStageEmail({
     await prisma.emailLog.create({
       data: {
         jobId,
+        leadId,
         recipientEmail: to,
         recipientRole: 'CUSTOMER',
         templateKey,
         dedupeKey,
         status: 'SENT',
+        provider,
         providerId: resp?.data?.id || null,
         subject,
-        htmlBody: wrappedHtml,
+        htmlBody: maskedHtml,
       },
     });
     return { sent: true, providerId: resp?.data?.id || null, attachmentsCount: attachments.length };
@@ -200,13 +209,15 @@ async function dispatchCustomerStageEmail({
     await prisma.emailLog.create({
       data: {
         jobId,
+        leadId,
         recipientEmail: to,
         recipientRole: 'CUSTOMER',
         templateKey,
         dedupeKey,
         status: 'FAILED',
+        provider,
         subject,
-        htmlBody: wrappedHtml,
+        htmlBody: maskedHtml,
         errorMessage: err.message,
       },
     });
@@ -243,6 +254,7 @@ export async function sendStage1WelcomeEmail({ lead, force = false }) {
     bodyHtml,
     templateKey: 'STAGE_1_WELCOME',
     dedupeKey,
+    leadId: lead.id,
     attachments,
   });
 }
@@ -284,5 +296,6 @@ export async function sendStage2QuoteIssuedEmail({
     templateKey: 'STAGE_2_QUOTE_ISSUED',
     dedupeKey,
     jobId: quote.jobId || null,
+    leadId: quote.leadId || null,
   });
 }

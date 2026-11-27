@@ -757,22 +757,33 @@ model Appointment {
 }
 
 model EmailLog {
-  id             Int      @id @default(autoincrement())
+  id             Int       @id @default(autoincrement())
   jobId          Int?
+  leadId         Int?
   appointmentId  Int?
   recipientEmail String
   recipientRole  String?
   templateKey    String
-  dedupeKey      String   @unique
-  status         String   @default("SENT")
+  dedupeKey      String    @unique
+  status         String    @default("SENT")
+  provider       String?   @db.VarChar(32)
   providerId     String?
   subject        String?
-  htmlBody       String?  @db.LongText
-  errorMessage   String?  @db.Text
-  sentAt         DateTime @default(now())
+  htmlBody       String?   @db.LongText
+  errorMessage   String?   @db.Text
+  sentAt         DateTime  @default(now())
+  deliveredAt    DateTime?
+  openedAt       DateTime?
+  clickedAt      DateTime?
+  bouncedAt      DateTime?
+  complainedAt   DateTime?
 
   @@index([jobId])
+  @@index([leadId])
   @@index([appointmentId])
+  @@index([providerId])
+  @@index([recipientEmail])
+  @@index([status])
   @@map("email_logs")
 }
 

@@ -23,6 +23,8 @@ import availabilityRoutes from './availabilityRoutes.js';
 import bookingChangeRoutes from './bookingChangeRoutes.js';
 import propertyPulseRoutes from './propertyPulseRoutes.js';
 import { contactsRouter, propertiesRouter } from './crmEntitiesRoutes.js';
+import { handleEmailWebhook } from '../controllers/emailWebhookController.js';
+import { webhookRateLimiter } from '../middlewares/rateLimiter.js';
 
 const router = Router();
 
@@ -51,6 +53,9 @@ router.get('/health', (req, res) => {
 
 // Authentication Endpoint
 router.use('/auth', authRoutes);
+
+// Email Provider Webhook (signature verified + rate limited)
+router.post('/webhooks/email', webhookRateLimiter, handleEmailWebhook);
 
 // Superadmin Menu 1: Dashboard
 router.use('/dashboard', dashboardRoutes);

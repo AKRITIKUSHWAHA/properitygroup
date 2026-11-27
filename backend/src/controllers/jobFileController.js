@@ -8,6 +8,7 @@ import {
   getResend,
   handleUnconfiguredOrFailedEmail,
 } from '../services/emailService.js';
+import { getActiveEmailProvider } from '../services/emailProvider.js';
 
 const inlinePatchSchema = z
   .object({
@@ -148,7 +149,7 @@ export const getJobFile = async (req, res, next) => {
       });
     }
 
-    const [companies, surveyors, contacts] = await Promise.all([
+    const [companies, surveyors, contacts, emails] = await Promise.all([
       prisma.company.findMany({
         where: { status: 'ACTIVE' },
         select: { id: true, name: true, type: true, branchName: true, contactName: true, contactPhone: true, contactEmail: true },
@@ -164,14 +165,25 @@ export const getJobFile = async (req, res, next) => {
         orderBy: { name: 'asc' },
         take: 200,
       }),
+      prisma.emailLog.findMany({
+        where: {
+          OR: [{ jobId }, ...(job.leadId ? [{ leadId: job.leadId }] : [])],
+        },
+        orderBy: { sentAt: 'desc' },
+      }),
     ]);
 
+    const activeProvider = getActiveEmailProvider();
     return ApiResponse.success(res, {
       job,
       companies,
       surveyors,
       contacts,
-      emails: [], // Placeholder populated by P40
+      emails,
+      emailTrackingInfo: {
+        provider: activeProvider,
+        openTrackingAvailable: activeProvider === 'resend',
+      },
     });
   } catch (error) {
     return next(error);

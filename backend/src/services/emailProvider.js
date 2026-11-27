@@ -1,5 +1,16 @@
 import { Resend } from 'resend';
 import nodemailer from 'nodemailer';
+import { prisma } from '../config/db.js';
+
+/**
+ * Mask sensitive tokens/passwords in stored HTML bodies so secrets are never persisted in EmailLog.
+ */
+export const maskSensitiveLinks = (html) => {
+  if (!html) return html;
+  return String(html)
+    .replace(/([?&](?:token|activationToken|resetToken|password|secret)=)([^&"'\s<>]+)/gi, '$1***MASKED***')
+    .replace(/(\/(?:activate|reset-password)\/)([A-Za-z0-9._-]{12,})/gi, '$1***MASKED***');
+};
 
 /**
  * Email Provider Abstraction (Resend or SMTP via env vars).
@@ -25,9 +36,46 @@ export const isEmailProviderConfigured = () => {
   return Boolean(key && key.startsWith('re_') && key.length >= 12);
 };
 
-export const sendViaProvider = async ({ from, to, subject, html, replyTo, attachments }) => {
+export const sendViaProvider = async ({
+  from,
+  to,
+  subject,
+  html,
+  replyTo,
+  attachments,
+  jobId = null,
+  leadId = null,
+  templateKey = null,
+  recipientRole = null,
+  dedupeKey = null,
+}) => {
   const provider = getActiveEmailProvider();
   const recipients = Array.isArray(to) ? to : [to];
+
+  const writeLog = async (result) => {
+    if (!templateKey && !dedupeKey) return;
+    const key = dedupeKey || `${templateKey}:${recipients[0]}:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`;
+    try {
+      await prisma.emailLog.create({
+        data: {
+          jobId,
+          leadId,
+          recipientEmail: recipients[0] || 'unknown',
+          recipientRole,
+          templateKey: templateKey || 'GENERAL',
+          dedupeKey: key,
+          status: result.success ? 'SENT' : 'FAILED',
+          provider: result.provider || provider,
+          providerId: result.messageId || null,
+          subject,
+          htmlBody: maskSensitiveLinks(html),
+          errorMessage: result.error || null,
+        },
+      });
+    } catch {
+      // ignore duplicate dedupeKey
+    }
+  };
 
   if (provider === 'smtp') {
     if (!process.env.SMTP_HOST) {
@@ -49,12 +97,16 @@ export const sendViaProvider = async ({ from, to, subject, html, replyTo, attach
       replyTo,
       attachments,
     });
-    return { success: true, provider: 'smtp', messageId: info?.messageId || null, error: null };
+    const resObj = { success: true, provider: 'smtp', messageId: info?.messageId || null, error: null };
+    await writeLog(resObj);
+    return resObj;
   }
 
   const key = (process.env.RESEND_API_KEY || '').trim();
   if (!key || !key.startsWith('re_') || key.length < 12) {
-    return { success: false, provider: 'not_configured', error: 'RESEND_API_KEY missing or invalid', messageId: null };
+    const resObj = { success: false, provider: 'not_configured', error: 'RESEND_API_KEY missing or invalid', messageId: null };
+    await writeLog(resObj);
+    return resObj;
   }
   const resend = new Resend(key);
   const res = await resend.emails.send({
@@ -66,7 +118,11 @@ export const sendViaProvider = async ({ from, to, subject, html, replyTo, attach
     attachments,
   });
   if (res?.error) {
-    return { success: false, provider: 'resend', error: res.error.message || JSON.stringify(res.error), messageId: null };
+    const resObj = { success: false, provider: 'resend', error: res.error.message || JSON.stringify(res.error), messageId: null };
+    await writeLog(resObj);
+    return resObj;
   }
-  return { success: true, provider: 'resend', messageId: res?.data?.id || null, error: null };
+  const resObj = { success: true, provider: 'resend', messageId: res?.data?.id || null, error: null };
+  await writeLog(resObj);
+  return resObj;
 };
