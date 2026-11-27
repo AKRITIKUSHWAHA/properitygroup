@@ -17,7 +17,7 @@ import { transitionJobStage } from '../utils/jobTransitions.js';
 export const getQuotesList = async (req, res, next) => {
   try {
     const { status } = req.query;
-    const where = {};
+    const where = { deletedAt: null };
     if (status) where.status = status.toUpperCase();
 
     const quotes = await prisma.quote.findMany({
@@ -58,7 +58,7 @@ export const getQuotesList = async (req, res, next) => {
 export const getInvoicesList = async (req, res, next) => {
   try {
     const { status } = req.query;
-    const where = {};
+    const where = { deletedAt: null };
     if (status) where.status = status.toUpperCase();
 
     const invoices = await prisma.invoice.findMany({
@@ -89,6 +89,7 @@ export const getQuotationsAndPaymentsMetrics = async (req, res, next) => {
   try {
     const [totalQuoted, paidInvoices, pendingInvoices] = await Promise.all([
       prisma.quote.aggregate({
+        where: { deletedAt: null },
         _sum: { totalAmount: true },
       }),
       prisma.invoice.aggregate({
@@ -632,6 +633,123 @@ export const sendOutstandingReminders = async (req, res, next) => {
       { sentCount, skippedMaxReached, maxReminders },
       `Processed ${sentCount} payment reminder(s)`
     );
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const softDeleteQuote = async (req, res, next) => {
+  try {
+    const quoteId = parseInt(req.params.id, 10);
+    if (Number.isNaN(quoteId)) {
+      throw ApiError.badRequest('Invalid quote ID');
+    }
+
+    const quote = await prisma.quote.findUnique({
+      where: { id: quoteId },
+      include: {
+        job: {
+          include: {
+            invoices: { select: { id: true } },
+            terms: { select: { id: true, signed: true } },
+          },
+        },
+        lead: true,
+      },
+    });
+
+    if (!quote || quote.deletedAt) {
+      throw ApiError.notFound('Quotation not found');
+    }
+
+    if (quote.status === 'ACCEPTED') {
+      throw ApiError.conflict(
+        'Cannot delete an ACCEPTED quotation. Use Cancel/Supersede instead.'
+      );
+    }
+
+    if (quote.job?.invoices?.length > 0) {
+      throw ApiError.conflict(
+        'Cannot delete quotation because an invoice is linked to this job. Use Cancel/Supersede instead.'
+      );
+    }
+
+    if (quote.job?.terms?.some((t) => t.signed)) {
+      throw ApiError.conflict(
+        'Cannot delete quotation because Terms of Engagement have already been signed. Use Cancel/Supersede instead.'
+      );
+    }
+
+    const deleted = await prisma.quote.update({
+      where: { id: quote.id },
+      data: {
+        deletedAt: new Date(),
+        deletedById: req.user?.id || null,
+      },
+    });
+
+    if (quote.leadId) {
+      const remainingActiveQuotes = await prisma.quote.count({
+        where: {
+          leadId: quote.leadId,
+          deletedAt: null,
+          status: { in: ['SENT', 'ACCEPTED'] },
+        },
+      });
+      if (remainingActiveQuotes === 0 && quote.lead?.status === 'QUOTE_SENT') {
+        await prisma.lead.update({
+          where: { id: quote.leadId },
+          data: { status: 'CONTACTED' },
+        });
+      }
+    }
+
+    await prisma.auditLog.create({
+      data: {
+        jobId: quote.jobId || null,
+        userId: req.user?.id || null,
+        action: 'QUOTE_SOFT_DELETED',
+        details: `Admin ${req.user?.name || 'Admin'} soft-deleted quotation ${quote.reference}.`,
+      },
+    });
+
+    return ApiResponse.success(
+      res,
+      { quoteId: deleted.id, deletedAt: deleted.deletedAt },
+      'Quotation deleted (soft-deleted and recoverable)'
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const restoreQuote = async (req, res, next) => {
+  try {
+    const quoteId = parseInt(req.params.id, 10);
+    if (Number.isNaN(quoteId)) {
+      throw ApiError.badRequest('Invalid quote ID');
+    }
+
+    const quote = await prisma.quote.findUnique({ where: { id: quoteId } });
+    if (!quote || !quote.deletedAt) {
+      throw ApiError.notFound('Deleted quotation not found');
+    }
+
+    const restored = await prisma.quote.update({
+      where: { id: quote.id },
+      data: { deletedAt: null, deletedById: null },
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        jobId: quote.jobId || null,
+        userId: req.user?.id || null,
+        action: 'QUOTE_RESTORED',
+        details: `Admin ${req.user?.name || 'Admin'} restored quotation ${quote.reference}.`,
+      },
+    });
+
+    return ApiResponse.success(res, { quote: restored }, 'Quotation restored');
   } catch (error) {
     next(error);
   }

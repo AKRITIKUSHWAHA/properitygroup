@@ -17,7 +17,7 @@ export const getDashboardStats = async (req, res, next) => {
           where: { stage: { not: 'COMPLETE' } },
         }),
         prisma.quote.count({
-          where: { status: 'SENT' },
+          where: { status: 'SENT', deletedAt: null },
         }),
         prisma.lead.count(),
         prisma.lead.count({ where: { status: 'CONVERTED' } }),

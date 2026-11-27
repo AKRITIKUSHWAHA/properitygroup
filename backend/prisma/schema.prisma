@@ -34,6 +34,7 @@ model User {
   recordedPayments  Payment[]      @relation("RecordedPayments")
   submittedReports  ReportVersion[] @relation("SubmittedReports")
   reviewedReports   ReportVersion[] @relation("ReviewedReports")
+  deletedQuotes     Quote[]         @relation("DeletedQuotes")
 
   @@map("users")
 }
@@ -202,13 +203,17 @@ model Quote {
   status      QuoteStatus @default(DRAFT)
   validUntil  DateTime?
   acceptedAt  DateTime?
+  deletedAt   DateTime?
+  deletedById Int?
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
   job         Job?        @relation(fields: [jobId], references: [id], onDelete: Cascade)
   lead        Lead?       @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  deletedBy   User?       @relation("DeletedQuotes", fields: [deletedById], references: [id], onDelete: SetNull)
 
   @@index([jobId], map: "quotes_jobId_fkey")
   @@index([leadId], map: "quotes_leadId_fkey")
+  @@index([deletedAt])
   @@map("quotes")
 }
 

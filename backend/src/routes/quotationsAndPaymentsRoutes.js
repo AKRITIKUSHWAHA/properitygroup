@@ -10,6 +10,8 @@ import {
   updateQuoteStatus,
   settleBacsPayment,
   recordUnmatchedPayment,
+  softDeleteQuote,
+  restoreQuote,
 } from '../controllers/quotationsAndPaymentsController.js';
 import { verifyJWT, authorizeRoles } from '../middlewares/authMiddleware.js';
 
@@ -33,6 +35,8 @@ router.post('/quotes', createQuote);
 router.post('/quote', createQuote);
 router.put('/quotes/:id', updateQuote);
 router.patch('/quotes/:id', updateQuote);
+router.delete('/quotes/:id', softDeleteQuote);
+router.post('/quotes/:id/restore', restoreQuote);
 router.post('/invoices/:id/settle-bacs', settleBacsPayment);
 router.post('/payments/unmatched', recordUnmatchedPayment);
 

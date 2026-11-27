@@ -20,6 +20,7 @@ export const getCustomerQuotations = async (req, res, next) => {
     const isVerifiedCustomer = req.user?.status === 'ACTIVE' && Boolean(userEmail);
     const quotes = await prisma.quote.findMany({
       where: {
+        deletedAt: null,
         status: { in: ['SENT', 'ACCEPTED'] },
         OR: [
           ...(userId ? [{ job: { clientId: userId } }] : []),
@@ -142,7 +143,7 @@ export const acceptCustomerQuotation = async (req, res, next) => {
       });
     }
 
-    if (!quote) {
+    if (!quote || quote.deletedAt) {
       throw ApiError.notFound('Quotation not found.');
     }
 

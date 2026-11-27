@@ -94,7 +94,10 @@ export const getReportsMetrics = async (req, res, next) => {
           invoices: { select: { total: true, status: true } },
         },
       }),
-      prisma.quote.findMany({ select: { id: true, status: true, totalAmount: true } }),
+      prisma.quote.findMany({
+        where: { deletedAt: null },
+        select: { id: true, status: true, totalAmount: true },
+      }),
     ]);
 
     const totalPaid = Array.isArray(paidInvoices)
