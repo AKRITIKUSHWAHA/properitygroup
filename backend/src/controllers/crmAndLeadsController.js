@@ -38,6 +38,7 @@ export const getCrmAndLeads = async (req, res, next) => {
         callLogs: { orderBy: { callTime: 'desc' } },
         complaints: { orderBy: { createdAt: 'desc' } },
         quotes: true,
+        jobs: { select: { id: true, reference: true }, take: 1, orderBy: { createdAt: 'desc' } },
       },
       orderBy: { createdAt: 'desc' },
     });

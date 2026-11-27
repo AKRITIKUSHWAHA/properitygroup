@@ -63,6 +63,7 @@ const AdminSurveyorsPage = lazyNamed(() => import('./pages/admin/AdminSurveyorsP
 const AdminLeadsPage = lazyNamed(() => import('./pages/admin/AdminLeadsPage'), 'AdminLeadsPage');
 const AdminJobsPage = lazyNamed(() => import('./pages/admin/AdminJobsPage'), 'AdminJobsPage');
 const JobDetailsPage = lazyNamed(() => import('./pages/jobs/JobDetailsPage'), 'JobDetailsPage');
+const JobFilePage = lazyNamed(() => import('./pages/jobs/JobFilePage'), 'JobFilePage');
 const AdminQuotesPage = lazyNamed(() => import('./pages/admin/AdminQuotesPage'), 'AdminQuotesPage');
 const AdminTermsPage = lazyNamed(() => import('./pages/admin/AdminTermsPage'), 'AdminTermsPage');
 const AdminReportsPage = lazyNamed(() => import('./pages/admin/AdminReportsPage'), 'AdminReportsPage');
@@ -257,9 +258,9 @@ function AppRoutes() {
             <Route path="/admin/jobs" element={<AdminJobsPage />} />
             <Route path="/admin/job" element={<AdminJobsPage />} />
             <Route path="/admin/survey-jobs" element={<AdminJobsPage />} />
-            <Route path="/admin/jobs/:jobId" element={<JobDetailsPage />} />
-            <Route path="/admin/job/:jobId" element={<JobDetailsPage />} />
-            <Route path="/admin/survey-jobs/:jobId" element={<JobDetailsPage />} />
+            <Route path="/admin/jobs/:jobId" element={<JobFilePage />} />
+            <Route path="/admin/job/:jobId" element={<JobFilePage />} />
+            <Route path="/admin/survey-jobs/:jobId" element={<JobFilePage />} />
 
             {/* Booking Calendar + Friendly Aliases */}
             <Route path="/admin/calendar" element={<StaffCalendarPage />} />

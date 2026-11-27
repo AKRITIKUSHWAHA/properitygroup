@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Search,
   Filter,
@@ -421,6 +421,7 @@ export const AdminLeadsPage = () => {
               })(),
               owner: 'Unassigned',
               company: l.company?.name || null,
+              jobId: l.jobs?.[0]?.id || null,
               callLogs: l.callLogs || [],
               complaints: l.complaints || [],
               notes: l.propertyType || '',
@@ -446,6 +447,7 @@ export const AdminLeadsPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const location = useLocation();
+  const navigate = useNavigate();
 
   const queryFilter = useMemo(() => {
     return new URLSearchParams(location.search).get('filter') || 'All';
@@ -1238,7 +1240,14 @@ export const AdminLeadsPage = () => {
                     paginatedLeads.map((row) => (
                       <tr
                         key={row.id}
-                        onClick={() => setViewingLead(row)}
+                        onClick={() => {
+                          const linkedJobId = row.jobId || row.jobs?.[0]?.id;
+                          if (linkedJobId) {
+                            navigate(`/admin/jobs/${linkedJobId}`);
+                            return;
+                          }
+                          setViewingLead(row);
+                        }}
                         className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
                       >
                         {/* 1. Lead / Date */}

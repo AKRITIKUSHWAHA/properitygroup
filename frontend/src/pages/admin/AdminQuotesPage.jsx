@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   Search,
   Plus,
@@ -436,6 +437,7 @@ export const AdminQuotesPage = () => {
 
   const displayQuotes = apiLoaded ? apiQuotes : (quotes || []);
 
+  const navigate = useNavigate();
   // Tabs: Quotations, Invoices, Payments, Outstanding
   const [activeTab, setActiveTab] = useState('Quotations');
   const [searchTerm, setSearchTerm] = useState('');
@@ -1301,6 +1303,11 @@ export const AdminQuotesPage = () => {
         emptyTitle="No records found"
         emptyMessage="No quotations or payments match the selected criteria."
         onRowClick={(row) => {
+          const targetJobId = row.jobId || row.dbJobId;
+          if (targetJobId) {
+            navigate(`/admin/jobs/${targetJobId}`);
+            return;
+          }
           setSelectedClientEmail(row.clientEmail);
           setClientModalTab('overview');
         }}

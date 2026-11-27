@@ -11,6 +11,14 @@ import {
   rescheduleSurveyJob,
   triggerBookingReminders,
 } from '../controllers/surveyJobsController.js';
+import {
+  getJobFile,
+  inlineUpdateJobFile,
+  addJobNote,
+  sendPaymentRequest,
+  sendPaymentReminder,
+  addManualPayment,
+} from '../controllers/jobFileController.js';
 import { verifyJWT, authorizeRoles } from '../middlewares/authMiddleware.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { getStageModelMeta } from '../utils/jobStages.js';
@@ -26,6 +34,12 @@ router.get('/stage-model', (req, res) => ApiResponse.success(res, getStageModelM
 router.get('/', getSurveyJobs);
 router.get('/metrics', getSurveyJobsMetrics);
 router.post('/reminders/run', authorizeRoles('ADMIN'), triggerBookingReminders);
+router.get('/:id/file', authorizeRoles('ADMIN', 'SURVEYOR'), getJobFile);
+router.patch('/:id/inline', authorizeRoles('ADMIN'), inlineUpdateJobFile);
+router.post('/:id/notes', authorizeRoles('ADMIN', 'SURVEYOR'), addJobNote);
+router.post('/:id/payments/request', authorizeRoles('ADMIN'), sendPaymentRequest);
+router.post('/:id/payments/reminder', authorizeRoles('ADMIN'), sendPaymentReminder);
+router.post('/:id/payments/manual', authorizeRoles('ADMIN'), addManualPayment);
 router.get('/:id', getSurveyJobById);
 router.post('/', authorizeRoles('ADMIN', 'CUSTOMER'), createSurveyJob);
 router.delete('/:id', authorizeRoles('ADMIN'), deleteSurveyJob);

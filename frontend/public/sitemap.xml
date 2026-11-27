@@ -61,6 +61,16 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://njspropertygroup.com/property-intelligence</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://njspropertygroup.com/property-pulse</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://njspropertygroup.com/locations/london</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -107,6 +117,11 @@
   </url>
   <url>
     <loc>https://njspropertygroup.com/privacy-policy</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://njspropertygroup.com/complaints-procedure</loc>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
   </url>

@@ -51,6 +51,7 @@ model User {
   reviewInvitations     ReviewInvitation[] @relation("CustomerReviewInvitations")
   customerCallRequests  CallRequest[]  @relation("CustomerCallRequests")
   surveyorCallRequests  CallRequest[]  @relation("SurveyorCallRequests")
+  jobNotes              JobNote[]      @relation("JobNoteAuthor")
 
   @@map("users")
 }
@@ -187,6 +188,12 @@ model Job {
   vendorName              String?
   vendorPhone             String?
   accessInstructions      String?          @db.Text
+  accessArrangement       String?
+  keyholderName           String?
+  keyholderPhone          String?
+  keyholderEmail          String?
+  parkingDetails          String?          @db.Text
+  clientAccessNote        String?          @db.Text
   cancelled               Boolean          @default(false)
   cancelledAt             DateTime?
   cancellationReason      String?          @db.Text
@@ -222,6 +229,7 @@ model Job {
   documents               Document[]
   reportVersions          ReportVersion[]
   conversations           Conversation[]
+  jobNotes                JobNote[]
 
   @@index([clientId], map: "jobs_clientId_fkey")
   @@index([companyId], map: "jobs_companyId_fkey")
@@ -908,4 +916,20 @@ model NewsItem {
 
   @@index([status, category, publishedAt])
   @@map("news_items")
+}
+
+model JobNote {
+  id         Int      @id @default(autoincrement())
+  jobId      Int
+  authorId   Int?
+  authorName String
+  noteType   String   @default("INTERNAL") @db.VarChar(24)
+  content    String   @db.Text
+  createdAt  DateTime @default(now())
+  job        Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  author     User?    @relation("JobNoteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([jobId])
+  @@index([authorId])
+  @@map("job_notes")
 }

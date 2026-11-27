@@ -124,6 +124,19 @@ export const getSurveyJobById = async (req, res, next) => {
       throw ApiError.notFound(`Job #${id} not found`);
     }
 
+    if (req.user?.role === 'CUSTOMER') {
+      if (job.clientId !== req.user.id) {
+        throw ApiError.forbidden('You can only view your own jobs');
+      }
+      return ApiResponse.success(res, { job: toCustomerJobDTO(job) });
+    }
+    if (req.user?.role === 'SURVEYOR') {
+      if (job.surveyorId !== req.user.id) {
+        throw ApiError.forbidden('You can only view jobs assigned to you');
+      }
+      return ApiResponse.success(res, { job: toSurveyorJobDTO(job) });
+    }
+
     return ApiResponse.success(res, { job });
   } catch (error) {
     next(error);
