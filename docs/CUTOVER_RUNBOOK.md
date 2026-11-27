@@ -26,3 +26,25 @@
   - On-call: Engineering lead + Natasha (Owner).
   - **Rollback Plan:** Re-point DNS/form links back to SurveyBooker; NJS DB remains intact (all SB records tagged `importBatchId`).
   - **Cancellation Gate:** Only after 7 clean days with zero missed leads may SurveyBooker subscription be cancelled.
+
+## Go-Live Day Runbook (Extends P43)
+
+1. **Freeze**: Freeze SurveyBooker edits and non-essential code merges 2 hours before cutover.
+2. **Final Backup**: Run `node backend/scripts/backup_and_restore.js --backup` and verify the archive with `--verify`.
+3. **Deploy**: Merge `staging` -> `main`, approve the GitHub Actions `production` environment gate (`scripts/golive_check.js` + `npx prisma migrate deploy` + Railway/Netlify deploy).
+4. **Smoke Test with Real Mailbox**: Submit 1 real enquiry using a real mailbox; confirm Stage 1 Welcome email arrives (no price), admin issues quote, Stage 2 Quote email arrives (with price + portal link), customer accepts -> signs terms -> claims BACS -> admin verifies payment -> appointment booked -> report released.
+5. **Switch Lead Sources**: Update LSD webhook URL/secret and any external form embeds to production NJS endpoints.
+6. **48-Hour Monitoring**: Watch `/api/v1/health`, Railway logs, `EmailLog` (`FAILED`/`BOUNCED`), and owner alert emails continuously for 48 hours.
+7. **Rollback Criteria**: Trigger immediate rollback (Railway/Netlify deploy rollback + `backup_and_restore.js` DB restore + DNS/LSD revert to SurveyBooker) if:
+   - `/api/v1/health` fails for > 2 minutes, OR
+   - Lead ingestion/LSD webhook drops any enquiry, OR
+   - Any cross-customer data leak or auth bypass is observed, OR
+   - Payment/terms stage transitions fail on live instructions.
+
+## Post-Launch Week Checklist (Daily T+1 to T+7)
+
+- [ ] Review **Email Logs** (`Admin > Settings > Email Logs`) for any `FAILED` or `BOUNCED` emails; resend or correct client email.
+- [ ] Review **Webhook / LSD Logs** for any failed or rejected webhook payloads.
+- [ ] Review **Server Error Logs** (Railway) for any `HTTP_5XX` alerts.
+- [ ] Review **Messages Inbox** for any unanswered customer messages (`AWAITING_STAFF` / unread > 24h).
+- [ ] Confirm **Daily Automated Backup** (`backup_and_restore.js --backup`) completed cleanly.

@@ -54,3 +54,5 @@ njs-proprty-group/
 
 
 backend/backups/
+
+backend/data/private_*
