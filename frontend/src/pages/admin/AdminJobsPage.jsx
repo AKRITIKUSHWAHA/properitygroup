@@ -411,8 +411,12 @@ export const AdminJobsPage = () => {
     };
 
     fetchBackendJobs();
+    const intervalId = setInterval(fetchBackendJobs, 30000);
+    window.addEventListener('focus', fetchBackendJobs);
     return () => {
       isMounted = false;
+      clearInterval(intervalId);
+      window.removeEventListener('focus', fetchBackendJobs);
     };
   }, []);
 

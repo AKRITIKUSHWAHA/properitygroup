@@ -9,6 +9,7 @@ import {
 } from '../services/emailService.js';
 import { ensureCustomerUser, generateActivationToken } from '../services/customerUserService.js';
 import { notifyAdmins } from '../services/adminNotificationService.js';
+import { transitionJobStage } from '../utils/jobTransitions.js';
 
 /**
  * Superadmin Menu 8: Quotations & Payments (UK 20% VAT, Invoicing, Stripe & BACS)
@@ -358,29 +359,26 @@ export const settleBacsPayment = async (req, res, next) => {
       throw ApiError.notFound('Invoice record not found');
     }
 
-    const transactionOps = [
-      prisma.invoice.update({
-        where: { id: invoiceId },
-        data: {
-          status: 'PAID',
-          paymentMethod: 'BACS_TRANSFER',
-          bacsReference: bacsReference || `BACS-${Date.now()}`,
-          paidAt: new Date(),
-        },
-      }),
-    ];
+    const updated = await prisma.invoice.update({
+      where: { id: invoiceId },
+      data: {
+        status: 'PAID',
+        paymentMethod: 'BACS_TRANSFER',
+        bacsReference: bacsReference || `BACS-${Date.now()}`,
+        paidAt: new Date(),
+      },
+    });
 
-    // Advance job to PAID if currently before PAID
-    if (invoice.job && ['QUOTE', 'ACCEPTED'].includes(invoice.job.stage)) {
-      transactionOps.push(
-        prisma.job.update({
-          where: { id: invoice.jobId },
-          data: { stage: 'PAID' },
-        })
-      );
+    // Advance job to PAID (explicit, idempotent, audit-logged; never goes backwards)
+    if (invoice.jobId) {
+      await transitionJobStage({
+        jobId: invoice.jobId,
+        targetStage: 'PAID',
+        userId: req.user?.id || null,
+        allowSkipIfLower: true,
+        reason: `BACS payment £${invoice.total} verified & settled by admin (Ref: ${bacsReference || 'Bank Transfer'}).`,
+      }).catch((err) => console.error('[BACS stage transition error]:', err.message));
     }
-
-    const [updated] = await prisma.$transaction(transactionOps);
 
     await prisma.auditLog.create({
       data: {

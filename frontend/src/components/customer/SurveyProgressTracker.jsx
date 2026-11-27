@@ -58,20 +58,32 @@ export const computeRICSStage = (job, apiTracking = null, userEmail = '') => {
   return step;
 };
 
-export const getSurveyStages = (job) => {
-  const property = job?.property || 'the property';
+const formatStepTimestamp = (isoOrDate) => {
+  if (!isoOrDate) return null;
+  const d = new Date(isoOrDate);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+};
+
+export const getSurveyStages = (job, apiTracking = null) => {
+  const property = job?.property || apiTracking?.propertyAddress || 'the property';
   const surveyorVal = typeof job?.surveyor === 'object' ? (job?.surveyor?.name || '') : String(job?.surveyor || '');
   const surveyor = (surveyorVal && !['pending allocation', 'unassigned', 'tbd', 'none', ''].includes(surveyorVal.toLowerCase().trim()))
     ? surveyorVal
     : 'Assigned Chartered Surveyor';
   const fee = job?.quote?.baseFee ? `£${job.quote.baseFee.toFixed(2)} (+VAT)` : 'agreed fee';
+  const apiSteps = Array.isArray(apiTracking?.steps) ? apiTracking.steps : [];
+  const stepTime = (stepNum, fallback) => {
+    const found = apiSteps.find((s) => s.step === stepNum);
+    return formatStepTimestamp(found?.time) || fallback;
+  };
 
   return [
     {
       step: 1,
       title: 'Enquiry Received',
       shortName: 'Enquiry',
-      date: job?.date ? `Logged: ${job.date}` : 'Recently',
+      date: stepTime(1, job?.date ? `Logged: ${job.date}` : 'Logged'),
       icon: Send,
       desc: `Survey instruction logged for ${property} via online portal.`,
     },
@@ -79,7 +91,7 @@ export const getSurveyStages = (job) => {
       step: 2,
       title: 'Quote Issued',
       shortName: 'Quote',
-      date: 'NJS Estimating',
+      date: stepTime(2, 'Issued'),
       icon: FileText,
       desc: `Fixed-price fee proposal ${fee} issued by NJS estimating team.`,
     },
@@ -87,7 +99,7 @@ export const getSurveyStages = (job) => {
       step: 3,
       title: 'Quote Accepted',
       shortName: 'Accepted',
-      date: 'Client Instruction',
+      date: stepTime(3, 'Pending'),
       icon: CheckCircle2,
       desc: `Customer confirmed instruction for ${job?.surveyType || 'RICS Survey'}.`,
     },
@@ -95,7 +107,7 @@ export const getSurveyStages = (job) => {
       step: 4,
       title: 'Terms Signed',
       shortName: 'Signed',
-      date: job?.termsStatus === 'Signed' ? 'Executed' : 'Pending',
+      date: stepTime(4, job?.termsStatus === 'Signed' ? 'Signed' : 'Pending'),
       icon: FileCheck,
       desc: 'RICS Letter of Engagement digitally executed under RICS regulatory governance.',
     },
@@ -103,11 +115,11 @@ export const getSurveyStages = (job) => {
       step: 5,
       title: 'Payment Confirmed',
       shortName: 'Bank Transfer',
-      date: job?.paymentStatus === 'Paid'
+      date: stepTime(5, job?.paymentStatus === 'Paid'
         ? 'Settled'
         : (job?.paymentStatus === 'Claimed (Verification Pending)' || job?.paymentStatus === 'Claimed' || job?.paymentStatus?.includes('Claimed'))
         ? 'Verification Pending'
-        : 'Pending',
+        : 'Pending'),
       icon: Building2,
       desc: job?.paymentStatus === 'Paid'
         ? 'Bank transfer verified and cleared in full. Official VAT receipt available in portal.'
@@ -119,7 +131,7 @@ export const getSurveyStages = (job) => {
       step: 6,
       title: 'Appointment Booked',
       shortName: 'Booked',
-      date: job?.date ? `${job.date}, ${job.timeSlot || 'Confirmed slot'}` : 'Scheduled',
+      date: stepTime(6, job?.date && !String(job.date).toLowerCase().includes('tbd') ? `${job.date}, ${job.timeSlot || 'Confirmed slot'}` : 'Pending'),
       icon: CalendarCheck,
       desc: `Inspection confirmed with ${surveyor}. Access arranged directly with selling agent.`,
     },
@@ -127,7 +139,7 @@ export const getSurveyStages = (job) => {
       step: 7,
       title: 'Inspection Completed',
       shortName: 'Inspected',
-      date: 'Field Inspection',
+      date: stepTime(7, 'Pending'),
       icon: Eye,
       desc: `Physical on-site inspection concluded by ${surveyor}.`,
     },
@@ -135,7 +147,7 @@ export const getSurveyStages = (job) => {
       step: 8,
       title: 'Report Preparation',
       shortName: 'Drafting',
-      date: 'Drafting',
+      date: stepTime(8, 'Pending'),
       icon: Sparkles,
       desc: 'Surveyor drafting technical condition ratings and analyzing photographic evidence.',
     },
@@ -143,7 +155,7 @@ export const getSurveyStages = (job) => {
       step: 9,
       title: 'Quality Check',
       shortName: 'QA Review',
-      date: 'Peer Review',
+      date: stepTime(9, 'Pending'),
       icon: ShieldCheck,
       desc: 'Lead Surveyor auditing defect ratings against RICS Home Survey Standard.',
     },
@@ -151,7 +163,7 @@ export const getSurveyStages = (job) => {
       step: 10,
       title: 'Report Delivered',
       shortName: 'Delivered',
-      date: 'Available Now',
+      date: stepTime(10, 'Pending'),
       icon: Download,
       desc: 'Final accredited survey report published to your customer portal for instant download.',
     },
@@ -160,9 +172,9 @@ export const getSurveyStages = (job) => {
 
 export const SURVEY_STAGES = getSurveyStages(null);
 
-export const SurveyProgressTracker = ({ currentStep = 7, job = null }) => {
+export const SurveyProgressTracker = ({ currentStep = 7, job = null, apiTracking = null }) => {
   const [selectedStep, setSelectedStep] = useState(currentStep);
-  const stages = getSurveyStages(job);
+  const stages = getSurveyStages(job, apiTracking);
 
   useEffect(() => {
     setSelectedStep(currentStep);

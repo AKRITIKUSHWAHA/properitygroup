@@ -3677,10 +3677,11 @@ export const CustomerTrackSurveyPage = () => {
   const isDemo = userEmail === 'customer@demo.com';
 
   useEffect(() => {
-    Promise.allSettled([
-      customerTrackSurveyApi.getTracking(),
-      customerDashboardApi.getDashboard(),
-    ]).then(([trackRes, dashRes]) => {
+    const fetchTracking = () => {
+      Promise.allSettled([
+        customerTrackSurveyApi.getTracking(),
+        customerDashboardApi.getDashboard(),
+      ]).then(([trackRes, dashRes]) => {
       const trackPayload = trackRes.status === 'fulfilled' ? (trackRes.value?.currentStage || trackRes.value?.currentStep || trackRes.value?.jobReference || trackRes.value?.reference ? trackRes.value : (trackRes.value?.data || trackRes.value)) : null;
       if (trackPayload && (trackPayload.currentStage || trackPayload.jobReference || trackPayload.reference || trackPayload.currentStep || trackPayload.propertyAddress || trackPayload.property)) {
         setApiTracking(trackPayload);
@@ -3747,6 +3748,15 @@ export const CustomerTrackSurveyPage = () => {
         } catch (err) { console.warn('Customer local state note:', err); }
       }
     }).catch((err) => { console.warn('Customer action sync note:', err); });
+    };
+
+    fetchTracking();
+    const intervalId = setInterval(fetchTracking, 30000);
+    window.addEventListener('focus', fetchTracking);
+    return () => {
+      clearInterval(intervalId);
+      window.removeEventListener('focus', fetchTracking);
+    };
   }, [userEmail]);
 
   useEffect(() => {
@@ -4107,6 +4117,7 @@ export const CustomerTrackSurveyPage = () => {
 
       <SurveyProgressTracker
         currentStep={currentStep}
+        apiTracking={apiTracking}
         job={{
           ...(myJob || {}),
           id: refNo,

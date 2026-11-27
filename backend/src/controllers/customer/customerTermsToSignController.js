@@ -6,6 +6,7 @@ import { sendTermsSignedEmail } from '../../services/emailService.js';
 import { notifyAdmins } from '../../services/adminNotificationService.js';
 import { generateTermReference } from '../../utils/references.js';
 import { toCustomerTermDTO } from '../../utils/dto.js';
+import { transitionJobStage } from '../../utils/jobTransitions.js';
 
 /**
  * Customer Menu 7: Terms to Sign (/customer/terms-to-sign)
@@ -162,30 +163,34 @@ export const executeDigitalSignature = async (req, res, next) => {
         },
       });
 
-      if (term.jobId && (!term.job?.stage || ['QUOTE_ISSUED', 'QUOTE_ACCEPTED'].includes(term.job.stage))) {
-        await prisma.job.update({
-          where: { id: term.jobId },
-          data: { stage: 'TERMS_SIGNED' },
-        }).catch(async (err) => {
-          console.error('[Terms Job stage update error]:', err.message);
-          await prisma.auditLog.create({
-            data: {
+      // Advance job stage to TERMS_SIGNED after Term is recorded in DB
+      if (term.jobId) {
+        try {
+          if (term.job?.stage === 'QUOTE_ISSUED') {
+            await transitionJobStage({
               jobId: term.jobId,
+              targetStage: 'QUOTE_ACCEPTED',
               userId: userId || null,
-              action: 'STAGE_UPDATE_FAILED',
-              details: `Failed to update job stage on terms sign: ${err.message}`,
-            },
-          }).catch((ae) => console.error('[AuditLog fallback error]:', ae.message));
-        });
+              allowSkipIfLower: true,
+              reason: 'Auto-confirmed quotation acceptance prior to Terms signature.',
+            });
+          }
+          await transitionJobStage({
+            jobId: term.jobId,
+            targetStage: 'TERMS_SIGNED',
+            userId: userId || null,
+            allowSkipIfLower: true,
+            reason: `RICS Terms of Engagement digitally signed by ${req.user?.name || 'Client'}.`,
+          });
+        } catch (err) {
+          console.error('[Terms Job stage update error]:', err.message);
+        }
       }
     } else {
-      // Find matching job for user to create a real term
+      // Find matching job for user (strictly by clientId) to create/sign a real term
       const matchingJob = await prisma.job.findFirst({
         where: {
-          OR: [
-            ...(userEmail ? [{ clientEmail: userEmail }] : []),
-            ...(userId ? [{ clientId: userId }] : []),
-          ],
+          clientId: userId,
         },
         orderBy: { createdAt: 'desc' },
       });
@@ -239,6 +244,28 @@ export const executeDigitalSignature = async (req, res, next) => {
             },
             include: { job: true },
           });
+        }
+
+        // Advance matchingJob stage to TERMS_SIGNED after Term is recorded in DB
+        try {
+          if (matchingJob.stage === 'QUOTE_ISSUED') {
+            await transitionJobStage({
+              jobId: matchingJob.id,
+              targetStage: 'QUOTE_ACCEPTED',
+              userId: userId || null,
+              allowSkipIfLower: true,
+              reason: 'Auto-confirmed quotation acceptance prior to Terms signature.',
+            });
+          }
+          await transitionJobStage({
+            jobId: matchingJob.id,
+            targetStage: 'TERMS_SIGNED',
+            userId: userId || null,
+            allowSkipIfLower: true,
+            reason: `RICS Terms of Engagement digitally signed by ${req.user?.name || 'Client'}.`,
+          });
+        } catch (err) {
+          console.error('[Terms matchingJob stage update error]:', err.message);
         }
       } else {
         throw ApiError.notFound('Terms agreement or active instruction not found for this account.');

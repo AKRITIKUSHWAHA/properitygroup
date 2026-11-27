@@ -844,6 +844,7 @@ export const CustomerDashboardPage = () => {
           </div>
           <SurveyProgressTracker
             currentStep={computeRICSStage(resolvedCustomerJob, apiTracking, userEmail)}
+            apiTracking={apiTracking}
             job={resolvedCustomerJob}
           />
         </div>
