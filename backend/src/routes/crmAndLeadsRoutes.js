@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   getCrmAndLeads,
   getCrmMetrics,
+  getClientFile,
   createLead,
   updateLeadStatus,
   deleteLead,
@@ -24,6 +25,7 @@ router.use(authorizeRoles('ADMIN'));
 // Menu 5: CRM & Leads Endpoints
 router.get('/', getCrmAndLeads);
 router.get('/metrics', getCrmMetrics);
+router.get('/client-file', getClientFile);
 router.post('/', createLead);
 router.delete('/:id', deleteLead);
 router.patch('/:id/status', updateLeadStatus);

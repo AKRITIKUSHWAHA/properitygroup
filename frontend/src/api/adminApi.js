@@ -132,6 +132,13 @@ export const adminCrmAndLeadsApi = {
     leadsCache.invalidate();
     return api.patch(`/crm-and-leads/complaints/${id}/resolve`, { resolutionNotes: notes });
   },
+  getClientFile: ({ leadId, jobId, email } = {}) => {
+    const qs = new URLSearchParams();
+    if (leadId) qs.set('leadId', String(leadId));
+    if (jobId) qs.set('jobId', String(jobId));
+    if (email) qs.set('email', String(email));
+    return api.get(`/crm-and-leads/client-file?${qs.toString()}`);
+  },
 };
 
 // Menu 6: Survey Jobs

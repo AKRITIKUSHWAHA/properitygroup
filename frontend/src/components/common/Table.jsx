@@ -24,6 +24,7 @@ export const Table = ({
   initialSortKey = null,
   initialSortDir = 'asc',
   keyExtractor = (item, index) => item.id || index,
+  onRowClick = null,
 }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [sortKey, setSortKey] = useState(initialSortKey);
@@ -109,7 +110,23 @@ export const Table = ({
               );
 
               return (
-                <div key={rowKey} className="p-3.5 space-y-2.5 bg-white hover:bg-slate-50/60 transition-colors">
+                <div
+                  key={rowKey}
+                  onClick={onRowClick ? (e) => {
+                    if (e.target.closest('button, a, input, select, textarea, [data-row-click-ignore]')) return;
+                    onRowClick(row);
+                  } : undefined}
+                  role={onRowClick ? 'button' : undefined}
+                  tabIndex={onRowClick ? 0 : undefined}
+                  onKeyDown={onRowClick ? (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      if (e.target.closest('button, a, input, select, textarea, [data-row-click-ignore]')) return;
+                      e.preventDefault();
+                      onRowClick(row);
+                    }
+                  } : undefined}
+                  className={`p-3.5 space-y-2.5 bg-white hover:bg-slate-50/60 transition-colors ${onRowClick ? 'cursor-pointer' : ''}`}
+                >
                   {/* Card Header: Primary identifier + Status & Actions */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
@@ -238,7 +255,20 @@ export const Table = ({
                   return (
                     <tr
                       key={rowKey}
-                      className="hover:bg-slate-50/80 transition-colors group"
+                      onClick={onRowClick ? () => onRowClick(row, rowIdx) : undefined}
+                      onKeyDown={
+                        onRowClick
+                          ? (e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                onRowClick(row, rowIdx);
+                              }
+                            }
+                          : undefined
+                      }
+                      role={onRowClick ? 'button' : undefined}
+                      tabIndex={onRowClick ? 0 : undefined}
+                      className={`hover:bg-slate-50/80 transition-colors group ${onRowClick ? 'cursor-pointer focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#2563EB]/40' : ''}`}
                     >
                       {columns.map((col, colIdx) => {
                         const val = col.key ? row[col.key] : null;

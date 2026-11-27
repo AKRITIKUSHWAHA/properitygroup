@@ -16,6 +16,7 @@ import {
   PhoneCall,
   Copy,
   Pencil,
+  Trash2,
 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
 import { Tabs } from '../../components/common/Tabs';
@@ -66,6 +67,7 @@ const QuoteRowActions = ({
   onDownloadReceipt,
   onResendQuote,
   onOpenClientProfile,
+  onDelete,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [coords, setCoords] = useState({ top: null, bottom: null, left: null });
@@ -285,6 +287,24 @@ const QuoteRowActions = ({
               <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
               <span>Copy Property Address</span>
             </button>
+
+            {onDelete && (
+              <>
+                <div className="h-px bg-slate-100 my-1" />
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsOpen(false);
+                    onDelete(quote);
+                  }}
+                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer text-left"
+                >
+                  <Trash2 className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                  <span>Delete Quotation</span>
+                </button>
+              </>
+            )}
           </div>,
           document.body
         )}
@@ -426,6 +446,32 @@ export const AdminQuotesPage = () => {
   const [isNewQuoteModalOpen, setIsNewQuoteModalOpen] = useState(false);
   const [selectedQuoteDetail, setSelectedQuoteDetail] = useState(null);
   const [selectedClientEmail, setSelectedClientEmail] = useState(null);
+  const [quoteToDelete, setQuoteToDelete] = useState(null);
+  const [isDeletingQuote, setIsDeletingQuote] = useState(false);
+
+  const handleConfirmDeleteQuote = async () => {
+    if (!quoteToDelete) return;
+    const targetId = quoteToDelete.dbId || quoteToDelete.id;
+    setIsDeletingQuote(true);
+    try {
+      await adminQuotationsAndPaymentsApi.deleteQuote(targetId);
+      setApiQuotes((prev) => prev.filter((q) => (q.dbId || q.id) !== targetId));
+      addToast({
+        type: 'success',
+        title: 'Quotation Deleted',
+        message: `Quotation ${quoteToDelete.refNo || targetId} has been removed from active lists.`,
+      });
+      setQuoteToDelete(null);
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Cannot Delete Quotation',
+        message: err?.message || 'Failed to delete quotation.',
+      });
+    } finally {
+      setIsDeletingQuote(false);
+    }
+  };
   const [clientModalTab, setClientModalTab] = useState('calls');
 
   // BACS Settlement Modal State (Client Point 16)
@@ -997,50 +1043,22 @@ export const AdminQuotesPage = () => {
     }
   };
 
-  // Clean, Fluid & Responsive 6-Column Specification (Fits on all screens without horizontal cutoff)
+  // Reordered Columns: 1) Customer Name, 2) Property Address + Service, 3) Quote Reference, 4) Fee, 5) Date, 6) Status, 7) Actions
   const columns = [
     {
-      key: 'refNo',
-      header: 'Quote Ref / Date',
-      sortable: true,
-      className: 'w-[16%] min-w-[100px]',
-      render: (val, row) => (
-        <div className="truncate">
-          <button
-            onClick={() => setSelectedQuoteDetail(row)}
-            className="text-[#2563EB] hover:text-[#0B1F4D] font-mono font-bold hover:underline cursor-pointer block truncate"
-            title="Click to view full quote breakdown"
-          >
-            {val}
-          </button>
-          <div className="text-[11px] text-slate-500 font-mono mt-0.5">{row.date}</div>
-          <div className="text-[10px] text-slate-400 font-mono mt-0.5 truncate">
-            {row.invoiceNo}
-          </div>
-        </div>
-      ),
-    },
-    {
       key: 'client',
-      header: 'Customer',
+      header: 'Customer Name',
       sortable: true,
-      className: 'w-[23%] min-w-[125px]',
+      className: 'w-[20%] min-w-[130px]',
       render: (val, row) => {
         const displayName = resolveQuoteClientName(val, row?.clientEmail);
         const displayPhone = resolveQuoteClientPhone(row?.clientPhone, row?.clientEmail);
         return (
           <div className="min-w-0">
-            <button
-              onClick={() => {
-                setSelectedClientEmail(row.clientEmail);
-                setClientModalTab('calls');
-              }}
-              className="text-left font-bold text-slate-900 hover:text-[#2563EB] hover:underline flex items-center gap-1 group cursor-pointer max-w-full"
-              title="Click to view client profile, call notes & complaints"
-            >
+            <div className="font-bold text-slate-900 flex items-center gap-1 max-w-full">
               <span className="truncate">{displayName}</span>
-              <PhoneCall className="w-3 h-3 text-[#2563EB] opacity-60 group-hover:opacity-100 transition-opacity shrink-0" />
-            </button>
+              <PhoneCall className="w-3 h-3 text-[#2563EB] opacity-60 shrink-0" />
+            </div>
             <div className="text-[11px] text-slate-500 truncate mt-0.5">{row.clientEmail}</div>
             <div className="text-[10px] text-slate-400 font-mono truncate">{displayPhone}</div>
           </div>
@@ -1049,9 +1067,9 @@ export const AdminQuotesPage = () => {
     },
     {
       key: 'property',
-      header: 'Property & Service',
+      header: 'Property Address + Service',
       sortable: true,
-      className: 'w-[27%] min-w-[135px]',
+      className: 'w-[25%] min-w-[140px]',
       render: (val, row) => (
         <div className="min-w-0">
           <div className="font-bold text-[#0B1F4D] text-xs truncate" title={val}>
@@ -1068,10 +1086,24 @@ export const AdminQuotesPage = () => {
       ),
     },
     {
-      key: 'totalAmount',
-      header: 'Fee & UK VAT',
+      key: 'refNo',
+      header: 'Quote Reference',
       sortable: true,
-      className: 'w-[18%] min-w-[105px]',
+      className: 'w-[14%] min-w-[100px]',
+      render: (val, row) => (
+        <div className="truncate">
+          <span className="text-[#2563EB] font-mono font-bold block truncate">{val}</span>
+          <div className="text-[10px] text-slate-400 font-mono mt-0.5 truncate">
+            {row.invoiceNo}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'totalAmount',
+      header: 'Fee',
+      sortable: true,
+      className: 'w-[14%] min-w-[95px]',
       render: (val, row) => (
         <div className="font-mono min-w-0">
           <div className="font-black text-xs sm:text-sm text-[#0B1F4D]">
@@ -1084,16 +1116,25 @@ export const AdminQuotesPage = () => {
       ),
     },
     {
+      key: 'date',
+      header: 'Date',
+      sortable: true,
+      className: 'w-[10%] min-w-[80px]',
+      render: (val) => <span className="text-[11px] text-slate-600 font-mono">{val}</span>,
+    },
+    {
       key: 'status',
       header: 'Status',
       sortable: true,
-      className: 'w-[12%] min-w-[85px]',
+      className: 'w-[11%] min-w-[85px]',
       render: (val, row) => renderStatusBadge(val, row),
     },
     {
       key: 'actions',
-      header: 'Actions', sortable: false, headerClassName: 'text-right w-[8%] min-w-[44px]',
-      className: 'text-right w-[5%] min-w-[44px] pr-3 sm:pr-4',
+      header: 'Actions',
+      sortable: false,
+      headerClassName: 'text-right w-[6%] min-w-[44px]',
+      className: 'text-right w-[6%] min-w-[44px] pr-3 sm:pr-4',
       render: (_, row) => (
         <QuoteRowActions
           quote={row}
@@ -1103,6 +1144,7 @@ export const AdminQuotesPage = () => {
           onRecordBacs={handleOpenBacsModal}
           onDownloadReceipt={handleDownloadReceipt}
           onResendQuote={handleSendQuote}
+          onDelete={(q) => setQuoteToDelete(q)}
           onOpenClientProfile={(email, tab) => {
             setSelectedClientEmail(email);
             setClientModalTab(tab);
@@ -1257,6 +1299,10 @@ export const AdminQuotesPage = () => {
         pageSize={pageSize}
         emptyTitle="No records found"
         emptyMessage="No quotations or payments match the selected criteria."
+        onRowClick={(row) => {
+          setSelectedClientEmail(row.clientEmail);
+          setClientModalTab('overview');
+        }}
       />
 
       {/* MODAL 1: "+ New Quotation" Form with Live Total */}
@@ -1846,6 +1892,47 @@ export const AdminQuotesPage = () => {
         clientEmail={selectedClientEmail}
         initialTab={clientModalTab}
       />
+
+      {/* MODAL 4: Confirm Soft Delete Quotation */}
+      <Modal
+        isOpen={!!quoteToDelete}
+        onClose={() => !isDeletingQuote && setQuoteToDelete(null)}
+        title="Delete Quotation"
+        size="sm"
+        footer={
+          <div className="flex items-center justify-end gap-2.5 w-full">
+            <button
+              type="button"
+              disabled={isDeletingQuote}
+              onClick={() => setQuoteToDelete(null)}
+              className="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={isDeletingQuote}
+              onClick={handleConfirmDeleteQuote}
+              className="px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {isDeletingQuote ? 'Deleting...' : 'Delete Quotation'}
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-3 text-sm text-slate-700">
+          <p>
+            Are you sure you want to delete quotation{' '}
+            <strong className="font-mono text-[#0B1F4D]">
+              {quoteToDelete?.refNo || quoteToDelete?.id}
+            </strong>
+            ?
+          </p>
+          <p className="text-xs text-slate-500">
+            This will remove the quotation from active admin and customer lists while keeping the associated lead/job intact. Accepted quotes or quotes linked to invoices/signed terms cannot be deleted.
+          </p>
+        </div>
+      </Modal>
     </div>
   );
 };

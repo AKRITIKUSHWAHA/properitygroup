@@ -20,12 +20,15 @@ import {
   Briefcase,
   ShieldCheck,
   Tag,
+  FileText,
+  MessageSquare,
 } from 'lucide-react';
 import { useClientProfiles } from '../../mock/clientProfiles';
 import { useToast } from '../ToastContext';
 import { useAuth } from '../../auth/AuthContext';
+import { adminCrmAndLeadsApi } from '../../api/adminApi';
 
-export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, initialTab = 'calls' }) => {
+export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, initialTab = 'overview' }) => {
   const { addToast } = useToast();
   const { user } = useAuth();
   const { profiles, addCallLog, addComplaint, updateComplaint } = useClientProfiles();
@@ -35,12 +38,14 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, initial
     [user?.firstName, user?.lastName].filter(Boolean).join(' ') ||
     '';
 
-  const [activeTab, setActiveTab] = useState(initialTab); // 'calls', 'complaints', 'overview'
+  const [activeTab, setActiveTab] = useState(initialTab); // 'overview', 'calls', 'complaints', 'quotes', 'documents'
   const [isAddingCall, setIsAddingCall] = useState(false);
   const [isAddingComplaint, setIsAddingComplaint] = useState(false);
   const [resolvingComplaintId, setResolvingComplaintId] = useState(null);
   const [resolutionText, setResolutionText] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [clientFile, setClientFile] = useState(null);
+  const [isLoadingFile, setIsLoadingFile] = useState(false);
 
   // Keep activeTab in sync when initialTab changes on open
   React.useEffect(() => {
@@ -48,6 +53,37 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, initial
       setActiveTab(initialTab);
     }
   }, [initialTab, isOpen]);
+
+  const fetchClientFile = React.useCallback(async () => {
+    const emailParam = clientEmail || lead?.customerEmail || lead?.email || '';
+    const leadParam = lead?.dbId || (typeof lead?.id === 'number' ? lead.id : null);
+    const jobParam = jobId || null;
+    if (!emailParam && !leadParam && !jobParam) return;
+    setIsLoadingFile(true);
+    try {
+      const res = await adminCrmAndLeadsApi.getClientFile({
+        email: emailParam || undefined,
+        leadId: leadParam || undefined,
+        jobId: jobParam || undefined,
+      });
+      const payload = res?.data || res;
+      if (payload) {
+        setClientFile(payload);
+      }
+    } catch {
+      // Fallback to local/lead props if endpoint is unavailable
+    } finally {
+      setIsLoadingFile(false);
+    }
+  }, [clientEmail, lead?.customerEmail, lead?.email, lead?.dbId, lead?.id, jobId]);
+
+  React.useEffect(() => {
+    if (isOpen) {
+      fetchClientFile();
+    } else {
+      setClientFile(null);
+    }
+  }, [isOpen, fetchClientFile]);
 
   // Form states for new Call Note
   const [callForm, setCallForm] = useState({
@@ -71,25 +107,72 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, initial
 
   // Retrieve client profile or fallback to lead's real information
   const existingProfile = clientEmail ? profiles[clientEmail] : null;
+  const apiClient = clientFile?.client;
+  const apiLeads = clientFile?.leads || [];
+  const apiJobs = clientFile?.jobs || [];
+  const apiQuotes = clientFile?.quotes || [];
+  const apiCallLogs = clientFile?.callLogs || [];
+  const apiComplaints = clientFile?.complaints || [];
+  const apiMessages = clientFile?.messages || [];
+  const apiDocuments = clientFile?.documents || [];
 
-  const client = existingProfile || {
-    id: lead?.ref || lead?.id ? `CLT-${String(lead.id).replace(/[^0-9]/g, '').slice(-4) || '1001'}` : 'CLT-1001',
-    name: lead?.customerName || lead?.name || '',
-    email: clientEmail || lead?.customerEmail || '',
-    phone: lead?.customerPhone || lead?.phone || '',
-    address: lead?.property ? `${lead.property}${lead.location ? ', ' + lead.location : ''}` : (lead?.address || ''),
-    clientType: 'First-Time Residential Buyer',
-    status: 'Active Client',
-    totalSpent: lead?.estimatedValue && !lead.estimatedValue.toLowerCase().includes('pending') ? lead.estimatedValue : '£0.00',
-    activeJobs: lead?.id ? [lead.id] : [],
-    calls: [],
-    complaints: [],
+  const primaryLeadId = apiLeads[0]?.id || lead?.dbId || (typeof lead?.id === 'number' ? lead.id : null);
+  const primaryJobId = apiJobs[0]?.id || jobId || null;
+
+  const client = {
+    id:
+      apiClient?.id ||
+      existingProfile?.id ||
+      (lead?.ref || lead?.id ? `CLT-${String(lead.id).replace(/[^0-9]/g, '').slice(-4) || '1001'}` : 'CLT-1001'),
+    name: apiClient?.name || existingProfile?.name || lead?.customerName || lead?.name || '',
+    email: apiClient?.email || clientEmail || existingProfile?.email || lead?.customerEmail || '',
+    phone: apiClient?.phone || existingProfile?.phone || lead?.customerPhone || lead?.phone || '',
+    address:
+      apiClient?.address ||
+      existingProfile?.address ||
+      (lead?.property ? `${lead.property}${lead.location ? ', ' + lead.location : ''}` : lead?.address || ''),
+    clientType: existingProfile?.clientType || 'Residential Survey Client',
+    status: existingProfile?.status || 'Active Client',
+    totalSpent:
+      apiQuotes.length > 0
+        ? `£${apiQuotes
+            .filter((q) => String(q.status).toUpperCase() === 'PAID' || String(q.status).toUpperCase() === 'ACCEPTED')
+            .reduce((sum, q) => sum + Number(q.totalFee || q.fee || 0), 0)
+            .toFixed(2)}`
+        : existingProfile?.totalSpent ||
+          (lead?.estimatedValue && !lead.estimatedValue.toLowerCase().includes('pending') ? lead.estimatedValue : '£0.00'),
+    activeJobs: apiJobs.length > 0 ? apiJobs.map((j) => j.jobRef || `JOB-${j.id}`) : existingProfile?.activeJobs || (lead?.id ? [lead.id] : []),
   };
 
   const profileKey = client.email || (lead?.id ? String(lead.id) : 'unassigned');
 
-  const calls = client.calls || [];
-  const complaints = client.complaints || [];
+  const mappedDbCalls = apiCallLogs.map((c) => ({
+    id: `db-call-${c.id}`,
+    direction: 'Inbound',
+    staff: c.handlerName || 'Admin',
+    duration: c.durationMinutes ? `${c.durationMinutes} mins` : '—',
+    subject: c.callerName ? `Call with ${c.callerName}` : 'Telephone Call',
+    notes: c.summary,
+    timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString('en-GB') : '',
+    tags: ['Call Log', 'DB'],
+  }));
+
+  const mappedDbComplaints = apiComplaints.map((c) => ({
+    id: c.id,
+    category: c.category || 'GENERAL',
+    severity: c.severity || 'MEDIUM',
+    status: c.status === 'RESOLVED' ? 'Resolved' : c.status === 'OPEN' ? 'Open' : c.status,
+    subject: c.title,
+    description: c.description,
+    assignedTo: 'Admin',
+    loggedAt: c.createdAt ? new Date(c.createdAt).toLocaleString('en-GB') : '',
+    resolvedAt: c.resolvedAt ? new Date(c.resolvedAt).toLocaleString('en-GB') : null,
+    resolutionNotes: c.resolutionNotes || '',
+    isDb: true,
+  }));
+
+  const calls = clientFile ? mappedDbCalls : existingProfile?.calls || [];
+  const complaints = clientFile ? mappedDbComplaints : existingProfile?.complaints || [];
 
   const openComplaintsCount = complaints.filter(
     (c) => c.status === 'Open' || c.status === 'Under Investigation'
@@ -104,21 +187,35 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, initial
     });
   };
 
-  const handleCreateCall = (e) => {
+  const handleCreateCall = async (e) => {
     e.preventDefault();
     if (!callForm.notes.trim()) return;
 
-    addCallLog(profileKey, {
-      clientName: client.name,
-      clientPhone: client.phone,
-      clientAddress: client.address,
-      direction: callForm.direction,
-      staff: callForm.staff,
-      duration: callForm.duration,
-      subject: callForm.subject.trim() || `${callForm.direction} Telephone Call`,
-      notes: callForm.notes.trim(),
-      tags: ['Call Log', callForm.direction],
-    });
+    const durationMins = parseInt(String(callForm.duration || '').replace(/[^0-9]/g, ''), 10) || null;
+    try {
+      await adminCrmAndLeadsApi.addCallLog({
+        leadId: primaryLeadId,
+        jobId: primaryJobId,
+        callerName: client.name || client.email || 'Client',
+        summary: callForm.subject.trim()
+          ? `${callForm.subject.trim()}: ${callForm.notes.trim()}`
+          : callForm.notes.trim(),
+        durationMinutes: durationMins,
+      });
+      await fetchClientFile();
+    } catch {
+      addCallLog(profileKey, {
+        clientName: client.name,
+        clientPhone: client.phone,
+        clientAddress: client.address,
+        direction: callForm.direction,
+        staff: callForm.staff,
+        duration: callForm.duration,
+        subject: callForm.subject.trim() || `${callForm.direction} Telephone Call`,
+        notes: callForm.notes.trim(),
+        tags: ['Call Log', callForm.direction],
+      });
+    }
 
     setCallForm({
       direction: 'Inbound',
@@ -132,25 +229,37 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, initial
     addToast({
       type: 'success',
       title: 'Call Note Recorded',
-      message: `Call log with ${client.name || 'client'} has been saved with timestamp.`,
+      message: `Call log with ${client.name || 'client'} has been saved.`,
     });
   };
 
-  const handleCreateComplaint = (e) => {
+  const handleCreateComplaint = async (e) => {
     e.preventDefault();
     if (!complaintForm.description.trim()) return;
 
-    addComplaint(profileKey, {
-      clientName: client.name,
-      clientPhone: client.phone,
-      clientAddress: client.address,
-      category: complaintForm.category,
-      severity: complaintForm.severity,
-      status: 'Open',
-      subject: complaintForm.subject.trim() || `${complaintForm.category} Issue`,
-      description: complaintForm.description.trim(),
-      assignedTo: complaintForm.assignedTo,
-    });
+    try {
+      await adminCrmAndLeadsApi.addComplaint({
+        leadId: primaryLeadId,
+        jobId: primaryJobId,
+        title: complaintForm.subject.trim() || `${complaintForm.category} Issue`,
+        category: complaintForm.category,
+        severity: String(complaintForm.severity || 'MEDIUM').toUpperCase(),
+        description: complaintForm.description.trim(),
+      });
+      await fetchClientFile();
+    } catch {
+      addComplaint(profileKey, {
+        clientName: client.name,
+        clientPhone: client.phone,
+        clientAddress: client.address,
+        category: complaintForm.category,
+        severity: complaintForm.severity,
+        status: 'Open',
+        subject: complaintForm.subject.trim() || `${complaintForm.category} Issue`,
+        description: complaintForm.description.trim(),
+        assignedTo: complaintForm.assignedTo,
+      });
+    }
 
     setComplaintForm({
       category: 'Report Delivery Delay',
@@ -164,17 +273,22 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, initial
     addToast({
       type: 'warning',
       title: 'Complaint Formally Logged',
-      message: `Complaint ticket registered for ${client.name || 'client'}. Assigned to ${complaintForm.assignedTo || 'Admin'}.`,
+      message: `Complaint ticket registered for ${client.name || 'client'}.`,
     });
   };
 
-  const handleResolveComplaint = (complaintId) => {
+  const handleResolveComplaint = async (complaintId) => {
     if (!resolutionText.trim()) return;
 
-    updateComplaint(profileKey, complaintId, {
-      status: 'Resolved',
-      resolutionNotes: resolutionText.trim(),
-    });
+    try {
+      await adminCrmAndLeadsApi.resolveComplaint(complaintId, resolutionText.trim());
+      await fetchClientFile();
+    } catch {
+      updateComplaint(profileKey, complaintId, {
+        status: 'Resolved',
+        resolutionNotes: resolutionText.trim(),
+      });
+    }
 
     setResolvingComplaintId(null);
     setResolutionText('');
@@ -288,19 +402,36 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, initial
         </div>
 
         {/* ================= NAVIGATION TABS BAR ================= */}
-        <div className="bg-slate-50 border-b border-slate-200 px-5 sm:px-6 shrink-0 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-1 sm:gap-2">
-            {/* Tab 1: Calls */}
+        <div className="bg-slate-50 border-b border-slate-200 px-5 sm:px-6 shrink-0 flex items-center justify-between gap-3 overflow-x-auto">
+          <div className="flex items-center gap-1 sm:gap-2 whitespace-nowrap">
+            {/* Tab 0: Overview */}
+            <button
+              onClick={() => setActiveTab('overview')}
+              className={`py-3.5 px-3 sm:px-3.5 text-xs font-bold transition-all relative cursor-pointer flex items-center gap-2 border-b-2 ${
+                activeTab === 'overview'
+                  ? 'border-emerald-600 text-emerald-600'
+                  : 'border-transparent text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Building
+                className={`w-4 h-4 ${
+                  activeTab === 'overview' ? 'text-emerald-600' : 'text-slate-400'
+                }`}
+              />
+              <span>Overview</span>
+            </button>
+
+            {/* Tab 1: Communication History (Calls & Messages) */}
             <button
               onClick={() => setActiveTab('calls')}
-              className={`py-3.5 px-3 sm:px-4 text-xs font-bold transition-all relative cursor-pointer flex items-center gap-2 border-b-2 ${
+              className={`py-3.5 px-3 sm:px-3.5 text-xs font-bold transition-all relative cursor-pointer flex items-center gap-2 border-b-2 ${
                 activeTab === 'calls'
                   ? 'border-[#2563EB] text-[#2563EB]'
                   : 'border-transparent text-slate-600 hover:text-slate-900'
               }`}
             >
               <PhoneCall className={`w-4 h-4 ${activeTab === 'calls' ? 'text-[#2563EB]' : 'text-slate-400'}`} />
-              <span>Call &amp; Communication History</span>
+              <span>Communication History</span>
               <span
                 className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
                   activeTab === 'calls'
@@ -308,14 +439,14 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, initial
                     : 'bg-slate-200 text-slate-600'
                 }`}
               >
-                {calls.length}
+                {calls.length + apiMessages.length}
               </span>
             </button>
 
             {/* Tab 2: Complaints */}
             <button
               onClick={() => setActiveTab('complaints')}
-              className={`py-3.5 px-3 sm:px-4 text-xs font-bold transition-all relative cursor-pointer flex items-center gap-2 border-b-2 ${
+              className={`py-3.5 px-3 sm:px-3.5 text-xs font-bold transition-all relative cursor-pointer flex items-center gap-2 border-b-2 ${
                 activeTab === 'complaints'
                   ? 'border-rose-600 text-rose-600'
                   : 'border-transparent text-slate-600 hover:text-slate-900'
@@ -326,7 +457,7 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, initial
                   activeTab === 'complaints' ? 'text-rose-600' : 'text-slate-400'
                 }`}
               />
-              <span>Complaints Register</span>
+              <span>Complaints</span>
               {openComplaintsCount > 0 ? (
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-500 text-white animate-pulse">
                   {openComplaintsCount} Active
@@ -344,26 +475,50 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, initial
               )}
             </button>
 
-            {/* Tab 3: Overview */}
+            {/* Tab 3: Quotes */}
             <button
-              onClick={() => setActiveTab('overview')}
-              className={`py-3.5 px-3 sm:px-4 text-xs font-bold transition-all relative cursor-pointer flex items-center gap-2 border-b-2 ${
-                activeTab === 'overview'
-                  ? 'border-emerald-600 text-emerald-600'
+              onClick={() => setActiveTab('quotes')}
+              className={`py-3.5 px-3 sm:px-3.5 text-xs font-bold transition-all relative cursor-pointer flex items-center gap-2 border-b-2 ${
+                activeTab === 'quotes'
+                  ? 'border-indigo-600 text-indigo-600'
                   : 'border-transparent text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Building
+              <Receipt
                 className={`w-4 h-4 ${
-                  activeTab === 'overview' ? 'text-emerald-600' : 'text-slate-400'
+                  activeTab === 'quotes' ? 'text-indigo-600' : 'text-slate-400'
                 }`}
               />
-              <span>Overview &amp; Surveys</span>
+              <span>Quotes</span>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-200 text-slate-600">
+                {apiQuotes.length}
+              </span>
+            </button>
+
+            {/* Tab 4: Documents / Terms / Invoices */}
+            <button
+              onClick={() => setActiveTab('documents')}
+              className={`py-3.5 px-3 sm:px-3.5 text-xs font-bold transition-all relative cursor-pointer flex items-center gap-2 border-b-2 ${
+                activeTab === 'documents'
+                  ? 'border-amber-600 text-amber-600'
+                  : 'border-transparent text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <FileText
+                className={`w-4 h-4 ${
+                  activeTab === 'documents' ? 'text-amber-600' : 'text-slate-400'
+                }`}
+              />
+              <span>Docs / Terms / Invoices</span>
             </button>
           </div>
 
-          <div className="hidden sm:flex items-center text-xs text-slate-400 font-mono">
-            REF: <strong className="text-slate-700 ml-1 font-bold">{client.id}</strong>
+          <div className="hidden sm:flex items-center text-xs text-slate-400 font-mono shrink-0">
+            {isLoadingFile ? (
+              <span className="text-blue-600 font-semibold">Syncing...</span>
+            ) : (
+              <>REF: <strong className="text-slate-700 ml-1 font-bold">{client.id}</strong></>
+            )}
           </div>
         </div>
 
@@ -933,12 +1088,28 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, initial
               {/* Client Summary Information */}
               <div className="p-5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs space-y-3">
                 <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                  Client Communication Summary
+                  Client Communication &amp; Pipeline Summary
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/70 flex items-center justify-between">
-                    <span className="text-slate-600">Total Phone Calls Logged:</span>
-                    <strong className="text-slate-900 font-mono font-bold">{calls.length} entries</strong>
+                    <span className="text-slate-600">Latest Quote / Fee:</span>
+                    <strong className="text-slate-900 font-mono font-bold">
+                      {apiQuotes[0]
+                        ? `${apiQuotes[0].quoteRef || `QT-${apiQuotes[0].id}`} (£${Number(apiQuotes[0].totalFee || apiQuotes[0].fee || 0).toFixed(2)})`
+                        : 'No quotes yet'}
+                    </strong>
+                  </div>
+                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/70 flex items-center justify-between">
+                    <span className="text-slate-600">Current Job Stage / Source:</span>
+                    <strong className="text-slate-900 font-mono font-bold">
+                      {apiJobs[0]?.stage || '—'} • {apiLeads[0]?.source || 'Direct'}
+                    </strong>
+                  </div>
+                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/70 flex items-center justify-between">
+                    <span className="text-slate-600">Communication Entries:</span>
+                    <strong className="text-slate-900 font-mono font-bold">
+                      {calls.length} calls, {apiMessages.length} msgs
+                    </strong>
                   </div>
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/70 flex items-center justify-between">
                     <span className="text-slate-600">Active Complaints:</span>
@@ -948,6 +1119,128 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, initial
                   </div>
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* ================================================= */}
+          {/* TAB 4: QUOTES                                     */}
+          {/* ================================================= */}
+          {activeTab === 'quotes' && (
+            <div className="space-y-3">
+              {apiQuotes.length === 0 ? (
+                <div className="p-8 bg-white rounded-2xl border border-slate-200 text-center text-xs text-slate-500">
+                  No quotations recorded for this client yet.
+                </div>
+              ) : (
+                apiQuotes.map((q) => (
+                  <div key={q.id} className="p-4 bg-white rounded-2xl border border-slate-200/90 shadow-2xs flex items-center justify-between gap-4 flex-wrap">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-xs font-bold text-[#0B1F4D]">{q.quoteRef || `QT-${q.id}`}</span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                          {q.status}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600 mt-1">
+                        {q.surveyType || q.job?.surveyType || 'Survey'} • {q.propertyAddress || q.job?.propertyAddress || client.address || '—'}
+                      </p>
+                      <p className="text-[11px] text-slate-400 font-mono mt-0.5">
+                        Issued: {q.createdAt ? new Date(q.createdAt).toLocaleDateString('en-GB') : '—'}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-sm font-extrabold font-mono text-emerald-700">
+                        £{Number(q.totalFee || q.fee || 0).toFixed(2)}
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {/* ================================================= */}
+          {/* TAB 5: DOCUMENTS / TERMS / INVOICES               */}
+          {/* ================================================= */}
+          {activeTab === 'documents' && (
+            <div className="space-y-4">
+              {/* Jobs Terms & Invoices Status */}
+              <div className="p-4 bg-white rounded-2xl border border-slate-200/90 shadow-2xs space-y-2.5">
+                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                  Terms &amp; Invoice Status by Job
+                </h4>
+                {apiJobs.length === 0 ? (
+                  <p className="text-xs text-slate-500">No survey jobs linked yet.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {apiJobs.map((j) => (
+                      <div key={j.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-3 flex-wrap text-xs">
+                        <div>
+                          <span className="font-mono font-bold text-[#0B1F4D]">{j.jobRef || `JOB-${j.id}`}</span>
+                          <span className="text-slate-500 ml-2">Stage: {j.stage}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${j.termsSigned ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
+                            Terms: {j.termsSigned ? 'Signed' : 'Pending'}
+                          </span>
+                          {(j.invoices || []).map((inv) => (
+                            <span key={inv.id} className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 font-mono">
+                              {inv.invoiceRef || `INV-${inv.id}`}: {inv.status}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Uploaded Documents */}
+              <div className="p-4 bg-white rounded-2xl border border-slate-200/90 shadow-2xs space-y-2.5">
+                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                  Stored Documents ({apiDocuments.length})
+                </h4>
+                {apiDocuments.length === 0 ? (
+                  <p className="text-xs text-slate-500">No documents uploaded yet.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {apiDocuments.map((doc) => (
+                      <div key={doc.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-3 text-xs">
+                        <div className="min-w-0">
+                          <div className="font-semibold text-slate-800 truncate">{doc.originalName}</div>
+                          <div className="text-[11px] text-slate-500 font-mono">
+                            {doc.type} • v{doc.version || 1} • {doc.visibleToCustomer ? 'Visible to Customer' : 'Internal'}
+                          </div>
+                        </div>
+                        <span className="text-[11px] text-slate-400 font-mono shrink-0">
+                          {doc.createdAt ? new Date(doc.createdAt).toLocaleDateString('en-GB') : ''}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Messages preview if any */}
+              {apiMessages.length > 0 && (
+                <div className="p-4 bg-white rounded-2xl border border-slate-200/90 shadow-2xs space-y-2">
+                  <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                    <MessageSquare className="w-3.5 h-3.5 text-blue-600" />
+                    Recent Portal Messages ({apiMessages.length})
+                  </h4>
+                  <div className="space-y-2">
+                    {apiMessages.slice(0, 5).map((m) => (
+                      <div key={m.id} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs">
+                        <div className="flex items-center justify-between text-[11px] text-slate-500 mb-0.5">
+                          <span className="font-bold text-slate-700">{m.sender?.name || 'User'}</span>
+                          <span className="font-mono">{m.createdAt ? new Date(m.createdAt).toLocaleString('en-GB') : ''}</span>
+                        </div>
+                        <p className="text-slate-700">{m.content}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

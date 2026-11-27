@@ -273,7 +273,7 @@ export const addCallLog = async (req, res, next) => {
 // Client Requirement #1: Dedicated Complaints Log
 export const addComplaint = async (req, res, next) => {
   try {
-    const { leadId, jobId, title, description, severity = 'MEDIUM' } = req.body;
+    const { leadId, jobId, title, description, severity = 'MEDIUM', category = 'GENERAL' } = req.body;
 
     if (!title || !description) {
       throw ApiError.badRequest('Complaint title and description are required');
@@ -284,6 +284,7 @@ export const addComplaint = async (req, res, next) => {
         leadId: leadId ? parseInt(leadId) : null,
         jobId: jobId ? parseInt(jobId) : null,
         title,
+        category: String(category || 'GENERAL').toUpperCase().trim(),
         description,
         severity: severity.toUpperCase(),
         status: 'OPEN',
@@ -527,6 +528,175 @@ export const deleteLead = async (req, res, next) => {
     }
 
     return ApiResponse.success(res, null, 'Lead deleted successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Aggregated Client File for Admin Portal
+ * GET /api/v1/crm-and-leads/client-file?leadId=...&jobId=...&email=...
+ */
+export const getClientFile = async (req, res, next) => {
+  try {
+    const { leadId, jobId, email } = req.query;
+    const parsedLeadId = leadId ? parseInt(leadId, 10) : null;
+    const parsedJobId = jobId ? parseInt(jobId, 10) : null;
+    let resolvedEmail = email ? String(email).toLowerCase().trim() : null;
+
+    if (!resolvedEmail && parsedJobId && !Number.isNaN(parsedJobId)) {
+      const j = await prisma.job.findUnique({
+        where: { id: parsedJobId },
+        select: { clientEmail: true },
+      });
+      if (j?.clientEmail) resolvedEmail = j.clientEmail.toLowerCase().trim();
+    }
+
+    if (!resolvedEmail && parsedLeadId && !Number.isNaN(parsedLeadId)) {
+      const l = await prisma.lead.findUnique({
+        where: { id: parsedLeadId },
+        select: { clientEmail: true },
+      });
+      if (l?.clientEmail) resolvedEmail = l.clientEmail.toLowerCase().trim();
+    }
+
+    if (!resolvedEmail && !parsedLeadId && !parsedJobId) {
+      throw ApiError.badRequest('Provide leadId, jobId, or email to load client file');
+    }
+
+    const leadWhere = resolvedEmail
+      ? { clientEmail: resolvedEmail }
+      : { id: parsedLeadId || -1 };
+    const jobWhere = resolvedEmail
+      ? { clientEmail: resolvedEmail }
+      : { id: parsedJobId || -1 };
+
+    const [leads, jobs, user] = await Promise.all([
+      prisma.lead.findMany({
+        where: leadWhere,
+        include: {
+          quotes: {
+            where: { deletedAt: null },
+            orderBy: { createdAt: 'desc' },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+      prisma.job.findMany({
+        where: jobWhere,
+        include: {
+          surveyor: { select: { id: true, name: true } },
+          quotes: {
+            where: { deletedAt: null },
+            orderBy: { createdAt: 'desc' },
+          },
+          terms: {
+            select: {
+              id: true,
+              reference: true,
+              documentTitle: true,
+              signed: true,
+              signedAt: true,
+              templateId: true,
+              templateVersion: true,
+            },
+            orderBy: { createdAt: 'desc' },
+          },
+          invoices: {
+            select: {
+              id: true,
+              invoiceNumber: true,
+              subtotal: true,
+              vatAmount: true,
+              total: true,
+              status: true,
+              bacsReference: true,
+              paidAt: true,
+            },
+            orderBy: { createdAt: 'desc' },
+          },
+          documents: {
+            select: {
+              id: true,
+              type: true,
+              originalName: true,
+              mime: true,
+              size: true,
+              visibleToCustomer: true,
+              createdAt: true,
+            },
+            orderBy: { createdAt: 'desc' },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+      resolvedEmail
+        ? prisma.user.findUnique({
+            where: { email: resolvedEmail },
+            select: { id: true, name: true, email: true, phone: true, status: true },
+          })
+        : Promise.resolve(null),
+    ]);
+
+    const leadIds = [...new Set([...(parsedLeadId ? [parsedLeadId] : []), ...leads.map((l) => l.id)])];
+    const jobIds = [...new Set([...(parsedJobId ? [parsedJobId] : []), ...jobs.map((j) => j.id)])];
+
+    const logOr = [];
+    if (leadIds.length) logOr.push({ leadId: { in: leadIds } });
+    if (jobIds.length) logOr.push({ jobId: { in: jobIds } });
+
+    const [callLogs, complaints, messages] = await Promise.all([
+      logOr.length
+        ? prisma.callLog.findMany({ where: { OR: logOr }, orderBy: { callTime: 'desc' } })
+        : Promise.resolve([]),
+      logOr.length
+        ? prisma.complaintLog.findMany({ where: { OR: logOr }, orderBy: { createdAt: 'desc' } })
+        : Promise.resolve([]),
+      jobIds.length || user?.id
+        ? prisma.message.findMany({
+            where: {
+              OR: [
+                ...(jobIds.length ? [{ jobId: { in: jobIds } }] : []),
+                ...(user?.id ? [{ senderId: user.id }] : []),
+              ],
+            },
+            orderBy: { createdAt: 'desc' },
+            take: 50,
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const quoteMap = new Map();
+    for (const q of [...leads.flatMap((l) => l.quotes || []), ...jobs.flatMap((j) => j.quotes || [])]) {
+      if (!quoteMap.has(q.id)) {
+        quoteMap.set(q.id, {
+          ...q,
+          baseFee: Number(q.baseFee),
+          vatRate: Number(q.vatRate),
+          vatAmount: Number(q.vatAmount),
+          totalAmount: Number(q.totalAmount),
+        });
+      }
+    }
+
+    const primaryLead = leads[0] || null;
+    const primaryJob = jobs[0] || null;
+
+    return ApiResponse.success(res, {
+      client: {
+        name: user?.name || primaryJob?.clientName || primaryLead?.clientName || 'Client',
+        email: resolvedEmail || primaryJob?.clientEmail || primaryLead?.clientEmail || '',
+        phone: user?.phone || primaryJob?.clientPhone || primaryLead?.clientPhone || '',
+        status: user?.status || null,
+      },
+      leads,
+      jobs,
+      quotes: [...quoteMap.values()],
+      callLogs,
+      complaints,
+      messages,
+      documents: jobs.flatMap((j) => j.documents || []),
+    });
   } catch (error) {
     next(error);
   }

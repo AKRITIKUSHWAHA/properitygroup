@@ -128,6 +128,7 @@ model ComplaintLog {
   leadId          Int?
   jobId           Int?
   title           String
+  category        String    @default("GENERAL")
   description     String    @db.Text
   severity        String    @default("MEDIUM")
   status          String    @default("OPEN")
