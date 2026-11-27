@@ -29,7 +29,7 @@ import { adminTermsAndDocumentsApi } from '../../api/adminApi';
 import { TERMS_TEMPLATES, useTerms } from '../../data/terms';
 import { SendTermsModal } from '../../components/crm/SendTermsModal';
 import { ClientProfileModal } from '../../components/crm/ClientProfileModal';
-import { downloadTermsPDF } from '../../utils/pdfGenerator';
+// Lazy-loaded pdfGenerator on download click
 
 // Clean 3-Dot Action Dropdown Menu for each Agreement row
 const AgreementRowActions = ({
@@ -508,7 +508,8 @@ export const AdminTermsPage = () => {
   };
 
   // Quick Action Handlers
-  const handleDownloadSignedCopy = (agreement) => {
+  const handleDownloadSignedCopy = async (agreement) => {
+    const { downloadTermsPDF } = await import('../../utils/pdfGenerator');
     downloadTermsPDF({
       jobNo: agreement.jobNo || agreement.refNo,
       clientName: agreement.client,

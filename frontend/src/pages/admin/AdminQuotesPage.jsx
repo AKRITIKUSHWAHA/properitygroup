@@ -27,7 +27,7 @@ import { adminQuotationsAndPaymentsApi } from '../../api/adminApi';
 import { useQuotes } from '../../data/quotes';
 import { ClientProfileModal } from '../../components/crm/ClientProfileModal';
 import { RecordBacsPaymentModal } from '../../components/crm/RecordBacsPaymentModal';
-import { downloadInvoicePDF } from '../../utils/pdfGenerator';
+// Lazy-loaded pdfGenerator on download click
 
 // Resolvers to guarantee real customer info is always displayed instead of placeholder text
 export const resolveQuoteClientName = (rawName, email) => {
@@ -957,7 +957,8 @@ export const AdminQuotesPage = () => {
     });
   };
 
-  const handleDownloadReceipt = (quote) => {
+  const handleDownloadReceipt = async (quote) => {
+    const { downloadInvoicePDF } = await import('../../utils/pdfGenerator');
     downloadInvoicePDF({
       invoiceNo: quote.invoiceNo || 'INV-2026-101',
       date: quote.paidDate || quote.date || new Date().toLocaleDateString('en-GB'),

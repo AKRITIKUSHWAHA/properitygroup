@@ -46,7 +46,7 @@ import { RecordBacsPaymentModal } from '../../components/crm/RecordBacsPaymentMo
 import { RescheduleModal } from '../../components/crm/RescheduleModal';
 import { SendTermsModal } from '../../components/crm/SendTermsModal';
 import { useMessages } from '../../data/messages';
-import { downloadTermsPDF, downloadInvoicePDF, downloadReportPDF } from '../../utils/pdfGenerator';
+// Lazy-loaded pdfGenerator on download click
 import { downloadProtectedFile } from '../../api/apiClient';
 import {
   dispatchFinalReportReadyEmail,
@@ -367,11 +367,12 @@ export const JobDetailsPage = () => {
     });
   };
 
-  const handleDownloadDocument = (doc) => {
+  const handleDownloadDocument = async (doc) => {
     const docNameLower = (doc.name || '').toLowerCase();
     const docTypeLower = (doc.type || '').toLowerCase();
 
     if (docNameLower.includes('report') || docTypeLower.includes('report')) {
+      const { downloadReportPDF } = await import('../../utils/pdfGenerator');
       downloadReportPDF({
         reportRef: job.jobNo,
         propertyAddress: `${job.property}, ${job.location}`,
@@ -382,6 +383,7 @@ export const JobDetailsPage = () => {
         valuation: job.propertyDetails?.value || 'Â£1,450,000',
       });
     } else if (docNameLower.includes('terms') || docNameLower.includes('signed') || docTypeLower.includes('legal')) {
+      const { downloadTermsPDF } = await import('../../utils/pdfGenerator');
       downloadTermsPDF({
         jobNo: job.jobNo,
         clientName: job.customer,
@@ -398,6 +400,7 @@ export const JobDetailsPage = () => {
         isExpertWitness: (job.surveyType || '').toLowerCase().includes('expert'),
       });
     } else if (docNameLower.includes('invoice') || docNameLower.includes('vat') || docNameLower.includes('receipt') || docTypeLower.includes('invoice')) {
+      const { downloadInvoicePDF } = await import('../../utils/pdfGenerator');
       downloadInvoicePDF({
         invoiceNo: `INV-2026-${job.jobNo.replace(/[^0-9]/g, '') || '080'}`,
         date: job.date || '26/10/2026',

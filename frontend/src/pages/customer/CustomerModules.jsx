@@ -51,7 +51,7 @@ import { useToast } from '../../components/ToastContext';
 import { Modal } from '../../components/common/Modal';
 import { useJobs, SURVEYORS } from '../../data/jobs';
 import { SurveyProgressTracker, computeRICSStage } from '../../components/customer/SurveyProgressTracker';
-import { downloadTermsPDF, downloadInvoicePDF, downloadReportPDF } from '../../utils/pdfGenerator';
+// Lazy-loaded pdfGenerator on download click
 import { downloadProtectedFile } from '../../api/apiClient';
 import { useMessages } from '../../data/messages';
 import { useTerms, TERMS_TEMPLATES, getTemplateForService } from '../../data/terms';
@@ -411,13 +411,24 @@ export const CustomerTermsPage = () => {
     }
   }, [signatureType]);
 
+  const getCanvasPoint = (canvas, e) => {
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.clientX ?? (e.touches && e.touches[0]?.clientX) ?? 0;
+    const clientY = e.clientY ?? (e.touches && e.touches[0]?.clientY) ?? 0;
+    const scaleX = rect.width ? canvas.width / rect.width : 1;
+    const scaleY = rect.height ? canvas.height / rect.height : 1;
+    return {
+      x: (clientX - rect.left) * scaleX,
+      y: (clientY - rect.top) * scaleY,
+    };
+  };
+
   const startDrawing = (e) => {
+    if (e.cancelable) e.preventDefault();
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    const rect = canvas.getBoundingClientRect();
-    const x = (e.clientX || (e.touches && e.touches[0]?.clientX)) - rect.left;
-    const y = (e.clientY || (e.touches && e.touches[0]?.clientY)) - rect.top;
+    const { x, y } = getCanvasPoint(canvas, e);
     ctx.beginPath();
     ctx.moveTo(x, y);
     setIsDrawing(true);
@@ -426,12 +437,11 @@ export const CustomerTermsPage = () => {
 
   const draw = (e) => {
     if (!isDrawing) return;
+    if (e.cancelable) e.preventDefault();
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    const rect = canvas.getBoundingClientRect();
-    const x = (e.clientX || (e.touches && e.touches[0]?.clientX)) - rect.left;
-    const y = (e.clientY || (e.touches && e.touches[0]?.clientY)) - rect.top;
+    const { x, y } = getCanvasPoint(canvas, e);
     ctx.lineTo(x, y);
     ctx.stroke();
   };
@@ -813,6 +823,7 @@ export const CustomerTermsPage = () => {
       }
     }
 
+    const { downloadTermsPDF } = await import('../../utils/pdfGenerator');
     downloadTermsPDF({
       jobNo: jobNo,
       clientName: user?.name || currentJob?.customer || typedName,
@@ -2687,13 +2698,14 @@ export const CustomerInvoicesPage = () => {
     .reduce((sum, inv) => sum + inv.grossTotal, 0);
   const balanceDue = totalInvoiced - totalSettled;
 
-  const handleDownloadInvoice = (inv) => {
+  const handleDownloadInvoice = async (inv) => {
     const relatedAgr = agreements.find(
       (a) => a.jobNo === inv.jobRef || a.client === user?.name || a.signerEmail === user?.email
     );
     const signatureVal = relatedAgr?.signatureValue || null;
     const signatureType = relatedAgr?.signatureType || (signatureVal?.startsWith('data:image') ? 'drawn' : 'typed');
 
+    const { downloadInvoicePDF } = await import('../../utils/pdfGenerator');
     downloadInvoicePDF({
       invoiceNo: inv.invNo,
       jobNo: inv.jobRef,
@@ -3324,7 +3336,8 @@ export const CustomerReportsPage = () => {
     }
   };
 
-  const handleDownloadSample = (level) => {
+  const handleDownloadSample = async (level) => {
+    const { downloadReportPDF } = await import('../../utils/pdfGenerator');
     downloadReportPDF({
       jobNo: `SAMPLE-LVL-${level}`,
       clientName: 'Sample Client (Anonymised)',

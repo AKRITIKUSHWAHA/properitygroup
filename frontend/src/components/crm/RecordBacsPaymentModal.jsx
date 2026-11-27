@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { CreditCard, PoundSterling, Building, Calendar, CheckCircle2, FileText, Download } from 'lucide-react';
 import { Modal } from '../common/Modal';
-import { downloadInvoicePDF } from '../../utils/pdfGenerator';
+// Lazy-loaded pdfGenerator on submit
 import { useToast } from '../ToastContext';
 
 export const RecordBacsPaymentModal = ({
@@ -28,10 +28,11 @@ export const RecordBacsPaymentModal = ({
 
   if (!isOpen || !record) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     // 1. Generate real HMRC VAT Invoice PDF
+    const { downloadInvoicePDF } = await import('../../utils/pdfGenerator');
     downloadInvoicePDF({
       invoiceNo: invoiceNo,
       date: date,

@@ -29,6 +29,9 @@ export const AppLayout = () => {
             : 'min-h-screen bg-[#D5DAE2] flex flex-col antialiased'
         }
       >
+        <a href="#portal-main-content" className="skip-link">
+          Skip to main content
+        </a>
         {/* Sidebar: Mobile off-canvas drawer / Tablet icon rail (64px) / Desktop 240px */}
         <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
@@ -43,6 +46,8 @@ export const AppLayout = () => {
 
           {/* Dynamic Page Content */}
           <main
+            id="portal-main-content"
+            tabIndex="-1"
             className={
               isMessagesPage
                 ? 'flex-1 min-h-0 p-2 sm:p-3 lg:p-3.5 max-w-7xl w-full mx-auto flex flex-col overflow-hidden'

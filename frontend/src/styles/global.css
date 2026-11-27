@@ -1220,11 +1220,7 @@ body {
    Task 5: Mobile Input Zoom Prevention (iOS 16px Minimum Font Size)
    ========================================================================== */
 @media (max-width: 768px) {
-  input[type="text"],
-  input[type="email"],
-  input[type="tel"],
-  input[type="number"],
-  input[type="search"],
+  input:not([type="checkbox"]):not([type="radio"]),
   select,
   textarea,
   .form-input,
@@ -1235,6 +1231,21 @@ body {
   .quick-select-input {
     font-size: 16px !important;
   }
+
+  .site-header,
+  header.sticky {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+}
+
+.table-responsive-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+canvas {
+  touch-action: none;
 }
 
 /* ==========================================================================
