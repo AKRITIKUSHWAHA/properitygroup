@@ -61,6 +61,23 @@ router.use('/auth', authRoutes);
 // Email Provider Webhook (signature verified + rate limited)
 router.post('/webhooks/email', webhookRateLimiter, handleEmailWebhook);
 
+// Sanitized Client Error Reporting (rate limited, no personal data)
+router.post('/client-errors', webhookRateLimiter, (req, res) => {
+  const { errorId, message, route, userRole } = req.body || {};
+  console.error(
+    JSON.stringify({
+      level: 'error',
+      event: 'CLIENT_ERROR_BOUNDARY',
+      timestamp: new Date().toISOString(),
+      errorId: String(errorId || 'ERR-UNKNOWN').slice(0, 40),
+      message: String(message || 'Unknown client error').slice(0, 300),
+      route: String(route || '/').slice(0, 120),
+      userRole: String(userRole || 'ANONYMOUS').slice(0, 30),
+    })
+  );
+  return res.status(202).json({ success: true, received: true });
+});
+
 // Superadmin Menu 1: Dashboard
 router.use('/dashboard', dashboardRoutes);
 

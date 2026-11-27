@@ -367,7 +367,8 @@ export const AdminJobsPage = () => {
   const location = useLocation();
   const baseJobsPath = location.pathname.startsWith('/staff') ? '/staff/survey-jobs' : '/admin/jobs';
   const { addToast } = useToast();
-  const { jobs, setJobs, addJob } = useJobs();
+  const [jobs, setJobs] = useState([]);
+  const { setJobs: syncContextJobs, addJob } = useJobs();
   const [_backendMetrics, setBackendMetrics] = useState(null);
 
   // Fetch survey jobs + metrics from backend API
@@ -388,10 +389,12 @@ export const AdminJobsPage = () => {
         ]);
 
         if (jobsRes.status === 'fulfilled' && isMounted) {
-          const apiJobs = jobsRes.value?.data?.data?.jobs || jobsRes.value?.jobs || [];
+          const payload = jobsRes.value?.data?.data || jobsRes.value?.data || jobsRes.value;
+          const apiJobs = payload?.jobs || (Array.isArray(payload) ? payload : []);
           if (Array.isArray(apiJobs)) {
             if (apiJobs.length === 0) {
               setJobs([]);
+              syncContextJobs([]);
             } else {
               const mapped = apiJobs.map(mapBackendJobToFrontend);
               // Deduplicate multiple entries for identical client instruction
@@ -405,6 +408,7 @@ export const AdminJobsPage = () => {
                 }
               }
               setJobs(deduplicated);
+              syncContextJobs(deduplicated);
             }
           }
         }
@@ -460,21 +464,27 @@ export const AdminJobsPage = () => {
       .catch((err) => console.warn('Failed to load active surveyors:', err));
   }, []);
 
-  // SurveyBooker Operational Pipeline Tabs (Matching Client Audio & Workflow)
+  // SurveyBooker Operational Pipeline Tabs (Null-safe against partial/optional fields)
   const tabs = useMemo(() => {
-    const actionRequiredCount = jobs.filter(
-      (j) => !j.canBook || j.termsStatus !== 'Signed' || j.paymentStatus !== 'Paid'
+    const safeJobs = Array.isArray(jobs) ? jobs : [];
+    const actionRequiredCount = safeJobs.filter(
+      (j) => !j?.canBook || j?.termsStatus !== 'Signed' || j?.paymentStatus !== 'Paid'
     ).length;
-    const bookedCount = jobs.filter(
-      (j) => j.status.toLowerCase() === 'scheduled' || j.status.toLowerCase() === 'booked'
-    ).length;
-    const inProgressCount = jobs.filter(
-      (j) => j.status.toLowerCase() === 'in progress' || j.status.toLowerCase() === 'preparing report'
-    ).length;
-    const completedCount = jobs.filter((j) => j.status.toLowerCase() === 'completed').length;
+    const bookedCount = safeJobs.filter((j) => {
+      const s = String(j?.status || '').toLowerCase();
+      return s === 'scheduled' || s === 'booked' || s === 'inspection booked';
+    }).length;
+    const inProgressCount = safeJobs.filter((j) => {
+      const s = String(j?.status || '').toLowerCase();
+      return s === 'in progress' || s === 'preparing report' || s === 'report drafting underway';
+    }).length;
+    const completedCount = safeJobs.filter((j) => {
+      const s = String(j?.status || '').toLowerCase();
+      return s === 'completed' || s === 'completed & delivered';
+    }).length;
 
     return [
-      { id: 'All', label: 'All Survey Jobs', count: jobs.length },
+      { id: 'All', label: 'All Survey Jobs', count: safeJobs.length },
       { id: 'Action Required', label: 'Terms & Payment Pending', count: actionRequiredCount },
       { id: 'Scheduled', label: 'Appointments / Booked', count: bookedCount },
       { id: 'In Progress', label: 'Preparing Report', count: inProgressCount },
@@ -482,14 +492,20 @@ export const AdminJobsPage = () => {
     ];
   }, [jobs]);
 
-  // Executive KPI Metrics
-  const scheduledCount = jobs.filter(
-    (j) => j.status.toLowerCase() === 'scheduled' || j.status.toLowerCase() === 'booked'
-  ).length;
-  const inProgressReports = jobs.filter(
-    (j) => j.status.toLowerCase() === 'in progress' || j.status.toLowerCase() === 'preparing report'
-  ).length;
-  const completedJobs = jobs.filter((j) => j.status.toLowerCase() === 'completed').length;
+  // Executive KPI Metrics (Null-safe)
+  const safeJobsList = Array.isArray(jobs) ? jobs : [];
+  const scheduledCount = safeJobsList.filter((j) => {
+    const s = String(j?.status || '').toLowerCase();
+    return s === 'scheduled' || s === 'booked' || s === 'inspection booked';
+  }).length;
+  const inProgressReports = safeJobsList.filter((j) => {
+    const s = String(j?.status || '').toLowerCase();
+    return s === 'in progress' || s === 'preparing report' || s === 'report drafting underway';
+  }).length;
+  const completedJobs = safeJobsList.filter((j) => {
+    const s = String(j?.status || '').toLowerCase();
+    return s === 'completed' || s === 'completed & delivered';
+  }).length;
 
   // Handle new job creation
   const handleCreateJob = (newJob) => {
@@ -625,19 +641,22 @@ export const AdminJobsPage = () => {
         const isWaiting = !j.canBook || j.termsStatus !== 'Signed' || j.paymentStatus !== 'Paid';
         if (!isWaiting) return false;
       } else if (activeTab === 'Scheduled') {
-        const isScheduled = j.status.toLowerCase() === 'scheduled' || j.status.toLowerCase() === 'booked';
+        const s = String(j?.status || '').toLowerCase();
+        const isScheduled = s === 'scheduled' || s === 'booked' || s === 'inspection booked';
         if (!isScheduled) return false;
       } else if (activeTab === 'In Progress') {
-        const isInProgress = j.status.toLowerCase() === 'in progress' || j.status.toLowerCase() === 'preparing report';
+        const s = String(j?.status || '').toLowerCase();
+        const isInProgress = s === 'in progress' || s === 'preparing report' || s === 'report drafting underway';
         if (!isInProgress) return false;
       } else if (activeTab === 'Completed') {
-        if (j.status.toLowerCase() !== 'completed') return false;
-      } else if (activeTab !== 'All' && j.status.toLowerCase() !== activeTab.toLowerCase()) {
+        const s = String(j?.status || '').toLowerCase();
+        if (s !== 'completed' && s !== 'completed & delivered') return false;
+      } else if (activeTab !== 'All' && String(j?.status || '').toLowerCase() !== String(activeTab || '').toLowerCase()) {
         return false;
       }
 
       // Surveyor filter
-      if (surveyorFilter !== 'All' && j.surveyor !== surveyorFilter) {
+      if (surveyorFilter !== 'All' && j?.surveyor !== surveyorFilter) {
         return false;
       }
 
@@ -645,13 +664,13 @@ export const AdminJobsPage = () => {
       if (searchTerm.trim()) {
         const query = searchTerm.toLowerCase();
         const match =
-          j.jobNo.toLowerCase().includes(query) ||
-          j.customer.toLowerCase().includes(query) ||
-          j.customerEmail?.toLowerCase().includes(query) ||
-          j.property.toLowerCase().includes(query) ||
-          j.location.toLowerCase().includes(query) ||
-          j.surveyType.toLowerCase().includes(query) ||
-          j.surveyor.toLowerCase().includes(query);
+          String(j?.jobNo || '').toLowerCase().includes(query) ||
+          String(j?.customer || '').toLowerCase().includes(query) ||
+          String(j?.customerEmail || '').toLowerCase().includes(query) ||
+          String(j?.property || '').toLowerCase().includes(query) ||
+          String(j?.location || '').toLowerCase().includes(query) ||
+          String(j?.surveyType || '').toLowerCase().includes(query) ||
+          String(j?.surveyor || '').toLowerCase().includes(query);
         if (!match) return false;
       }
       return true;

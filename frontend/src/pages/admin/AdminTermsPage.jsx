@@ -516,11 +516,11 @@ export const AdminTermsPage = () => {
       property: agreement.property,
       surveyType: agreement.templateName || agreement.serviceKey || 'RICS Level 2 Home Survey',
       agreedFee: `Â£${(agreement.totalAmount || 840).toFixed(2)} (inc. 20% VAT)`,
-      signedDate: agreement.signedDate ? agreement.signedDate.split(',')[0] : new Date().toLocaleDateString('en-GB'),
-      signedTime: agreement.signedDate ? (agreement.signedDate.split(',')[1] || '').trim() : '14:00',
+      signedDate: agreement.signedDate ? String(agreement.signedDate).split(',')[0] : new Date().toLocaleDateString('en-GB'),
+      signedTime: agreement.signedDate ? (String(agreement.signedDate).split(',')[1] || '').trim() : '14:00',
       signatureType: agreement.signatureType || 'drawn',
       signatureValue: agreement.signatureValue || agreement.client,
-      ipAddress: agreement.signerIp ? agreement.signerIp.split(' ')[0] : '86.142.19.45',
+      ipAddress: agreement.signerIp ? String(agreement.signerIp).split(' ')[0] : 'Recorded',
       surveyorName: agreement.surveyorName || 'Assigned Chartered Surveyor',
       instructingSolicitor: agreement.instructingSolicitor,
       courtClaimNumber: agreement.courtClaimNumber,
@@ -943,7 +943,7 @@ export const AdminTermsPage = () => {
                         <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                         <span className="text-slate-500 font-medium">PI Liability:</span>
                         <strong className="text-[#0B1F4D] font-mono font-bold">
-                          {tmpl.piiCap.split(' ')[0]} Cover
+                          {String(tmpl.piiCap || 'RICS Standard').split(' ')[0]} Cover
                         </strong>
                       </div>
                       <span className="text-[11px] font-mono font-semibold text-slate-500 bg-white px-2 py-0.5 rounded-lg border border-slate-200/70">
