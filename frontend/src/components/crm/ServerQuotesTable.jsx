@@ -2,11 +2,18 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Bookmark,
+  CheckCircle2,
   Download,
+  ExternalLink,
+  FileSignature,
+  Mail,
+  MoreVertical,
   Plus,
   RotateCcw,
   Search,
+  Send,
   Trash2,
+  X,
 } from 'lucide-react';
 import { api, downloadProtectedFile } from '../../api/apiClient';
 import { useToast } from '../ToastContext';
@@ -41,6 +48,12 @@ export const ServerQuotesTable = ({ onAddQuote, onSoftDeleteQuote, reloadTick = 
   const [surveyors, setSurveyors] = useState([]);
   const [views, setViews] = useState([]);
   const [newViewName, setNewViewName] = useState('');
+  const [openMenuId, setOpenMenuId] = useState(null);
+  const [verifyTarget, setVerifyTarget] = useState(null);
+  const [verifyAmount, setVerifyAmount] = useState('');
+  const [verifyDate, setVerifyDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [verifyRef, setVerifyRef] = useState('');
+  const [verifying, setVerifying] = useState(false);
 
   const buildQueryObj = useCallback(
     (overridePage = page) => {
@@ -442,16 +455,99 @@ export const ServerQuotesTable = ({ onAddQuote, onSoftDeleteQuote, reloadTick = 
                         {chip.label}
                       </span>
                     </td>
-                    <td className="py-3 px-3 text-right" onClick={(e) => e.stopPropagation()}>
-                      {onSoftDeleteQuote && (
-                        <button
-                          type="button"
-                          title="Soft delete quote"
-                          onClick={() => onSoftDeleteQuote({ ...q, dbId: q.id, id: q.reference })}
-                          className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                    <td className="py-3 px-3 text-right relative" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        aria-label="Quote actions"
+                        onClick={() => setOpenMenuId((prev) => (prev === q.id ? null : q.id))}
+                        className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
+                      >
+                        <MoreVertical className="w-4 h-4" />
+                      </button>
+                      {openMenuId === q.id && (
+                        <div className="absolute right-3 top-10 z-30 w-52 bg-white border border-slate-200 rounded-xl shadow-lg py-1 text-left">
+                          {q.job?.invoices?.[0]?.id && q.job?.invoices?.[0]?.status !== 'PAID' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const inv = q.job.invoices[0];
+                                setOpenMenuId(null);
+                                setVerifyTarget({ quote: q, invoice: inv });
+                                setVerifyAmount(String(Number(q.totalAmount).toFixed(2)));
+                                setVerifyRef(inv.bacsReference || q.job?.reference || q.reference);
+                              }}
+                              className="w-full px-3 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50 flex items-center gap-2 cursor-pointer"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" /> Verify and mark paid
+                            </button>
+                          )}
+                          {q.jobId && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  setOpenMenuId(null);
+                                  try {
+                                    await api.post(`/survey-jobs/${q.jobId}/payments/request`, {});
+                                    addToast('Payment request sent', 'success');
+                                  } catch (err) {
+                                    addToast(err?.message || 'Failed to send payment request', 'error');
+                                  }
+                                }}
+                                className="w-full px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                              >
+                                <Send className="w-3.5 h-3.5" /> Send payment request
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  setOpenMenuId(null);
+                                  try {
+                                    await api.post(`/survey-jobs/${q.jobId}/payments/reminder`, {});
+                                    addToast('Payment reminder sent', 'success');
+                                  } catch (err) {
+                                    addToast(err?.message || 'Failed to send reminder', 'error');
+                                  }
+                                }}
+                                className="w-full px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                              >
+                                <Mail className="w-3.5 h-3.5" /> Send payment reminder
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuId(null);
+                                  navigate(`/admin/jobs/${q.jobId}`);
+                                }}
+                                className="w-full px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                              >
+                                <FileSignature className="w-3.5 h-3.5" /> View signed terms
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuId(null);
+                                  navigate(`/admin/jobs/${q.jobId}`);
+                                }}
+                                className="w-full px-3 py-2 text-xs font-semibold text-[#0B1F4D] hover:bg-blue-50 flex items-center gap-2 cursor-pointer"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" /> Open Job File
+                              </button>
+                            </>
+                          )}
+                          {onSoftDeleteQuote && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                onSoftDeleteQuote({ ...q, dbId: q.id, id: q.reference });
+                              }}
+                              className="w-full px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer border-t border-slate-100"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" /> Delete quote
+                            </button>
+                          )}
+                        </div>
                       )}
                     </td>
                   </tr>
@@ -504,6 +600,89 @@ export const ServerQuotesTable = ({ onAddQuote, onSoftDeleteQuote, reloadTick = 
           </button>
         </div>
       </div>
+      {/* Verify and Mark Paid Modal (P41) */}
+      {verifyTarget && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setVerifying(true);
+              try {
+                await api.post(`/quotations-and-payments/invoices/${verifyTarget.invoice.id}/settle-bacs`, {
+                  amountPaid: Number(verifyAmount),
+                  receivedDate: verifyDate,
+                  bacsReference: verifyRef,
+                });
+                addToast('Payment verified & marked PAID; confirmation email dispatched', 'success');
+                setVerifyTarget(null);
+                await fetchQuotes();
+              } catch (err) {
+                addToast(err?.message || 'Failed to verify payment', 'error');
+              } finally {
+                setVerifying(false);
+              }
+            }}
+            className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-extrabold text-[#0B1F4D]">Verify & Mark Paid</h3>
+              <button type="button" onClick={() => setVerifyTarget(null)} className="cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-600">
+              Confirm bank transfer funds received for <strong>{verifyTarget.invoice.invoiceNumber}</strong>.
+            </p>
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Amount Received (£)</label>
+              <input
+                type="number"
+                step="0.01"
+                value={verifyAmount}
+                onChange={(e) => setVerifyAmount(e.target.value)}
+                className="w-full px-3 py-2 text-sm border rounded-xl"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Date Received</label>
+              <input
+                type="date"
+                value={verifyDate}
+                onChange={(e) => setVerifyDate(e.target.value)}
+                className="w-full px-3 py-2 text-sm border rounded-xl"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Bank Reference</label>
+              <input
+                type="text"
+                value={verifyRef}
+                onChange={(e) => setVerifyRef(e.target.value)}
+                className="w-full px-3 py-2 text-sm border rounded-xl"
+                required
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setVerifyTarget(null)}
+                className="px-4 py-2 rounded-xl border text-xs font-bold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={verifying}
+                className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {verifying ? 'Verifying...' : 'Confirm & Mark Paid'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };

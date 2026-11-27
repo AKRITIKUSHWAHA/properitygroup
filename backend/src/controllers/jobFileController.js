@@ -473,6 +473,10 @@ async function handlePaymentEmail(req, res, next, isReminder) {
       });
     }
 
+    if (isReminder && (invoice.reminderCount || 0) >= 3) {
+      throw ApiError.badRequest('Maximum of 3 payment reminders already sent for this invoice.');
+    }
+
     const settings = await loadSettingsMap([
       'bank_account_name',
       'bank_sort_code',
