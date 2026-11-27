@@ -36,10 +36,11 @@ test-results
 *.zip
 scratch/
 
-# Uploads directory
+# Uploads & protected document storage directories
 uploads/
 backend/uploads/*
 !backend/uploads/.gitkeep
+backend/storage/
 
 # Live backend folder (protected - do not commit or push)
 live backend/

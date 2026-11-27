@@ -141,6 +141,58 @@ export async function apiRequest(endpoint, { method = 'GET', body, headers = {},
   }
 }
 
+export async function downloadProtectedFile(urlOrPath, fallbackFilename = 'document.pdf') {
+  const baseUrl = getApiBaseUrl();
+  let targetUrl = String(urlOrPath || '').trim();
+  if (!targetUrl) {
+    throw new ApiError('Document URL is unavailable', 404);
+  }
+
+  if (targetUrl.startsWith('/api/v1/')) {
+    targetUrl = `${baseUrl}${targetUrl.slice('/api/v1'.length)}`;
+  } else if (targetUrl.startsWith('/')) {
+    targetUrl = `${baseUrl}${targetUrl}`;
+  }
+
+  const authToken =
+    typeof localStorage !== 'undefined' ? localStorage.getItem('property_group_auth_token') : null;
+
+  const response = await fetch(targetUrl, {
+    method: 'GET',
+    credentials: 'include',
+    headers: {
+      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+    },
+  });
+
+  if (!response.ok) {
+    let errorMessage = `Failed to download document (${response.status})`;
+    try {
+      const errData = await response.json();
+      if (errData?.message) errorMessage = errData.message;
+    } catch {
+      // response was not JSON
+    }
+    throw new ApiError(errorMessage, response.status);
+  }
+
+  const disposition = response.headers.get('Content-Disposition') || '';
+  const match = disposition.match(/filename\*?=(?:UTF-8'')?["']?([^"';\n]+)["']?/i);
+  const resolvedFilename = match?.[1] ? decodeURIComponent(match[1]) : fallbackFilename;
+
+  const blob = await response.blob();
+  const objectUrl = window.URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.setAttribute('download', resolvedFilename);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.URL.revokeObjectURL(objectUrl);
+
+  return resolvedFilename;
+}
+
 export const api = {
   get: (endpoint, options = {}) => apiRequest(endpoint, { ...options, method: 'GET' }),
   post: (endpoint, body, options = {}) => apiRequest(endpoint, { ...options, method: 'POST', body }),

@@ -50,6 +50,7 @@ import { Modal } from '../../components/common/Modal';
 import { useJobs, SURVEYORS } from '../../mock/jobs';
 import { SurveyProgressTracker, computeRICSStage } from '../../components/customer/SurveyProgressTracker';
 import { downloadTermsPDF, downloadInvoicePDF, downloadReportPDF } from '../../utils/pdfGenerator';
+import { downloadProtectedFile } from '../../api/apiClient';
 import { useMessages } from '../../mock/messages';
 import { useTerms, TERMS_TEMPLATES, getTemplateForService } from '../../mock/terms';
 import { useQuotes } from '../../mock/quotes';
@@ -3401,6 +3402,7 @@ export const CustomerReportsPage = () => {
     size: '14.2 MB',
     surveyor: j.surveyor || 'Assigned Chartered Surveyor',
     conditionRating: 'Condition 1 & 2 (Official RICS Traffic-Light Audit)',
+    reportPdfUrl: j.reportPdfUrl || null,
   }));
 
   const apiFormattedReports = (apiReports || []).map((r) => ({
@@ -3412,6 +3414,7 @@ export const CustomerReportsPage = () => {
     size: '14.2 MB',
     surveyor: r.surveyor?.name || 'Assigned Chartered Surveyor',
     conditionRating: 'Condition 1 & 2 (Official RICS Traffic-Light Audit)',
+    reportPdfUrl: r.reportPdfUrl || null,
   }));
 
   const reports = [
@@ -3419,18 +3422,31 @@ export const CustomerReportsPage = () => {
     ...apiFormattedReports.filter((ar) => !localReports.some((lr) => lr.jobRef === ar.jobRef || lr.id === ar.id)),
   ];
 
-  const handleDownloadReport = (r) => {
-    downloadReportPDF({
-      jobNo: r.id,
-      clientName: user?.name || 'Client',
-      property: r.property,
-      surveyorName: r.surveyor,
-    });
-    addToast({
-      type: 'success',
-      title: 'Report Downloaded',
-      message: `Downloaded official RICS report for ${r.property}`,
-    });
+  const handleDownloadReport = async (r) => {
+    if (r.reportPdfUrl && r.reportPdfUrl.includes('/documents/')) {
+      try {
+        await downloadProtectedFile(r.reportPdfUrl, r.title);
+        addToast({
+          type: 'success',
+          title: 'Report Downloaded',
+          message: `Downloaded official RICS report for ${r.property}`,
+        });
+      } catch (err) {
+        addToast({
+          type: 'error',
+          title: 'Download Failed',
+          message: err.message || 'Could not download the report file from server.',
+        });
+        return;
+      }
+    } else {
+      addToast({
+        type: 'error',
+        title: 'Report File Unavailable',
+        message: 'No protected report PDF has been uploaded to the server for this survey yet.',
+      });
+      return;
+    }
 
     const targetJob = myCompletedJobs.find((j) => j.id === r.jobRef || r.id.includes(j.id.replace('JOB-2026-', '')));
     if (targetJob && !targetJob.reviewSubmitted) {
@@ -5459,19 +5475,31 @@ export const CustomerPreviousSurveysPage = () => {
       .finally(() => setLoading(false));
   }, []);
 
-  const handleDownloadOldReport = (s) => {
-    downloadReportPDF({
-      jobNo: s.reference || s.id,
-      clientName: user?.name || 'Client',
-      property: s.propertyAddress || s.property,
-      surveyType: s.serviceType || s.type,
-      surveyorName: s.surveyor?.name || s.surveyor || 'Chartered Surveyor',
-      inspectionDate: s.inspectionDate ? new Date(s.inspectionDate).toLocaleDateString('en-GB') : s.date,
-    });
+  const handleDownloadOldReport = async (s) => {
+    if (s.reportPdfUrl && s.reportPdfUrl.includes('/documents/')) {
+      try {
+        await downloadProtectedFile(
+          s.reportPdfUrl,
+          `RICS_${s.reference || s.id}_Report.pdf`
+        );
+        addToast({
+          type: 'success',
+          title: 'Historical Report Downloaded',
+          message: `Downloaded archived survey for ${s.propertyAddress || s.property}`,
+        });
+      } catch (err) {
+        addToast({
+          type: 'error',
+          title: 'Download Failed',
+          message: err.message || 'Could not download archived report from server.',
+        });
+      }
+      return;
+    }
     addToast({
-      type: 'success',
-      title: 'Historical Report Downloaded',
-      message: `Downloaded archived survey for ${s.propertyAddress || s.property}`,
+      type: 'error',
+      title: 'Report File Unavailable',
+      message: 'No protected report PDF is available on the server for this archived survey.',
     });
   };
 

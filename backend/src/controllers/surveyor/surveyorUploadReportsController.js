@@ -1,7 +1,13 @@
+import fs from 'fs';
 import { prisma } from '../../config/db.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { ApiResponse } from '../../utils/ApiResponse.js';
 import { isValidTransition, ALLOWED_TRANSITIONS } from '../../utils/jobStages.js';
+import {
+  buildDocumentDownloadUrl,
+  toRelativeStoragePath,
+  validateUploadedMagicBytes,
+} from '../../utils/fileStorage.js';
 
 /**
  * Surveyor Menu 5: Upload Reports (/surveyor/upload-reports)
@@ -45,21 +51,25 @@ export const submitDraftReport = async (req, res, next) => {
     const surveyorId = req.user.id;
     const surveyorEmail = (req.user?.email || '').toLowerCase().trim();
 
-    // If file was uploaded via multipart/form-data, validate file type & size
+    let uploadedDoc = null;
+
+    // If file was uploaded via multipart/form-data, validate magic bytes & size
     if (req.file) {
-      const isPdfMime = req.file.mimetype === 'application/pdf';
-      const isPdfExt = String(req.file.originalname || '').toLowerCase().endsWith('.pdf');
-      if (!isPdfMime && !isPdfExt) {
-        throw ApiError.badRequest('Only PDF report documents (.pdf) are allowed');
-      }
       const maxBytes = 50 * 1024 * 1024; // 50MB
       if (req.file.size > maxBytes) {
+        if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
         throw ApiError.badRequest('Report PDF file size must not exceed 50MB');
       }
-      reportPdfUrl = `/uploads/reports/${req.file.filename}`;
+      const verifiedMime = validateUploadedMagicBytes(req.file.path, ['application/pdf']);
+      uploadedDoc = {
+        storagePath: toRelativeStoragePath(req.file.path),
+        originalName: req.file.originalname,
+        mime: verifiedMime,
+        size: req.file.size,
+      };
     }
 
-    if (!reportPdfUrl) {
+    if (!uploadedDoc && !reportPdfUrl) {
       throw ApiError.badRequest('Report PDF document or uploaded file is required');
     }
 
@@ -95,6 +105,26 @@ export const submitDraftReport = async (req, res, next) => {
       throw ApiError.badRequest(
         `Cannot submit draft report from stage "${job.stage}". Inspection must be completed first. Allowed: ${allowed.join(', ') || 'None'}`
       );
+    }
+
+    if (uploadedDoc) {
+      const existingCount = await prisma.document.count({
+        where: { jobId: job.id, type: 'REPORT_DRAFT' },
+      });
+      const createdDoc = await prisma.document.create({
+        data: {
+          jobId: job.id,
+          type: 'REPORT_DRAFT',
+          storagePath: uploadedDoc.storagePath,
+          originalName: uploadedDoc.originalName,
+          mime: uploadedDoc.mime,
+          size: uploadedDoc.size,
+          uploadedById: surveyorId,
+          visibleToCustomer: false,
+          version: existingCount + 1,
+        },
+      });
+      reportPdfUrl = buildDocumentDownloadUrl(createdDoc.id);
     }
 
     const updated = await prisma.job.update({

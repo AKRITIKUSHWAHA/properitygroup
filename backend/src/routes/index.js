@@ -14,6 +14,7 @@ import settingsRoutes from './settingsRoutes.js';
 import customerRouter from './customer/index.js';
 import surveyorRouter from './surveyor/index.js';
 import uploadRoutes from './uploadRoutes.js';
+import documentRoutes from './documentRoutes.js';
 import paymentRoutes from './paymentRoutes.js';
 import postcodeRoutes from './postcodeRoutes.js';
 import publicRoutes from './publicRoutes.js';
@@ -87,8 +88,11 @@ router.use('/customer', customerRouter);
 // Surveyor Portal (All 6 Menus with Strict Workload & Assignment Isolation)
 router.use('/surveyor', surveyorRouter);
 
-// Local File Uploads (Server Disk Storage)
+// Local File Uploads (Protected Server Disk Storage)
 router.use('/uploads', uploadRoutes);
+
+// Protected Document Downloads & Uploads
+router.use('/documents', documentRoutes);
 
 // Stripe Online Card Payments
 router.use('/payments', paymentRoutes);

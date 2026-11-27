@@ -1,5 +1,6 @@
 import { prisma } from '../../config/db.js';
 import { ApiResponse } from '../../utils/ApiResponse.js';
+import { buildDocumentDownloadUrl } from '../../utils/fileStorage.js';
 
 /**
  * Customer Menu 9: My Reports (/customer/reports)
@@ -8,9 +9,8 @@ export const getCustomerReports = async (req, res, next) => {
   try {
     const userId = req.user?.id;
     const userEmail = (req.user?.email || '').toLowerCase().trim();
-    const userName = req.user?.name || 'Valued Client';
 
-    const reports = await prisma.job.findMany({
+    const rawReports = await prisma.job.findMany({
       where: {
         OR: [
           ...(userId ? [{ clientId: userId }] : []),
@@ -36,8 +36,26 @@ export const getCustomerReports = async (req, res, next) => {
         surveyor: {
           select: { name: true, surveyorProfile: true },
         },
+        documents: {
+          where: {
+            type: 'REPORT_FINAL',
+            visibleToCustomer: true,
+          },
+          select: { id: true, originalName: true, size: true, version: true, createdAt: true },
+          orderBy: [{ version: 'desc' }, { createdAt: 'desc' }],
+          take: 1,
+        },
       },
       orderBy: { createdAt: 'desc' },
+    });
+
+    const reports = rawReports.map((r) => {
+      const latestDoc = r.documents?.[0] || null;
+      return {
+        ...r,
+        documentId: latestDoc ? latestDoc.id : null,
+        reportPdfUrl: latestDoc ? buildDocumentDownloadUrl(latestDoc.id) : r.reportPdfUrl,
+      };
     });
 
     return ApiResponse.success(res, { reports, total: reports.length });

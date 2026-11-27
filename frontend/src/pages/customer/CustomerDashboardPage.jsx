@@ -44,7 +44,7 @@ import { customerDashboardApi, customerTrackSurveyApi } from '../../api/customer
 import { publicApi } from '../../api/publicApi';
 import { emitNotification } from '../../utils/notificationService';
 import { useEffect } from 'react';
-import { downloadReportPDF } from '../../utils/pdfGenerator';
+import { downloadProtectedFile } from '../../api/apiClient';
 
 // Strict customer isolation matcher
 const isJobForCustomer = (job, user) => {
@@ -437,17 +437,29 @@ export const CustomerDashboardPage = () => {
     setBookForm({ property: '', location: '', surveyType: 'RICS Level 2 Home Survey', preferredDate: '' });
   };
 
-  const handleDownloadReport = (reportName, property = resolvedCustomerJob?.property || 'Subject Property', surveyor = resolvedCustomerJob?.surveyor || 'Assigned Chartered Surveyor') => {
-    downloadReportPDF({
-      jobNo: resolvedCustomerJob?.id || 'JOB-2026-080',
-      clientName: user?.name || resolvedCustomerJob?.customer || 'Client',
-      property,
-      surveyorName: surveyor,
-    });
+  const handleDownloadReport = async (reportName, property = resolvedCustomerJob?.property || 'Subject Property') => {
+    const pdfUrl = resolvedCustomerJob?.reportPdfUrl;
+    if (pdfUrl && pdfUrl.includes('/documents/')) {
+      try {
+        await downloadProtectedFile(pdfUrl, reportName || 'RICS_Survey_Report.pdf');
+        addToast({
+          type: 'success',
+          title: 'Downloading Survey Report',
+          message: `${reportName} downloaded successfully to your device.`,
+        });
+      } catch (err) {
+        addToast({
+          type: 'error',
+          title: 'Download Failed',
+          message: err.message || `Could not download ${reportName} for ${property}.`,
+        });
+      }
+      return;
+    }
     addToast({
-      type: 'success',
-      title: 'Downloading Survey Report',
-      message: `${reportName} downloaded successfully to your device.`,
+      type: 'error',
+      title: 'Report File Unavailable',
+      message: 'No protected report PDF is available on the server for this survey yet.',
     });
   };
 

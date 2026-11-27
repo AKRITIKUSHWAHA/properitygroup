@@ -1429,25 +1429,32 @@ export const SurveyorUploadReportsPage = () => {
   };
 
   const processFiles = async (files) => {
+    const activeJobObj = jobs.find((j) => (j.jobNo || j.id) === selectedJob || String(j.id) === String(selectedJob)) || currentJobObj;
+    const targetBackendId = activeJobObj?.dbId || activeJobObj?.id || selectedJob;
+
     for (const f of Array.from(files)) {
       const formData = new FormData();
+      if (targetBackendId) {
+        formData.append('jobId', String(targetBackendId));
+      }
+      formData.append('type', 'REPORT_DRAFT');
       formData.append('file', f);
       try {
         const res = await api.post('/uploads/report', formData);
-        const uploadedUrl = res?.url || res?.data?.url;
+        const uploadedUrl = res?.downloadUrl || res?.url || res?.data?.downloadUrl || res?.data?.url;
         const newItem = {
           name: f.name,
           size: `${(f.size / (1024 * 1024)).toFixed(1)} MB`,
           date: 'Just now',
           jobId: selectedJob,
-          status: 'Saved to Server Disk',
+          status: 'Saved to Protected Storage',
           url: uploadedUrl,
         };
         setUploadedFiles((prev) => [newItem, ...prev]);
         addToast({
           type: 'success',
           title: 'Report Uploaded to Server',
-          message: `${f.name} successfully stored on server storage (/uploads/reports).`,
+          message: `${f.name} stored securely in protected document storage.`,
         });
       } catch (err) {
         addToast({
@@ -1613,7 +1620,7 @@ export const SurveyorUploadReportsPage = () => {
     // 4. Persist draft report URL + QA submission to backend MySQL (sets reportPdfUrl & reportGeneratedAt + Stage 9)
     const targetBackendId = activeJobObj?.dbId || activeJobObj?.id || selectedJob;
     const matchedFile = uploadedFiles.find((f) => String(f.jobId) === String(selectedJob) && f.url) || uploadedFiles[0];
-    const draftReportUrl = matchedFile?.url || `/uploads/reports/Draft_Report_${jobRef}_v1.pdf`;
+    const draftReportUrl = matchedFile?.url || null;
 
     try {
       await surveyorUploadReportsApi.submitDraft(targetBackendId, {

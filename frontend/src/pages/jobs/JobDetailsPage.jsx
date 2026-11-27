@@ -47,6 +47,7 @@ import { RescheduleModal } from '../../components/crm/RescheduleModal';
 import { SendTermsModal } from '../../components/crm/SendTermsModal';
 import { useMessages } from '../../mock/messages';
 import { downloadTermsPDF, downloadInvoicePDF, downloadReportPDF } from '../../utils/pdfGenerator';
+import { downloadProtectedFile } from '../../api/apiClient';
 import {
   dispatchFinalReportReadyEmail,
   dispatchPostInspectionUpdate,
@@ -359,20 +360,28 @@ export const JobDetailsPage = () => {
     });
   };
 
-  const handleDownloadReport = () => {
-    downloadReportPDF({
-      reportRef: job.jobNo,
-      propertyAddress: `${job.property}, ${job.location}`,
-      clientName: job.customer,
-      surveyDate: job.date || '27/10/2026',
-      surveyorName: job.surveyor || 'Assigned Surveyor',
-      surveyType: job.surveyType,
-      valuation: job.propertyDetails?.value || '£1,450,000',
-    });
+  const handleDownloadReport = async () => {
+    if (job.reportPdfUrl && job.reportPdfUrl.includes('/documents/')) {
+      try {
+        await downloadProtectedFile(job.reportPdfUrl, `RICS_${job.jobNo}_Report.pdf`);
+        addToast({
+          type: 'success',
+          title: 'RICS Survey Report Downloaded',
+          message: `Official RICS Home Survey report saved for ${job.jobNo}.`,
+        });
+      } catch (err) {
+        addToast({
+          type: 'error',
+          title: 'Download Failed',
+          message: err.message || `Could not download report for ${job.jobNo}.`,
+        });
+      }
+      return;
+    }
     addToast({
-      type: 'success',
-      title: 'RICS Survey Report Downloaded',
-      message: `Official RICS Home Survey report saved for ${job.jobNo}.`,
+      type: 'error',
+      title: 'Report File Unavailable',
+      message: 'No protected report PDF has been uploaded for this job yet.',
     });
   };
 

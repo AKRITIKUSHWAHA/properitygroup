@@ -2,6 +2,7 @@ import { prisma } from '../config/db.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { sendReportReadyEmail } from '../services/emailService.js';
+import { buildDocumentDownloadUrl } from '../utils/fileStorage.js';
 
 /**
  * Superadmin Menu 10: Reports & Analytics (RICS Final Reports, QA Audit, Metrics)
@@ -134,12 +135,33 @@ export const approveQaReport = async (req, res, next) => {
       throw ApiError.notFound(`Job #${id} not found`);
     }
 
+    // Promote latest REPORT_DRAFT or REPORT_FINAL Document to customer-visible REPORT_FINAL
+    let promotedReportUrl = existing.reportPdfUrl;
+    const latestReportDoc = await prisma.document.findFirst({
+      where: {
+        jobId: existing.id,
+        type: { in: ['REPORT_FINAL', 'REPORT_DRAFT'] },
+      },
+      orderBy: [{ version: 'desc' }, { createdAt: 'desc' }],
+    });
+    if (latestReportDoc) {
+      await prisma.document.update({
+        where: { id: latestReportDoc.id },
+        data: {
+          type: 'REPORT_FINAL',
+          visibleToCustomer: true,
+        },
+      });
+      promotedReportUrl = buildDocumentDownloadUrl(latestReportDoc.id);
+    }
+
     const job = await prisma.job.update({
       where: { id: existing.id },
       data: {
         qaApprovedBy: req.user.name,
         qaApprovedAt: new Date(),
         stage: 'COMPLETE',
+        ...(promotedReportUrl ? { reportPdfUrl: promotedReportUrl } : {}),
       },
     });
 

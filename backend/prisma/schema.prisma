@@ -30,6 +30,7 @@ model User {
   notifications   Notification[]
   supportTickets  SupportTicket[]
   surveyorProfile SurveyorProfile?
+  uploadedDocuments Document[]     @relation("UploadedDocuments")
 
   @@map("users")
 }
@@ -175,6 +176,7 @@ model Job {
   quotes                  Quote[]
   supportTickets          SupportTicket[]
   terms                   Term[]
+  documents               Document[]
 
   @@index([clientId], map: "jobs_clientId_fkey")
   @@index([companyId], map: "jobs_companyId_fkey")
@@ -416,4 +418,36 @@ enum InvoiceStatus {
   PAID
   CANCELLED
   REFUNDED
+}
+
+enum DocumentType {
+  REPORT_DRAFT
+  REPORT_FINAL
+  INVOICE
+  RECEIPT
+  SIGNED_TERMS
+  SITE_PHOTO
+  PAYMENT_PROOF
+  MESSAGE_ATTACHMENT
+}
+
+model Document {
+  id                Int          @id @default(autoincrement())
+  jobId             Int?
+  type              DocumentType
+  storagePath       String
+  originalName      String
+  mime              String
+  size              Int
+  uploadedById      Int?
+  visibleToCustomer Boolean      @default(false)
+  version           Int          @default(1)
+  createdAt         DateTime     @default(now())
+  job               Job?         @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  uploadedBy        User?        @relation("UploadedDocuments", fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([jobId])
+  @@index([uploadedById])
+  @@index([type])
+  @@map("documents")
 }

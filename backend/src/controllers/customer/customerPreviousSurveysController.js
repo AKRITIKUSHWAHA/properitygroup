@@ -1,5 +1,6 @@
 import { prisma } from '../../config/db.js';
 import { ApiResponse } from '../../utils/ApiResponse.js';
+import { buildDocumentDownloadUrl } from '../../utils/fileStorage.js';
 
 /**
  * Customer Menu 14: Previous Surveys (/customer/previous-surveys)
@@ -38,13 +39,31 @@ export const getPreviousSurveys = async (req, res, next) => {
         invoices: {
           select: { invoiceNumber: true, total: true, status: true, paidAt: true },
         },
+        documents: {
+          where: {
+            type: 'REPORT_FINAL',
+            visibleToCustomer: true,
+          },
+          select: { id: true },
+          orderBy: [{ version: 'desc' }, { createdAt: 'desc' }],
+          take: 1,
+        },
       },
       orderBy: { inspectionDate: 'desc' },
     });
 
+    const formatted = previousSurveys.map((s) => {
+      const latestDoc = s.documents?.[0] || null;
+      return {
+        ...s,
+        documentId: latestDoc ? latestDoc.id : null,
+        reportPdfUrl: latestDoc ? buildDocumentDownloadUrl(latestDoc.id) : s.reportPdfUrl,
+      };
+    });
+
     return ApiResponse.success(res, {
-      previousSurveys,
-      total: previousSurveys.length,
+      previousSurveys: formatted,
+      total: formatted.length,
     });
   } catch (error) {
     next(error);
