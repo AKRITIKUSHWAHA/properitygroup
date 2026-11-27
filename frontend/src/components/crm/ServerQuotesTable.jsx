@@ -414,11 +414,23 @@ export const ServerQuotesTable = ({ onAddQuote, onSoftDeleteQuote, reloadTick = 
                     </td>
                     <td className="py-3 px-3 font-mono">
                       <div className="font-bold text-[#2563EB]">{q.reference}</div>
-                      {q.importedId && (
-                        <span className="inline-block mt-0.5 px-1.5 py-0.5 text-[10px] rounded bg-amber-50 text-amber-800 border border-amber-200">
-                          SB: {q.importedId}
-                        </span>
-                      )}
+                      <div className="flex flex-wrap gap-1 mt-0.5">
+                        {q.importedId && (
+                          <span className="inline-block px-1.5 py-0.5 text-[10px] rounded bg-amber-50 text-amber-800 border border-amber-200">
+                            SB: {q.importedId}
+                          </span>
+                        )}
+                        {q.isHistorical && (
+                          <span className="inline-block px-1.5 py-0.5 text-[10px] rounded bg-slate-100 text-slate-700 border border-slate-200 font-sans font-semibold">
+                            Imported
+                          </span>
+                        )}
+                        {q.needsReview && (
+                          <span className="inline-block px-1.5 py-0.5 text-[10px] rounded bg-rose-50 text-rose-700 border border-rose-200 font-sans font-semibold">
+                            Needs review
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="py-3 px-3 font-bold text-[#0B1F4D]">£{Number(q.totalAmount).toFixed(2)}</td>
                     <td className="py-3 px-3 text-slate-500 whitespace-nowrap">

@@ -387,6 +387,14 @@ export const JobFilePage = () => {
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-5">
       {/* Top Bar */}
+      {job.isHistorical && (
+        <div className="p-3 rounded-xl bg-slate-100 border border-slate-300 text-xs text-slate-700 flex items-center justify-between gap-3">
+          <span>
+            <strong>Imported Historical Record (SurveyBooker)</strong> — read-only by default to preserve historical accuracy.
+            {job.needsReview ? ' Flagged for review.' : ''}
+          </span>
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"

@@ -53,3 +53,19 @@ Cancellation and refund rules are read dynamically from `system_settings` (`canc
    - Regional surveying pages have been created and marked `[FOR CLIENT REVIEW]`. Please review and approve the local housing context and borough/town lists.
 3. **GA4 Measurement ID (`VITE_GA4_MEASUREMENT_ID`):**
    - Please provide the production Google Analytics 4 Measurement ID (`G-XXXXXXXXXX`) for Netlify environment variables.
+
+---
+
+# Questions for Client — SurveyBooker Historical Data Import (P38)
+
+1. **Exports Needed from SurveyBooker (`backend/data/import/`):**
+   - Please export the following CSV/Excel files from SurveyBooker and place them in `backend/data/import/` (git-ignored):
+     1. **Quotes** ("My quotes" full export — ~13,600 rows)
+     2. **Jobs** (active & completed survey jobs)
+     3. **Contacts** (clients, agents, solicitors)
+     4. **Properties** (addresses & postcodes)
+     5. **Companies** (estate agents / partner firms)
+     6. **Notes** (internal & access notes, if exportable)
+     7. **Documents list** (or archive of historical PDFs/reports, if migrating files)
+2. **Historical Data Retention & Consent (UK GDPR):**
+   - Please confirm how many years of historical SurveyBooker quotes/enquiries should be migrated vs archived/deleted under NJS's retention policy (`data_retention_months`), and confirm that historical clients will **not** be sent any automated marketing, review, or portal-activation emails unless they actively instruct a new survey.

@@ -7,15 +7,16 @@
 export const DASHBOARD_COUNTER_WHERE = {
   'not-viewed': {
     entity: 'lead',
-    where: { viewedAt: null, status: { not: 'LOST' } },
+    where: { isHistorical: false, viewedAt: null, status: { not: 'LOST' } },
   },
   'quotes-to-submit': {
     entity: 'lead',
-    where: { status: { in: ['NEW', 'CONTACTED'] }, quotes: { none: { deletedAt: null } } },
+    where: { isHistorical: false, status: { in: ['NEW', 'CONTACTED'] }, quotes: { none: { deletedAt: null } } },
   },
   'terms-to-send': {
     entity: 'job',
     where: {
+      isHistorical: false,
       cancelled: false,
       stage: { in: ['QUOTE_ACCEPTED', 'PAID'] },
       terms: { none: { signed: true } },
@@ -24,6 +25,7 @@ export const DASHBOARD_COUNTER_WHERE = {
   'appointments-to-book': {
     entity: 'job',
     where: {
+      isHistorical: false,
       cancelled: false,
       stage: { in: ['PAID', 'TERMS_SIGNED'] },
       appointments: { none: { status: { in: ['TO_CONFIRM', 'CONFIRMED', 'SCHEDULED'] } } },
@@ -32,6 +34,7 @@ export const DASHBOARD_COUNTER_WHERE = {
   'appointments-to-confirm': {
     entity: 'job',
     where: {
+      isHistorical: false,
       cancelled: false,
       appointments: { some: { status: { in: ['TO_CONFIRM', 'PROPOSED'] } } },
     },
@@ -39,6 +42,7 @@ export const DASHBOARD_COUNTER_WHERE = {
   'reports-to-submit': {
     entity: 'job',
     where: {
+      isHistorical: false,
       cancelled: false,
       OR: [
         { stage: { in: ['INSPECTED', 'DRAFTING'] } },
