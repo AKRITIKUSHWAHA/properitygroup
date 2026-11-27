@@ -66,8 +66,8 @@ export const AdminSurveyorsPage = () => {
                 specialism: s.surveyorProfile?.accreditation?.includes('FRICS')
                   ? 'Dispute & Expert Witness'
                   : (s.surveyorProfile?.accreditation?.includes('AssocRICS')
-                  ? 'Residential Defect Specialist'
-                  : 'RICS Valuation, Level 2 & Level 3'),
+                    ? 'Residential Defect Specialist'
+                    : 'RICS Valuation, Level 2 & Level 3'),
                 color: '#2563EB',
               };
             }));

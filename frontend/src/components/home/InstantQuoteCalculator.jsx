@@ -1,71 +1,80 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
-  ShieldCheck,
   CheckCircle2,
   ArrowRight,
-  Clock,
   Sparkles,
-  Home,
-  Check,
-  ChevronRight,
   PhoneCall,
-  Calendar,
-  Building2,
-  RefreshCw
+  RefreshCw,
+  AlertCircle,
 } from 'lucide-react';
-import { Button } from '../common/Button';
-import { getStoredLeads, saveStoredLeads } from '../../data/leads';
-import { dispatchAutoQuoteForLead } from '../../services/autoQuoteService';
+import { publicApi } from '../../api/publicApi';
+import { siteConfig } from '../../config/siteConfig';
 
 export function InstantQuoteCalculator({ onComplete }) {
-  // Step 1: Input details, Step 2: Instant price options, Step 3: Success confirmation
   const [step, setStep] = useState(1);
 
-  // Form State
+  // Form State (Step 1)
   const [postcode, setPostcode] = useState('');
+  const [propertyAddress, setPropertyAddress] = useState('');
+  const [postcodeAddresses, setPostcodeAddresses] = useState([]);
+  const [postcodeLookupMsg, setPostcodeLookupMsg] = useState('');
   const [propertyType, setPropertyType] = useState('semi-detached');
   const [approxValue, setApproxValue] = useState('350-500k');
   const [bedrooms, setBedrooms] = useState('3');
-  const [selectedSurvey, setSelectedSurvey] = useState('level-2');
+  const [ageBand, setAgeBand] = useState('1945-2000');
+  const [listedBuilding, setListedBuilding] = useState(false);
 
-  // Lead contact info
+  // Backend Estimate State (Step 2)
+  const [estimates, setEstimates] = useState({ level2: null, level3: null });
+  const [selectedSurvey, setSelectedSurvey] = useState('level-2');
+  const [isLoadingEstimate, setIsLoadingEstimate] = useState(false);
+  const [postcodeError, setPostcodeError] = useState('');
+
+  // Contact & Submission State
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [quoteReference, setQuoteReference] = useState('');
-  const [postcodeError, setPostcodeError] = useState('');
+  const [submitError, setSubmitError] = useState('');
+  const [resultData, setResultData] = useState(null);
 
-  // UK Postcode Quick Selectors
   const samplePostcodes = [
     { label: 'London (SW1)', code: 'SW1A 1AA' },
-    { label: 'Surrey (GU1)', code: 'GU1 2PF' },
-    { label: 'Oxford (OX1)', code: 'OX1 2JD' },
+    { label: 'Ealing (W5)', code: 'W5 2AA' },
+    { label: 'Guildford (GU1)', code: 'GU1 2PF' },
     { label: 'Reading (RG1)', code: 'RG1 1EX' },
   ];
 
-  // Dynamic pricing calculation based on property value & survey type
-  const getPrices = () => {
-    let multiplier = 1;
-    if (approxValue === 'under-350k') multiplier = 0.9;
-    if (approxValue === '350-500k') multiplier = 1.0;
-    if (approxValue === '500-750k') multiplier = 1.15;
-    if (approxValue === '750-1m') multiplier = 1.35;
-    if (approxValue === 'over-1m') multiplier = 1.6;
-
-    if (propertyType === 'detached') multiplier *= 1.1;
-    if (propertyType === 'flat') multiplier *= 0.9;
-
-    return {
-      level2: Math.round(445 * multiplier),
-      level3: Math.round(695 * multiplier),
-      valuation: Math.round(340 * multiplier),
-    };
+  const handlePostcodeLookup = async () => {
+    const clean = postcode.trim().toUpperCase();
+    if (!clean || clean.length < 3) {
+      setPostcodeError('Please enter a valid UK postcode (e.g. SW1A 1AA)');
+      return;
+    }
+    setPostcodeError('');
+    setPostcodeLookupMsg('Checking postcode...');
+    try {
+      const res = await publicApi.lookupPostcode(clean);
+      const payload = res?.data?.data || res?.data || {};
+      if (Array.isArray(payload.addresses) && payload.addresses.length > 0) {
+        setPostcodeAddresses(payload.addresses);
+        setPropertyAddress(payload.addresses[0].fullAddress || '');
+        setPostcodeLookupMsg(`${payload.addresses.length} addresses found.`);
+      } else if (payload.postcode) {
+        setPostcodeAddresses([]);
+        setPostcodeLookupMsg(`Validated postcode: ${payload.postcode}${payload.district ? ` (${payload.district})` : ''}. Enter street address manually below.`);
+      } else {
+        setPostcodeAddresses([]);
+        setPostcodeLookupMsg('Enter your street address manually below.');
+      }
+    } catch {
+      setPostcodeAddresses([]);
+      setPostcodeLookupMsg('Postcode lookup unavailable — enter your address manually.');
+    }
   };
 
-  const prices = getPrices();
-
-  const handleStep1Submit = (e) => {
+  const handleStep1Submit = async (e) => {
     e.preventDefault();
     const cleanPostcode = postcode.trim().toUpperCase();
     if (!cleanPostcode || cleanPostcode.length < 3) {
@@ -74,84 +83,91 @@ export function InstantQuoteCalculator({ onComplete }) {
     }
     setPostcodeError('');
     setPostcode(cleanPostcode);
-    setStep(2);
+    setIsLoadingEstimate(true);
+    setSubmitError('');
+
+    const bedsNum = bedrooms === '5+' ? 5 : parseInt(bedrooms, 10) || 3;
+    const basePayload = {
+      postcode: cleanPostcode,
+      propertyType,
+      bedrooms: bedsNum,
+      ageBand,
+      approxValue,
+      listedBuilding,
+    };
+
+    try {
+      const [res2, res3] = await Promise.all([
+        publicApi.getQuoteEstimate({ ...basePayload, serviceType: 'RICS Level 2 Home Survey' }),
+        publicApi.getQuoteEstimate({ ...basePayload, serviceType: 'RICS Level 3 Building Survey' }),
+      ]);
+      const est2 = res2?.data?.data || res2?.data || null;
+      const est3 = res3?.data?.data || res3?.data || null;
+      setEstimates({ level2: est2, level3: est3 });
+      setStep(2);
+    } catch (err) {
+      setPostcodeError(err?.response?.data?.message || 'Could not calculate quote estimate. Please try again.');
+    } finally {
+      setIsLoadingEstimate(false);
+    }
   };
 
-  const handleFinalSubmit = (e) => {
-    e.preventDefault();
+  const activeEstimate = selectedSurvey === 'level-2' ? estimates.level2 : estimates.level3;
+  const activeServiceName =
+    selectedSurvey === 'level-2' ? 'RICS Level 2 Home Survey' : 'RICS Level 3 Building Survey';
+
+  const handleAcceptOrReview = async (mode) => {
+    setSubmitError('');
     if (!customerName.trim() || !customerEmail.trim() || !customerPhone.trim()) {
-      alert('Please fill in your name, email and phone number to lock in your quote.');
+      setSubmitError('Please fill in your full name, email address, and phone number.');
+      return;
+    }
+    if (!propertyAddress.trim()) {
+      setSubmitError('Please enter the property street address.');
       return;
     }
 
     setIsSubmitting(true);
-
-    const ref = `QUO-${Math.floor(100000 + Math.random() * 900000)}`;
-    const surveyTitle =
-      selectedSurvey === 'level-2'
-        ? 'RICS Level 2 Homebuyer Survey'
-        : selectedSurvey === 'level-3'
-        ? 'RICS Level 3 Building Survey'
-        : 'Residential Property Valuation';
-
-    const selectedPrice =
-      selectedSurvey === 'level-2'
-        ? prices.level2
-        : selectedSurvey === 'level-3'
-        ? prices.level3
-        : prices.valuation;
-
-    // Create new lead in CRM with professional NJS reference
-    const newLead = {
-      id: `NJS-2026-${Math.floor(1000 + Math.random() * 9000)}`,
-      customerName: customerName.trim(),
-      customerEmail: customerEmail.trim(),
-      customerPhone: customerPhone.trim(),
-      enquiry: surveyTitle,
-      property: `${bedrooms}-Bed ${propertyType.charAt(0).toUpperCase() + propertyType.slice(1)}`,
-      location: postcode,
-      source: 'Website',
-      status: 'Quoted',
-      created: new Date().toLocaleDateString('en-GB'),
-      owner: 'Sarah Jenkins',
-      estimatedValue: `Â£${selectedPrice}.00`,
-      quotedAmount: `Â£${selectedPrice}.00`,
-      quoteDate: new Date().toLocaleDateString('en-GB'),
-      quoteReference: ref,
-      autoQuoteSent: true,
-      autoQuoteBadge: 'Auto-Quote Sent',
-      notes: `Instant online quote generated for ${bedrooms} bed ${propertyType} in ${postcode}. Price bracket: ${approxValue}.`,
-    };
-
+    const bedsNum = bedrooms === '5+' ? 5 : parseInt(bedrooms, 10) || 3;
     try {
-      const existing = getStoredLeads();
-      saveStoredLeads([newLead, ...existing]);
-    } catch (err) {
-      console.error('Error saving quote lead', err);
-    }
-
-    // SurveyBooker Trigger 1: Auto-Dispatch Formal Quotation Email
-    dispatchAutoQuoteForLead(newLead, { price: selectedPrice }).catch((err) => {
-      console.warn('Auto-quote background dispatch:', err);
-    });
-
-    setTimeout(() => {
-      setQuoteReference(ref);
-      setIsSubmitting(false);
+      const res = await publicApi.acceptInstantQuote({
+        customerName: customerName.trim(),
+        customerEmail: customerEmail.trim(),
+        customerPhone: customerPhone.trim(),
+        propertyAddress: propertyAddress.trim(),
+        postcode: postcode.trim().toUpperCase(),
+        propertyType,
+        bedrooms: bedsNum,
+        ageBand,
+        approxValue,
+        listedBuilding,
+        serviceType: activeServiceName,
+        mode,
+      });
+      const data = res?.data?.data || res?.data || {};
+      setResultData(data);
       setStep(3);
-      if (onComplete) onComplete(newLead);
-    }, 600);
+      if (onComplete) onComplete(data);
+    } catch (err) {
+      setSubmitError(err?.response?.data?.message || 'Unable to submit quote request. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleReset = () => {
     setStep(1);
     setPostcode('');
-    setQuoteReference('');
+    setPropertyAddress('');
+    setPostcodeAddresses([]);
+    setPostcodeLookupMsg('');
+    setEstimates({ level2: null, level3: null });
+    setResultData(null);
+    setSubmitError('');
   };
 
   return (
     <div className="instant-quote-widget">
-      {/* Widget Header Strip */}
       <div className="widget-header">
         <div className="widget-badge-row">
           <span className="widget-pill">
@@ -163,40 +179,62 @@ export function InstantQuoteCalculator({ onComplete }) {
         <h3 className="widget-title">
           {step === 1 && 'Get an Instant UK Survey Quote'}
           {step === 2 && 'Select Your Survey Level'}
-          {step === 3 && 'Fixed-Fee Quote Confirmed!'}
+          {step === 3 && (resultData?.manualReviewRequired ? 'Manual Review Requested' : 'Fixed-Fee Quote Accepted!')}
         </h3>
         <p className="widget-subtitle">
-          {step === 1 && 'Compare RICS Level 2 & 3 survey prices for your property in 60 seconds.'}
-          {step === 2 && `Fixed estimates for ${postcode} (${propertyType}, ${bedrooms} beds)`}
-          {step === 3 && 'Your quote has been dispatched to your email with direct surveyor booking options.'}
+          {step === 1 && 'Enter property details to check approved NJS rate cards and VAT.'}
+          {step === 2 && `Estimate for ${postcode} (${propertyType}, ${bedrooms} beds, ${ageBand})`}
+          {step === 3 &&
+            (resultData?.manualReviewRequired
+              ? 'Our surveying team will review your property and issue a bespoke fixed-fee quote.'
+              : 'Your quote is confirmed and Terms of Engagement are ready in your client portal.')}
         </p>
       </div>
 
-      {/* STEP 1: Property Details Form */}
       {step === 1 && (
         <form onSubmit={handleStep1Submit} className="widget-form-body">
-          {/* Postcode Input */}
           <div className="widget-field-group">
             <label htmlFor="quote-postcode" className="widget-label">
               Property UK Postcode <span className="text-red-500">*</span>
             </label>
-            <div className="postcode-input-wrap">
+            <div className="postcode-input-wrap flex gap-2">
               <input
                 id="quote-postcode"
                 type="text"
-                placeholder="e.g. SW1A 1AA or GU1 2PF"
+                placeholder="e.g. SW1A 1AA"
                 value={postcode}
                 onChange={(e) => {
                   setPostcode(e.target.value.toUpperCase());
                   setPostcodeError('');
                 }}
-                className={`widget-input postcode-input ${postcodeError ? 'input-error' : ''}`}
-                maxLength={9}
+                className={`widget-input postcode-input flex-1 ${postcodeError ? 'input-error' : ''}`}
+                maxLength={10}
               />
+              <button
+                type="button"
+                onClick={handlePostcodeLookup}
+                className="quick-chip whitespace-nowrap"
+              >
+                Lookup
+              </button>
             </div>
             {postcodeError && <span className="field-error-msg">{postcodeError}</span>}
+            {postcodeLookupMsg && <span className="text-xs text-slate-600 mt-1 block">{postcodeLookupMsg}</span>}
 
-            {/* Quick Postcode Pills */}
+            {postcodeAddresses.length > 0 && (
+              <select
+                className="widget-select mt-2"
+                value={propertyAddress}
+                onChange={(e) => setPropertyAddress(e.target.value)}
+              >
+                {postcodeAddresses.map((addr, idx) => (
+                  <option key={idx} value={addr.fullAddress}>
+                    {addr.fullAddress}
+                  </option>
+                ))}
+              </select>
+            )}
+
             <div className="quick-postcodes">
               <span className="quick-label">Try sample:</span>
               {samplePostcodes.map((item) => (
@@ -215,7 +253,20 @@ export function InstantQuoteCalculator({ onComplete }) {
             </div>
           </div>
 
-          {/* Property Type Grid */}
+          <div className="widget-field-group">
+            <label htmlFor="quote-address" className="widget-label">
+              Property Address (manual entry allowed)
+            </label>
+            <input
+              id="quote-address"
+              type="text"
+              placeholder="House number & street"
+              value={propertyAddress}
+              onChange={(e) => setPropertyAddress(e.target.value)}
+              className="widget-input"
+            />
+          </div>
+
           <div className="widget-field-group">
             <label className="widget-label">Property Type</label>
             <div className="property-type-grid">
@@ -238,7 +289,6 @@ export function InstantQuoteCalculator({ onComplete }) {
             </div>
           </div>
 
-          {/* Value & Bedrooms Row */}
           <div className="widget-two-col">
             <div className="widget-field-group">
               <label htmlFor="quote-value" className="widget-label">Approx Value</label>
@@ -248,11 +298,11 @@ export function InstantQuoteCalculator({ onComplete }) {
                 onChange={(e) => setApproxValue(e.target.value)}
                 className="widget-select"
               >
-                <option value="under-350k">Up to Â£350,000</option>
-                <option value="350-500k">Â£350,000 â€“ Â£500,000</option>
-                <option value="500-750k">Â£500,000 â€“ Â£750,000</option>
-                <option value="750-1m">Â£750,000 â€“ Â£1,000,000</option>
-                <option value="over-1m">Over Â£1,000,000</option>
+                <option value="under-350k">Up to £350,000</option>
+                <option value="350-500k">£350,000 – £500,000</option>
+                <option value="500-750k">£500,000 – £750,000</option>
+                <option value="750-1m">£750,000 – £1,000,000</option>
+                <option value="over-1m">Over £1,000,000</option>
               </select>
             </div>
 
@@ -273,13 +323,39 @@ export function InstantQuoteCalculator({ onComplete }) {
             </div>
           </div>
 
-          {/* Submit Step 1 Button */}
-          <button type="submit" className="widget-submit-btn group">
-            <span>Calculate Instant Survey Quotes</span>
+          <div className="widget-two-col">
+            <div className="widget-field-group">
+              <label htmlFor="quote-age" className="widget-label">Property Age</label>
+              <select
+                id="quote-age"
+                value={ageBand}
+                onChange={(e) => setAgeBand(e.target.value)}
+                className="widget-select"
+              >
+                <option value="pre-1900">Pre-1900 (Period)</option>
+                <option value="1900-1945">1900 – 1945</option>
+                <option value="1945-2000">1945 – 2000</option>
+                <option value="post-2000">Post-2000</option>
+              </select>
+            </div>
+
+            <div className="widget-field-group flex items-end pb-2">
+              <label className="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={listedBuilding}
+                  onChange={(e) => setListedBuilding(e.target.checked)}
+                />
+                <span>Listed / Unusual Property</span>
+              </label>
+            </div>
+          </div>
+
+          <button type="submit" disabled={isLoadingEstimate} className="widget-submit-btn group">
+            <span>{isLoadingEstimate ? 'Checking Approved Rate Cards...' : 'Get Instant Quote'}</span>
             <ArrowRight size={16} className="ml-2 group-hover:translate-x-1 transition-transform" />
           </button>
 
-          {/* Micro Trust Indicators */}
           <div className="widget-trust-footer">
             <div className="trust-item">
               <CheckCircle2 size={13} className="text-emerald-500" />
@@ -287,63 +363,66 @@ export function InstantQuoteCalculator({ onComplete }) {
             </div>
             <div className="trust-item">
               <CheckCircle2 size={13} className="text-emerald-500" />
-              <span>48h digital report delivery</span>
+              <span>Approved NJS Rate Cards</span>
             </div>
           </div>
         </form>
       )}
 
-      {/* STEP 2: Compare Pricing & Select Survey */}
       {step === 2 && (
-        <form onSubmit={handleFinalSubmit} className="widget-form-body">
+        <div className="widget-form-body">
           <div className="survey-choice-cards">
-            {/* Level 2 Card */}
-            <div
-              className={`choice-card ${selectedSurvey === 'level-2' ? 'is-active' : ''}`}
-              onClick={() => setSelectedSurvey('level-2')}
-            >
-              <div className="choice-badge-row">
-                <span className="choice-title">RICS Level 2 Homebuyer</span>
-                <span className="choice-popular">Most Popular</span>
+            {[
+              { key: 'level-2', title: 'RICS Level 2 Home Survey', badge: 'Most Popular', est: estimates.level2 },
+              { key: 'level-3', title: 'RICS Level 3 Building Survey', badge: 'Comprehensive', est: estimates.level3 },
+            ].map((card) => (
+              <div
+                key={card.key}
+                className={`choice-card ${selectedSurvey === card.key ? 'is-active' : ''}`}
+                onClick={() => setSelectedSurvey(card.key)}
+              >
+                <div className="choice-badge-row">
+                  <span className="choice-title">{card.title}</span>
+                  <span className="choice-popular">{card.badge}</span>
+                </div>
+                {card.est && !card.est.manualReviewRequired ? (
+                  <>
+                    <div className="choice-price">
+                      <span className="price-num">£{card.est.totalInclVat}</span>
+                      <span className="price-vat">
+                        Incl. VAT (£{card.est.priceExclVat} + £{card.est.vatAmount} VAT)
+                      </span>
+                    </div>
+                    <p className="text-xs text-emerald-700 font-medium mt-1">
+                      Valid for {card.est.validForDays} days
+                    </p>
+                  </>
+                ) : (
+                  <div className="choice-price">
+                    <span className="text-sm font-semibold text-amber-700 flex items-center gap-1">
+                      <AlertCircle size={15} />
+                      Manual Review Required
+                    </span>
+                    <span className="text-xs text-slate-600 block mt-1">
+                      {card.est?.reason || 'Bespoke quotation required for this property.'}
+                    </span>
+                  </div>
+                )}
               </div>
-              <p className="choice-desc">For conventional homes in reasonable order (post-1900).</p>
-              <div className="choice-price">
-                <span className="price-num">Â£{prices.level2}</span>
-                <span className="price-vat">Fixed Fee Inc. VAT</span>
-              </div>
-              <div className="choice-features">
-                <span>âœ“ Traffic-Light Condition Ratings</span>
-                <span>âœ“ Visual Structural &amp; Roof Check</span>
-                <span>âœ“ Direct Surveyor Telephone Debrief</span>
-              </div>
-            </div>
-
-            {/* Level 3 Card */}
-            <div
-              className={`choice-card ${selectedSurvey === 'level-3' ? 'is-active' : ''}`}
-              onClick={() => setSelectedSurvey('level-3')}
-            >
-              <div className="choice-badge-row">
-                <span className="choice-title">RICS Level 3 Building Survey</span>
-                <span className="choice-depth">Comprehensive</span>
-              </div>
-              <p className="choice-desc">For period, Victorian, altered, or large homes needing structural analysis.</p>
-              <div className="choice-price">
-                <span className="price-num">Â£{prices.level3}</span>
-                <span className="price-vat">Fixed Fee Inc. VAT</span>
-              </div>
-              <div className="choice-features">
-                <span>âœ“ In-Depth Structural &amp; Timber Audit</span>
-                <span>âœ“ Prioritized Repair Schedule</span>
-                <span>âœ“ Estimated Remediation Guidance</span>
-              </div>
-            </div>
+            ))}
           </div>
 
-          {/* Quick Contact Form to Lock In Quote */}
           <div className="contact-capture-box">
-            <h4 className="capture-title">Lock in this fixed price &amp; receive your written quote:</h4>
+            <h4 className="capture-title">Your details to accept or request manual review:</h4>
             <div className="capture-grid">
+              <input
+                type="text"
+                placeholder="Property Street Address *"
+                value={propertyAddress}
+                onChange={(e) => setPropertyAddress(e.target.value)}
+                required
+                className="widget-input"
+              />
               <input
                 type="text"
                 placeholder="Your Full Name *"
@@ -369,94 +448,82 @@ export function InstantQuoteCalculator({ onComplete }) {
                 className="widget-input"
               />
             </div>
+            {submitError && <p className="text-xs text-red-600 mt-2">{submitError}</p>}
           </div>
 
-          {/* Action Buttons */}
-          <div className="widget-step2-actions">
+          <div className="widget-step2-actions flex flex-wrap gap-2">
+            <button type="button" onClick={() => setStep(1)} className="widget-back-btn">
+              ← Back
+            </button>
+            {activeEstimate && !activeEstimate.manualReviewRequired && (
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => handleAcceptOrReview('accept')}
+                className="widget-submit-btn flex-1"
+              >
+                <span>{isSubmitting ? 'Processing...' : `Accept & Continue (£${activeEstimate.totalInclVat} incl. VAT)`}</span>
+                <ArrowRight size={16} className="ml-2" />
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => setStep(1)}
-              className="widget-back-btn"
-            >
-              â† Back
-            </button>
-            <button
-              type="submit"
               disabled={isSubmitting}
-              className="widget-submit-btn flex-1"
+              onClick={() => handleAcceptOrReview('manual_review')}
+              className="widget-back-btn flex-1"
             >
-              {isSubmitting ? (
-                <span>Generating Official Quote...</span>
-              ) : (
-                <>
-                  <span>Dispatch Official Quote (Â£{selectedSurvey === 'level-2' ? prices.level2 : prices.level3})</span>
-                  <ArrowRight size={16} className="ml-2" />
-                </>
-              )}
+              {isSubmitting ? 'Submitting...' : 'Request Manual Review'}
             </button>
           </div>
-        </form>
+        </div>
       )}
 
-      {/* STEP 3: Quote Confirmation Receipt */}
       {step === 3 && (
         <div className="widget-success-view">
           <div className="success-icon-badge">
             <CheckCircle2 size={36} className="text-emerald-500" />
           </div>
 
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 mb-2">
-            <Sparkles size={13} className="text-emerald-600" />
-            <span>SurveyBooker Auto-Quote Dispatched</span>
-          </div>
-
-          <h4 className="success-title">Your Quote is Ready!</h4>
+          <h4 className="success-title">
+            {resultData?.manualReviewRequired ? 'Manual Review Submitted' : 'Quote Accepted — Terms Ready'}
+          </h4>
           <p className="success-desc">
-            We have locked in your fixed quotation and dispatched a formal PDF breakdown to{' '}
-            <strong>{customerEmail}</strong>.
+            {resultData?.manualReviewRequired
+              ? `We have logged your enquiry (${resultData.leadReference}) for manual surveyor review.`
+              : `Quote ${resultData?.quoteReference} accepted for ${customerEmail}. Sign your Terms of Engagement in the client portal to proceed.`}
           </p>
 
           <div className="success-reference-card">
             <div className="ref-row">
-              <span className="ref-label">Quote Reference:</span>
-              <span className="ref-val">{quoteReference}</span>
+              <span className="ref-label">Reference:</span>
+              <span className="ref-val">{resultData?.quoteReference || resultData?.leadReference}</span>
             </div>
-            <div className="ref-row">
-              <span className="ref-label">Survey Discipline:</span>
-              <span className="ref-val">
-                {selectedSurvey === 'level-2' ? 'RICS Level 2 Homebuyer' : 'RICS Level 3 Building Survey'}
-              </span>
-            </div>
-            <div className="ref-row">
-              <span className="ref-label">Property Location:</span>
-              <span className="ref-val">{postcode}</span>
-            </div>
-            <div className="ref-row">
-              <span className="ref-label">Fixed Fee (Inc. VAT):</span>
-              <span className="ref-val highlight-green">
-                Â£{selectedSurvey === 'level-2' ? prices.level2 : prices.level3}.00
-              </span>
-            </div>
-            <div className="ref-row">
-              <span className="ref-label">Estimated Turnaround:</span>
-              <span className="ref-val">3 â€“ 5 Working Days</span>
-            </div>
+            {resultData?.jobReference && (
+              <div className="ref-row">
+                <span className="ref-label">Survey Job:</span>
+                <span className="ref-val">{resultData.jobReference}</span>
+              </div>
+            )}
+            {resultData?.estimate?.totalInclVat && (
+              <div className="ref-row">
+                <span className="ref-label">Total (Incl. VAT):</span>
+                <span className="ref-val highlight-green">£{resultData.estimate.totalInclVat}</span>
+              </div>
+            )}
           </div>
 
           <div className="success-action-buttons">
-            <a
-              href="tel:03333052777"
-              className="success-phone-btn"
-            >
+            {!resultData?.manualReviewRequired && (
+              <Link to="/customer/terms-to-sign" className="success-phone-btn">
+                <span>Proceed to Terms of Engagement</span>
+                <ArrowRight size={15} />
+              </Link>
+            )}
+            <a href={`tel:${siteConfig.contact.telephone}`} className="success-phone-btn">
               <PhoneCall size={15} />
-              <span>Speak with a Surveyor: 0333 305 2777</span>
+              <span>Call {siteConfig.contact.telephoneDisplay}</span>
             </a>
-
-            <button
-              type="button"
-              onClick={handleReset}
-              className="success-reset-btn"
-            >
+            <button type="button" onClick={handleReset} className="success-reset-btn">
               <RefreshCw size={14} className="mr-1" />
               Calculate Another Property
             </button>
@@ -466,4 +533,3 @@ export function InstantQuoteCalculator({ onComplete }) {
     </div>
   );
 }
-

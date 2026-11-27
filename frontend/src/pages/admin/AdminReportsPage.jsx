@@ -533,11 +533,10 @@ export const AdminReportsPage = () => {
           <button
             type="button"
             onClick={() => setActiveTab('analytics')}
-            className={`flex-1 sm:flex-none px-3.5 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer ${
-              activeTab === 'analytics'
-                ? 'bg-[#0B1F4D] text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
-            }`}
+            className={`flex-1 sm:flex-none px-3.5 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer ${activeTab === 'analytics'
+              ? 'bg-[#0B1F4D] text-white shadow-xs'
+              : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
+              }`}
           >
             <BarChart3 className="w-4 h-4 shrink-0" />
             <span>Financial Analytics &amp; SLAs</span>
@@ -546,11 +545,10 @@ export const AdminReportsPage = () => {
           <button
             type="button"
             onClick={() => setActiveTab('qa-desk')}
-            className={`flex-1 sm:flex-none px-3.5 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer ${
-              activeTab === 'qa-desk'
-                ? 'bg-[#0B1F4D] text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
-            }`}
+            className={`flex-1 sm:flex-none px-3.5 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer ${activeTab === 'qa-desk'
+              ? 'bg-[#0B1F4D] text-white shadow-xs'
+              : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
+              }`}
           >
             <ClipboardCheck className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>Admin QA Desk &amp; Release</span>
@@ -570,11 +568,10 @@ export const AdminReportsPage = () => {
                 <button
                   key={p.id}
                   onClick={() => setSelectedPeriod(p.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
-                    isActive
-                      ? 'bg-[#0B1F4D] text-white shadow-xs'
-                      : 'bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900 border border-slate-200/80'
-                  }`}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${isActive
+                    ? 'bg-[#0B1F4D] text-white shadow-xs'
+                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900 border border-slate-200/80'
+                    }`}
                 >
                   {p.label}
                 </button>
@@ -841,398 +838,398 @@ export const AdminReportsPage = () => {
       {activeTab === 'analytics' && (
         <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-150">
           {/* 4 TOP EXECUTIVE KPI METRIC CARDS */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {/* KPI 1 */}
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-500 mb-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Gross Invoiced</span>
-            <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-              <PoundSterling className="w-3.5 h-3.5" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            {/* KPI 1 */}
+            <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between">
+              <div className="flex items-center justify-between text-slate-500 mb-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Gross Invoiced</span>
+                <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                  <PoundSterling className="w-3.5 h-3.5" />
+                </div>
+              </div>
+              <div>
+                <div className="text-xl sm:text-2xl font-bold text-[#0B1F4D] tracking-tight">
+                  {kpiData.revenue}
+                </div>
+                <div className="text-[11px] font-semibold text-emerald-600 flex items-center gap-1 mt-0.5">
+                  <TrendingUp className="w-3 h-3 shrink-0" />
+                  <span>{kpiData.revChange}</span>
+                </div>
+              </div>
             </div>
-          </div>
-          <div>
-            <div className="text-xl sm:text-2xl font-bold text-[#0B1F4D] tracking-tight">
-              {kpiData.revenue}
-            </div>
-            <div className="text-[11px] font-semibold text-emerald-600 flex items-center gap-1 mt-0.5">
-              <TrendingUp className="w-3 h-3 shrink-0" />
-              <span>{kpiData.revChange}</span>
-            </div>
-          </div>
-        </div>
 
-        {/* KPI 2 */}
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-500 mb-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Inspections</span>
-            <div className="w-7 h-7 rounded-lg bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0">
-              <ClipboardCheck className="w-3.5 h-3.5" />
+            {/* KPI 2 */}
+            <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between">
+              <div className="flex items-center justify-between text-slate-500 mb-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Inspections</span>
+                <div className="w-7 h-7 rounded-lg bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0">
+                  <ClipboardCheck className="w-3.5 h-3.5" />
+                </div>
+              </div>
+              <div>
+                <div className="text-xl sm:text-2xl font-bold text-[#0B1F4D] tracking-tight flex items-baseline gap-1.5">
+                  <span>{kpiData.surveysCount}</span>
+                  <span className="text-xs font-semibold text-slate-500">
+                    {kpiData.surveysUnit}
+                  </span>
+                </div>
+                <div className="text-[11px] font-semibold text-blue-600 flex items-center gap-1 mt-0.5">
+                  <TrendingUp className="w-3 h-3 text-[#2563EB] shrink-0" />
+                  <span>{kpiData.survChange}</span>
+                </div>
+              </div>
             </div>
-          </div>
-          <div>
-            <div className="text-xl sm:text-2xl font-bold text-[#0B1F4D] tracking-tight flex items-baseline gap-1.5">
-              <span>{kpiData.surveysCount}</span>
-              <span className="text-xs font-semibold text-slate-500">
-                {kpiData.surveysUnit}
-              </span>
-            </div>
-            <div className="text-[11px] font-semibold text-blue-600 flex items-center gap-1 mt-0.5">
-              <TrendingUp className="w-3 h-3 text-[#2563EB] shrink-0" />
-              <span>{kpiData.survChange}</span>
-            </div>
-          </div>
-        </div>
 
-        {/* KPI 3 */}
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-500 mb-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Conversion Rate</span>
-            <div className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-              <TrendingUp className="w-3.5 h-3.5" />
+            {/* KPI 3 */}
+            <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between">
+              <div className="flex items-center justify-between text-slate-500 mb-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Conversion Rate</span>
+                <div className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                  <TrendingUp className="w-3.5 h-3.5" />
+                </div>
+              </div>
+              <div>
+                <div className="text-xl sm:text-2xl font-bold text-[#0B1F4D] tracking-tight">
+                  {kpiData.conversion}
+                </div>
+                <div className="text-[11px] font-semibold text-indigo-600 flex items-center gap-1 mt-0.5">
+                  <CheckCircle2 className="w-3 h-3 text-indigo-500 shrink-0" />
+                  <span>{kpiData.convChange}</span>
+                </div>
+              </div>
             </div>
-          </div>
-          <div>
-            <div className="text-xl sm:text-2xl font-bold text-[#0B1F4D] tracking-tight">
-              {kpiData.conversion}
-            </div>
-            <div className="text-[11px] font-semibold text-indigo-600 flex items-center gap-1 mt-0.5">
-              <CheckCircle2 className="w-3 h-3 text-indigo-500 shrink-0" />
-              <span>{kpiData.convChange}</span>
-            </div>
-          </div>
-        </div>
 
-        {/* KPI 4 */}
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-500 mb-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">SLA Turnaround</span>
-            <div className="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-              <Clock className="w-3.5 h-3.5" />
+            {/* KPI 4 */}
+            <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between">
+              <div className="flex items-center justify-between text-slate-500 mb-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">SLA Turnaround</span>
+                <div className="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+                  <Clock className="w-3.5 h-3.5" />
+                </div>
+              </div>
+              <div>
+                <div className="text-xl sm:text-2xl font-bold text-[#0B1F4D] tracking-tight flex items-baseline gap-1.5">
+                  <span>{kpiData.slaCount}</span>
+                  <span className="text-xs font-semibold text-slate-500">
+                    {kpiData.slaUnit}
+                  </span>
+                </div>
+                <div className="text-[11px] font-semibold text-emerald-600 flex items-center gap-1 mt-0.5">
+                  <ShieldCheck className="w-3 h-3 text-emerald-600 shrink-0" />
+                  <span>{kpiData.slaNote}</span>
+                </div>
+              </div>
             </div>
-          </div>
-          <div>
-            <div className="text-xl sm:text-2xl font-bold text-[#0B1F4D] tracking-tight flex items-baseline gap-1.5">
-              <span>{kpiData.slaCount}</span>
-              <span className="text-xs font-semibold text-slate-500">
-                {kpiData.slaUnit}
-              </span>
-            </div>
-            <div className="text-[11px] font-semibold text-emerald-600 flex items-center gap-1 mt-0.5">
-              <ShieldCheck className="w-3 h-3 text-emerald-600 shrink-0" />
-              <span>{kpiData.slaNote}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* MIDDLE SECTION: SERVICE BREAKDOWN & SURVEYBOOKER PIPELINE SLAS */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Panel 1: Revenue by RICS Survey Standard */}
-        <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/90 shadow-xs space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-[#0B1F4D] flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-[#2563EB]" />
-              <span>Revenue by Survey Standard ({selectedPeriod})</span>
-            </h3>
-            <span className="text-xs font-mono font-bold text-slate-500">
-              100% Allocated
-            </span>
           </div>
 
-          <div className="space-y-3.5 text-xs">
-            {revenueDistribution.length > 0 ? (
-              revenueDistribution.map((item, idx) => (
-                <div key={idx} className="space-y-1">
-                  <div className="flex items-center justify-between font-bold">
-                    <span className="text-slate-800">{item.discipline}</span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[11px] text-slate-400 font-normal">
-                        ({item.jobs} {item.jobs === 1 ? 'job' : 'jobs'})
-                      </span>
-                      <span className="font-mono text-slate-900">{item.amount}</span>
+          {/* MIDDLE SECTION: SERVICE BREAKDOWN & SURVEYBOOKER PIPELINE SLAS */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Panel 1: Revenue by RICS Survey Standard */}
+            <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/90 shadow-xs space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-[#0B1F4D] flex items-center gap-2">
+                  <BarChart3 className="w-4 h-4 text-[#2563EB]" />
+                  <span>Revenue by Survey Standard ({selectedPeriod})</span>
+                </h3>
+                <span className="text-xs font-mono font-bold text-slate-500">
+                  100% Allocated
+                </span>
+              </div>
+
+              <div className="space-y-3.5 text-xs">
+                {revenueDistribution.length > 0 ? (
+                  revenueDistribution.map((item, idx) => (
+                    <div key={idx} className="space-y-1">
+                      <div className="flex items-center justify-between font-bold">
+                        <span className="text-slate-800">{item.discipline}</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] text-slate-400 font-normal">
+                            ({item.jobs} {item.jobs === 1 ? 'job' : 'jobs'})
+                          </span>
+                          <span className="font-mono text-slate-900">{item.amount}</span>
+                        </div>
+                      </div>
+                      <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                        <div
+                          className={`h-full ${item.color} rounded-full transition-all duration-500`}
+                          style={{ width: `${item.percentage}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-center py-6 text-slate-400 font-medium">
+                    No completed surveys recorded in this reporting period.
+                  </div>
+                )}
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                <span className="text-slate-500 font-medium">Monthly Billed Total:</span>
+                <span className="font-mono font-black text-[#0B1F4D] text-sm">
+                  {kpiData.revenue} ({kpiData.surveysCount} {Number(kpiData.surveysCount) === 1 ? 'Survey' : 'Surveys'})
+                </span>
+              </div>
+            </div>
+
+            {/* Panel 2: Canonical SurveyBooker 6-Stage Operational SLAs */}
+            <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-xs space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-[#0B1F4D] flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>SurveyBooker Operational Milestone SLAs</span>
+                </h3>
+                <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 whitespace-nowrap">
+                  Active SLA Target: &lt; 48h
+                </span>
+              </div>
+
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Real-time tracking of instructions through the 6-stage lifecycle, ensuring complete compliance with RICS Home Survey SLAs.
+              </p>
+
+              <div className="space-y-2.5 text-xs">
+                {/* Stage 1: Quote */}
+                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <div>
+                      <span className="font-bold text-slate-900">Inbound Lead âž” Quote Sent</span>
+                      <span className="text-[10px] text-slate-400 block">SurveyBooker Stage 1</span>
                     </div>
                   </div>
-                  <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                    <div
-                      className={`h-full ${item.color} rounded-full transition-all duration-500`}
-                      style={{ width: `${item.percentage}%` }}
-                    />
+                  <div className="text-right">
+                    <span className="font-mono font-bold text-slate-900">3.2 hrs avg</span>
+                    <span className="text-[10px] text-emerald-600 font-semibold block">Target &lt; 12h (99.2%)</span>
                   </div>
                 </div>
-              ))
-            ) : (
-              <div className="text-center py-6 text-slate-400 font-medium">
-                No completed surveys recorded in this reporting period.
-              </div>
-            )}
-          </div>
 
-          <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500 font-medium">Monthly Billed Total:</span>
-            <span className="font-mono font-black text-[#0B1F4D] text-sm">
-              {kpiData.revenue} ({kpiData.surveysCount} {Number(kpiData.surveysCount) === 1 ? 'Survey' : 'Surveys'})
-            </span>
-          </div>
-        </div>
-
-        {/* Panel 2: Canonical SurveyBooker 6-Stage Operational SLAs */}
-        <div className="bg-white p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-xs space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-[#0B1F4D] flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>SurveyBooker Operational Milestone SLAs</span>
-            </h3>
-            <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 whitespace-nowrap">
-              Active SLA Target: &lt; 48h
-            </span>
-          </div>
-
-          <p className="text-xs text-slate-500 leading-relaxed">
-            Real-time tracking of instructions through the 6-stage lifecycle, ensuring complete compliance with RICS Home Survey SLAs.
-          </p>
-
-          <div className="space-y-2.5 text-xs">
-            {/* Stage 1: Quote */}
-            <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <div>
-                  <span className="font-bold text-slate-900">Inbound Lead âž” Quote Sent</span>
-                  <span className="text-[10px] text-slate-400 block">SurveyBooker Stage 1</span>
+                {/* Stage 2-3: Terms & Paid */}
+                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <div>
+                      <span className="font-bold text-slate-900">Terms Execution &amp; Payment</span>
+                      <span className="text-[10px] text-slate-400 block">SurveyBooker Stages 2 &amp; 3</span>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <span className="font-mono font-bold text-slate-900">18.5 hrs avg</span>
+                    <span className="text-[10px] text-emerald-600 font-semibold block">Target &lt; 24h (96.8%)</span>
+                  </div>
                 </div>
-              </div>
-              <div className="text-right">
-                <span className="font-mono font-bold text-slate-900">3.2 hrs avg</span>
-                <span className="text-[10px] text-emerald-600 font-semibold block">Target &lt; 12h (99.2%)</span>
-              </div>
-            </div>
 
-            {/* Stage 2-3: Terms & Paid */}
-            <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <div>
-                  <span className="font-bold text-slate-900">Terms Execution &amp; Payment</span>
-                  <span className="text-[10px] text-slate-400 block">SurveyBooker Stages 2 &amp; 3</span>
+                {/* Stage 4-6: Complete */}
+                <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <div>
+                      <span className="font-bold text-slate-900">Site Inspection âž” Report Upload</span>
+                      <span className="text-[10px] text-slate-400 block">SurveyBooker Stages 4, 5 &amp; 6</span>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <span className="font-mono font-bold text-[#0B1F4D]">38.4 hrs avg</span>
+                    <span className="text-[10px] text-emerald-600 font-semibold block">Target &lt; 48h (97.4%)</span>
+                  </div>
                 </div>
-              </div>
-              <div className="text-right">
-                <span className="font-mono font-bold text-slate-900">18.5 hrs avg</span>
-                <span className="text-[10px] text-emerald-600 font-semibold block">Target &lt; 24h (96.8%)</span>
-              </div>
-            </div>
-
-            {/* Stage 4-6: Complete */}
-            <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <div>
-                  <span className="font-bold text-slate-900">Site Inspection âž” Report Upload</span>
-                  <span className="text-[10px] text-slate-400 block">SurveyBooker Stages 4, 5 &amp; 6</span>
-                </div>
-              </div>
-              <div className="text-right">
-                <span className="font-mono font-bold text-[#0B1F4D]">38.4 hrs avg</span>
-                <span className="text-[10px] text-emerald-600 font-semibold block">Target &lt; 48h (97.4%)</span>
               </div>
             </div>
           </div>
-        </div>
-      </div>
 
-      {/* BOTTOM SECTION: SURVEYOR OPERATIONAL PRODUCTIVITY LEAGUE TABLE */}
-      <div className="space-y-4 pt-4 border-t border-slate-200/80">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h3 className="text-base font-black text-[#0B1F4D] flex items-center gap-2">
-              <Award className="w-5 h-5 text-[#2563EB]" />
-              <span>Chartered Surveyor Operational League Table</span>
-            </h3>
-            <p className="text-xs text-slate-500">
-              Inspect on-site completions, 48-hour delivery SLAs, and regional postcode allocations across London &amp; Home Counties.
-            </p>
-          </div>
+          {/* BOTTOM SECTION: SURVEYOR OPERATIONAL PRODUCTIVITY LEAGUE TABLE */}
+          <div className="space-y-4 pt-4 border-t border-slate-200/80">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base font-black text-[#0B1F4D] flex items-center gap-2">
+                  <Award className="w-5 h-5 text-[#2563EB]" />
+                  <span>Chartered Surveyor Operational League Table</span>
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Inspect on-site completions, 48-hour delivery SLAs, and regional postcode allocations across London &amp; Home Counties.
+                </p>
+              </div>
 
-          <div className="relative w-full sm:w-64">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Search surveyor, postcode..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/40 focus:bg-white transition-all"
+              <div className="relative w-full sm:w-64">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search surveyor, postcode..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/40 focus:bg-white transition-all"
+                />
+              </div>
+            </div>
+
+            {/* Clean Responsive Table with Actions */}
+            <Table
+              columns={columns}
+              data={surveyorPerformance}
+              pageSize={10}
+              emptyTitle="No surveyors found"
+              emptyMessage="No chartered surveyor matches the search criteria."
             />
           </div>
         </div>
+      )}
 
-        {/* Clean Responsive Table with Actions */}
-        <Table
-          columns={columns}
-          data={surveyorPerformance}
-          pageSize={10}
-          emptyTitle="No surveyors found"
-          emptyMessage="No chartered surveyor matches the search criteria."
-        />
-      </div>
-    </div>
-  )}
+      {/* INSPECT DRAFT REPORT MODAL */}
+      {inspectingJob && (
+        <Modal
+          isOpen={!!inspectingJob}
+          onClose={() => setInspectingJob(null)}
+          title={`Inspect RICS Draft Report: ${inspectingJob.jobNo || inspectingJob.id}`}
+          subtitle="Mandatory RICS Technical Quality Assurance & Peer-Review Audit"
+          maxWidth="max-w-2xl"
+          footer={
+            <div className="flex items-center justify-between w-full gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const targetJob = inspectingJob;
+                  setInspectingJob(null);
+                  setRevisionModalJob(targetJob);
+                  setRevisionNotes(targetJob.qaNotes || '');
+                }}
+                className="px-4 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5"
+              >
+                <XCircle className="w-4 h-4 text-rose-600" />
+                <span>Request Revision (Reject)</span>
+              </button>
 
-  {/* INSPECT DRAFT REPORT MODAL */}
-  {inspectingJob && (
-    <Modal
-      isOpen={!!inspectingJob}
-      onClose={() => setInspectingJob(null)}
-      title={`Inspect RICS Draft Report: ${inspectingJob.jobNo || inspectingJob.id}`}
-      subtitle="Mandatory RICS Technical Quality Assurance & Peer-Review Audit"
-      maxWidth="max-w-2xl"
-      footer={
-        <div className="flex items-center justify-between w-full gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              const targetJob = inspectingJob;
-              setInspectingJob(null);
-              setRevisionModalJob(targetJob);
-              setRevisionNotes(targetJob.qaNotes || '');
-            }}
-            className="px-4 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5"
-          >
-            <XCircle className="w-4 h-4 text-rose-600" />
-            <span>Request Revision (Reject)</span>
-          </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setInspectingJob(null)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleApproveQa(inspectingJob)}
+                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-md shadow-emerald-600/20 flex items-center gap-1.5 cursor-pointer"
+                >
+                  <CheckCheck className="w-4 h-4" />
+                  <span>Approve &amp; Release to Client</span>
+                </button>
+              </div>
+            </div>
+          }
+        >
+          <div className="space-y-4 text-xs">
+            {/* Header info */}
+            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-slate-900 text-sm">
+                  {inspectingJob.property || inspectingJob.propertyAddress}
+                </span>
+                <span className="font-mono text-xs font-bold text-[#0B1F4D] bg-blue-50 px-2.5 py-0.5 rounded border border-blue-200">
+                  {inspectingJob.jobNo || inspectingJob.id}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-slate-600 text-[11px] pt-1 border-t border-slate-200/60">
+                <div>Client: <strong className="text-slate-800">{inspectingJob.customer || inspectingJob.clientName}</strong></div>
+                <div>Surveyor: <strong className="text-slate-800">{inspectingJob.surveyor || 'Assigned Surveyor'}</strong></div>
+                <div>Standard: <strong className="text-[#2563EB]">{inspectingJob.surveyType || inspectingJob.serviceType}</strong></div>
+                <div>Location: <strong className="text-slate-800">{inspectingJob.location || 'London, UK'}</strong></div>
+              </div>
+            </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setInspectingJob(null)}
-              className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
-            >
-              Close
-            </button>
-            <button
-              type="button"
-              onClick={() => handleApproveQa(inspectingJob)}
-              className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-md shadow-emerald-600/20 flex items-center gap-1.5 cursor-pointer"
-            >
-              <CheckCheck className="w-4 h-4" />
-              <span>Approve &amp; Release to Client</span>
-            </button>
+            {/* QA Peer-Review Checklist */}
+            <div className="p-4 bg-blue-50/70 border border-blue-100 rounded-2xl space-y-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-blue-900 block flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-[#2563EB]" />
+                RICS Technical Peer-Review Audit Points
+              </span>
+              <ul className="space-y-1.5 text-slate-700 text-[11px]">
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span>Condition ratings 1, 2, and 3 applied consistently across building elements.</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span>Moisture meter profiling and photographic defect appendices attached.</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span>Statutory conveyancing notices and legal adviser queries identified.</span>
+                </li>
+              </ul>
+            </div>
+
+            {/* Scope / Notes */}
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Surveyor Technical Summary</label>
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-[11px] leading-relaxed">
+                {inspectingJob.notes ||
+                  'Full RICS visual inspection completed covering building envelope, roof void inspection, subfloor ventilation, and damp profiling. Ready for technical sign-off and release.'}
+              </div>
+            </div>
+
+            {inspectingJob.qaNotes && (
+              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-[11px]">
+                <strong className="block mb-0.5">Previous Revision Notes:</strong>
+                <span>{inspectingJob.qaNotes}</span>
+              </div>
+            )}
           </div>
-        </div>
-      }
-    >
-      <div className="space-y-4 text-xs">
-        {/* Header info */}
-        <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="font-bold text-slate-900 text-sm">
-              {inspectingJob.property || inspectingJob.propertyAddress}
-            </span>
-            <span className="font-mono text-xs font-bold text-[#0B1F4D] bg-blue-50 px-2.5 py-0.5 rounded border border-blue-200">
-              {inspectingJob.jobNo || inspectingJob.id}
-            </span>
-          </div>
-          <div className="grid grid-cols-2 gap-2 text-slate-600 text-[11px] pt-1 border-t border-slate-200/60">
-            <div>Client: <strong className="text-slate-800">{inspectingJob.customer || inspectingJob.clientName}</strong></div>
-            <div>Surveyor: <strong className="text-slate-800">{inspectingJob.surveyor || 'Assigned Surveyor'}</strong></div>
-            <div>Standard: <strong className="text-[#2563EB]">{inspectingJob.surveyType || inspectingJob.serviceType}</strong></div>
-            <div>Location: <strong className="text-slate-800">{inspectingJob.location || 'London, UK'}</strong></div>
-          </div>
-        </div>
+        </Modal>
+      )}
 
-        {/* QA Peer-Review Checklist */}
-        <div className="p-4 bg-blue-50/70 border border-blue-100 rounded-2xl space-y-2">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-blue-900 block flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-[#2563EB]" />
-            RICS Technical Peer-Review Audit Points
-          </span>
-          <ul className="space-y-1.5 text-slate-700 text-[11px]">
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              <span>Condition ratings 1, 2, and 3 applied consistently across building elements.</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              <span>Moisture meter profiling and photographic defect appendices attached.</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              <span>Statutory conveyancing notices and legal adviser queries identified.</span>
-            </li>
-          </ul>
-        </div>
+      {/* REVISION NOTES (REJECT) MODAL */}
+      {revisionModalJob && (
+        <Modal
+          isOpen={!!revisionModalJob}
+          onClose={() => setRevisionModalJob(null)}
+          title={`Return for Revision: ${revisionModalJob.jobNo || revisionModalJob.id}`}
+          subtitle="Internal QA amendment instructions (Kept hidden from the client)"
+          maxWidth="max-w-lg"
+          footer={
+            <div className="flex items-center justify-end gap-2 w-full">
+              <button
+                type="button"
+                onClick={() => setRevisionModalJob(null)}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="qa-revision-form"
+                disabled={isSubmittingQa}
+                className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-bold transition-all shadow-md shadow-rose-600/20 flex items-center gap-1.5 cursor-pointer"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>{isSubmittingQa ? 'Sending...' : 'Send Revision Notes to Surveyor'}</span>
+              </button>
+            </div>
+          }
+        >
+          <form id="qa-revision-form" onSubmit={handleRejectQa} className="space-y-4 text-xs">
+            <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-[11px] text-slate-600">
+              Returning report to: <strong className="text-slate-800">{revisionModalJob.surveyor || 'Assigned Surveyor'}</strong> for instruction <strong className="text-[#0B1F4D]">{revisionModalJob.jobNo || revisionModalJob.id}</strong>. The client will continue to see normal post-inspection progress.
+            </div>
 
-        {/* Scope / Notes */}
-        <div>
-          <label className="block font-bold text-slate-700 mb-1">Surveyor Technical Summary</label>
-          <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-[11px] leading-relaxed">
-            {inspectingJob.notes ||
-              'Full RICS visual inspection completed covering building envelope, roof void inspection, subfloor ventilation, and damp profiling. Ready for technical sign-off and release.'}
-          </div>
-        </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">
+                Required Technical Amendments / Notes *
+              </label>
+              <textarea
+                required
+                rows={4}
+                value={revisionNotes}
+                onChange={(e) => setRevisionNotes(e.target.value)}
+                placeholder="e.g. Please clarify Condition Rating 3 on the rear chimney stack flashing and attach damp meter moisture readings for bedroom 2."
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/30"
+              />
+            </div>
+          </form>
+        </Modal>
+      )}
 
-        {inspectingJob.qaNotes && (
-          <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-[11px]">
-            <strong className="block mb-0.5">Previous Revision Notes:</strong>
-            <span>{inspectingJob.qaNotes}</span>
-          </div>
-        )}
-      </div>
-    </Modal>
-  )}
-
-  {/* REVISION NOTES (REJECT) MODAL */}
-  {revisionModalJob && (
-    <Modal
-      isOpen={!!revisionModalJob}
-      onClose={() => setRevisionModalJob(null)}
-      title={`Return for Revision: ${revisionModalJob.jobNo || revisionModalJob.id}`}
-      subtitle="Internal QA amendment instructions (Kept hidden from the client)"
-      maxWidth="max-w-lg"
-      footer={
-        <div className="flex items-center justify-end gap-2 w-full">
-          <button
-            type="button"
-            onClick={() => setRevisionModalJob(null)}
-            className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            form="qa-revision-form"
-            disabled={isSubmittingQa}
-            className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-bold transition-all shadow-md shadow-rose-600/20 flex items-center gap-1.5 cursor-pointer"
-          >
-            <Send className="w-3.5 h-3.5" />
-            <span>{isSubmittingQa ? 'Sending...' : 'Send Revision Notes to Surveyor'}</span>
-          </button>
-        </div>
-      }
-    >
-      <form id="qa-revision-form" onSubmit={handleRejectQa} className="space-y-4 text-xs">
-        <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-[11px] text-slate-600">
-          Returning report to: <strong className="text-slate-800">{revisionModalJob.surveyor || 'Assigned Surveyor'}</strong> for instruction <strong className="text-[#0B1F4D]">{revisionModalJob.jobNo || revisionModalJob.id}</strong>. The client will continue to see normal post-inspection progress.
-        </div>
-
-        <div>
-          <label className="block font-semibold text-slate-700 mb-1">
-            Required Technical Amendments / Notes *
-          </label>
-          <textarea
-            required
-            rows={4}
-            value={revisionNotes}
-            onChange={(e) => setRevisionNotes(e.target.value)}
-            placeholder="e.g. Please clarify Condition Rating 3 on the rear chimney stack flashing and attach damp meter moisture readings for bedroom 2."
-            className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/30"
-          />
-        </div>
-      </form>
-    </Modal>
-  )}
-
-  {/* SURVEYOR PERFORMANCE DETAIL MODAL */}
+      {/* SURVEYOR PERFORMANCE DETAIL MODAL */}
       {viewingSurveyor && (
         <Modal
           isOpen={!!viewingSurveyor}

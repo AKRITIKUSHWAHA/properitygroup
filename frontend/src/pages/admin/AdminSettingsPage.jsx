@@ -15,6 +15,7 @@ import { Modal } from '../../components/common/Modal';
 import { useToast } from '../../components/ToastContext';
 import { adminSettingsApi } from '../../api/adminApi';
 import { siteConfig } from '../../config/siteConfig';
+import { RateCardManager } from '../../components/admin/RateCardManager';
 
 // Standard Resend Outbound Email Configuration
 const DEFAULT_EMAIL_CONFIG = {
@@ -457,6 +458,7 @@ export const AdminSettingsPage = () => {
           </form>
         </Modal>
       )}
+      <RateCardManager />
     </div>
   );
 };

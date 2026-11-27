@@ -8,6 +8,15 @@ export const publicApi = {
   submitQuoteEnquiry: async (enquiryData) => {
     return api.post('/public/enquiries', enquiryData);
   },
+  getQuoteEstimate: async (params) => {
+    return api.post('/public/quote-estimate', params);
+  },
+  acceptInstantQuote: async (payload) => {
+    return api.post('/public/quote-accept', payload);
+  },
+  lookupPostcode: async (postcode) => {
+    return api.get(`/postcode/${encodeURIComponent(postcode)}`);
+  },
 };
 
 export default publicApi;

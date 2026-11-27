@@ -9,40 +9,21 @@ import { getStoredLeads, saveStoredLeads } from '../data/leads';
 import { normalizeToUKDate, getStoredJobs, saveStoredJobs } from '../data/jobs';
 import { getApiBaseUrl, api } from '../api/apiClient';
 
-const STANDARD_SURVEY_BASE_FEES = {
-  'RICS Level 2 Home Survey (Homebuyer)': 550,
-  'RICS Level 2 Home Survey': 650,
-  'RICS Level 2 Homebuyer Survey': 650,
-  'RICS Level 2 Home Survey (with Valuation)': 650,
-  'RICS Level 3 Building Survey': 850,
-  'Comprehensive Building Survey': 1100,
-  'Residential Red Book Valuation (Matrimonial/Tax/Probate)': 450,
-  'Residential Property Valuation': 550,
-  'Specific Structural Defect Survey (Damp/Cracking)': 395,
-  'Specialist Damp & Defect Survey': 920,
-  'New Build Snagging Report': 350,
-  'New Build Snagging Survey': 495,
-  'Part 35 Civil Procedure Expert Witness Report': 950,
-  'Expert Witness (CPR Part 35)': 2400,
-};
-
 /**
- * Calculate standard UK VAT fee breakdown
+ * Format an explicit backend-calculated UK VAT fee breakdown.
+ * Authoritative pricing lives in backend RateCard / PricingRule tables.
  */
-export const calculateSurveyQuoteFee = (surveyType = '', explicitAmount = null) => {
-  let baseFee = 650;
-  if (explicitAmount && !isNaN(parseFloat(explicitAmount))) {
-    baseFee = parseFloat(explicitAmount);
-  } else {
-    const raw = String(surveyType).toLowerCase();
-    for (const [key, val] of Object.entries(STANDARD_SURVEY_BASE_FEES)) {
-      if (raw.includes(key.toLowerCase()) || key.toLowerCase().includes(raw)) {
-        baseFee = val;
-        break;
-      }
-    }
+export const calculateSurveyQuoteFee = (_surveyType = '', explicitAmount = null) => {
+  const parsed = explicitAmount !== null && explicitAmount !== undefined ? parseFloat(explicitAmount) : NaN;
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return {
+      baseFee: null,
+      vatAmount: null,
+      totalAmount: null,
+      vatRate: null,
+    };
   }
-
+  const baseFee = parsed;
   const vatAmount = parseFloat((baseFee * 0.2).toFixed(2));
   const totalAmount = parseFloat((baseFee + vatAmount).toFixed(2));
 

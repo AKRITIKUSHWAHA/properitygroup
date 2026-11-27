@@ -238,5 +238,12 @@ export const adminReportsAndAnalyticsApi = {
 export const adminSettingsApi = {
   getSettings: () => api.get('/settings'),
   updateSettings: (settingsData) => api.patch('/settings', settingsData),
+  getRateCards: () => api.get('/settings/rate-cards'),
+  createRateCard: (data) => api.post('/settings/rate-cards', data),
+  updateRateCard: (id, data) => api.patch(`/settings/rate-cards/${id}`, data),
+  deleteRateCard: (id) => api.delete(`/settings/rate-cards/${id}`),
+  createPricingRule: (data) => api.post('/settings/pricing-rules', data),
+  updatePricingRule: (id, data) => api.patch(`/settings/pricing-rules/${id}`, data),
+  deletePricingRule: (id) => api.delete(`/settings/pricing-rules/${id}`),
 };
 

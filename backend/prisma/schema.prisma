@@ -206,20 +206,24 @@ model Quote {
   vatRate     Decimal     @default(20) @db.Decimal(5, 2)
   vatAmount   Decimal     @db.Decimal(12, 2)
   totalAmount Decimal     @db.Decimal(12, 2)
-  inclusions  String?     @db.Text
-  status      QuoteStatus @default(DRAFT)
-  validUntil  DateTime?
-  acceptedAt  DateTime?
-  deletedAt   DateTime?
-  deletedById Int?
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-  job         Job?        @relation(fields: [jobId], references: [id], onDelete: Cascade)
-  lead        Lead?       @relation(fields: [leadId], references: [id], onDelete: Cascade)
-  deletedBy   User?       @relation("DeletedQuotes", fields: [deletedById], references: [id], onDelete: SetNull)
+  inclusions           String?     @db.Text
+  rateCardId           Int?
+  calculationBreakdown String?     @db.Text
+  status               QuoteStatus @default(DRAFT)
+  validUntil           DateTime?
+  acceptedAt           DateTime?
+  deletedAt            DateTime?
+  deletedById          Int?
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+  job                  Job?        @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  lead                 Lead?       @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  deletedBy            User?       @relation("DeletedQuotes", fields: [deletedById], references: [id], onDelete: SetNull)
+  rateCard             RateCard?   @relation(fields: [rateCardId], references: [id], onDelete: SetNull)
 
   @@index([jobId], map: "quotes_jobId_fkey")
   @@index([leadId], map: "quotes_leadId_fkey")
+  @@index([rateCardId], map: "quotes_rateCardId_fkey")
   @@index([deletedAt])
   @@map("quotes")
 }
@@ -569,4 +573,41 @@ model ReportVersion {
   @@index([jobId])
   @@index([documentId])
   @@map("report_versions")
+}
+
+model RateCard {
+  id           Int       @id @default(autoincrement())
+  service      String
+  propertyType String    @default("all")
+  bedroomsMin  Int       @default(1)
+  bedroomsMax  Int       @default(10)
+  valueBandMin Decimal?  @db.Decimal(12, 2)
+  valueBandMax Decimal?  @db.Decimal(12, 2)
+  ageBand      String?   @default("all")
+  baseFee      Decimal   @db.Decimal(12, 2)
+  inclusions   String?   @db.Text
+  active       Boolean   @default(true)
+  validFrom    DateTime  @default(now())
+  validTo      DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  quotes       Quote[]
+
+  @@index([service, propertyType, active])
+  @@map("rate_cards")
+}
+
+model PricingRule {
+  id            Int      @id @default(autoincrement())
+  name          String
+  ruleType      String
+  matchValue    String?
+  surchargeType String   @default("FIXED")
+  amount        Decimal  @db.Decimal(12, 2)
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([ruleType, active])
+  @@map("pricing_rules")
 }
