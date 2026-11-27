@@ -19,3 +19,13 @@ Please confirm the following approved NJS fee schedule (all prices **excluding V
 2. **Listed Building / Period Age Surcharges:** Fixed (£) or percentage (%) surcharge for pre-1900 or Listed properties, or should Listed properties always trigger Manual Review?
 3. **Extras:** Pricing for optional add-ons (e.g., Valuation add-on to Level 2, Reinstatement Cost Assessment).
 4. **VAT & Validity:** Confirm `vat_registered` (`true`/`false`), `vat_rate` (`20`), and `quote_valid_days` (`14`).
+
+---
+
+# Questions for Client — Cancellation & Refund Policy (P21)
+
+Cancellation and refund rules are read dynamically from `system_settings` (`cancellation_fee_percent`, `cancellation_notice_hours`, `cancellation_policy_summary`) rather than hardcoded. Please confirm:
+
+1. **Notice Window (`cancellation_notice_hours`):** How many hours before the scheduled inspection can a customer cancel/reschedule without a fee (e.g. 48h vs 24h)?
+2. **Cancellation / Abortive Visit Fee (`cancellation_fee_percent` or fixed amount):** What fee or percentage is retained if the customer cancels inside the notice window or after inspection has started?
+3. **Cooling-Off Period:** Confirm wording for statutory 14-day consumer cooling-off rights vs explicit request to start survey work immediately (already flagged in `docs/TERMS_QUESTIONS_FOR_CLIENT.md`).

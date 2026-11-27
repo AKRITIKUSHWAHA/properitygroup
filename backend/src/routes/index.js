@@ -20,6 +20,7 @@ import publicRoutes from './publicRoutes.js';
 import notificationRoutes from './notificationRoutes.js';
 import searchRoutes from './searchRoutes.js';
 import availabilityRoutes from './availabilityRoutes.js';
+import bookingChangeRoutes from './bookingChangeRoutes.js';
 
 const router = Router();
 
@@ -84,6 +85,7 @@ router.use('/settings', settingsRoutes);
 
 // Availability, Slots, Diary & Overlap-Safe Booking
 router.use('/availability', availabilityRoutes);
+router.use('/booking-changes', bookingChangeRoutes);
 
 // Customer Portal (All 14 Menus with Strict Data Isolation)
 router.use('/customer', customerRouter);

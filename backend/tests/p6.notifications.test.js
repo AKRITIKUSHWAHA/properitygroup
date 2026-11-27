@@ -118,6 +118,8 @@ describe('P6 Email Wording & Strict 5-Event Admin Notification Rules', () => {
       'TERMS_SIGNED',
       'PAYMENT',
       'CUSTOMER_MESSAGE',
+      'RESCHEDULE_REQUESTED',
+      'CANCELLATION_REQUESTED',
     ]);
 
     // Non-allowlisted events must NOT notify or email admins

@@ -261,3 +261,12 @@ export const availabilityApi = {
   allocateJob: (jobId, data) => api.post(`/survey-jobs/${jobId}/allocate`, data),
 };
 
+export const bookingChangesApi = {
+  list: () => api.get('/booking-changes'),
+  approve: (id, data) => api.post(`/booking-changes/${id}/approve`, data),
+  reject: (id, data) => api.post(`/booking-changes/${id}/reject`, data),
+  cancelJob: (jobId, data) => api.post(`/booking-changes/jobs/${jobId}/cancel`, data),
+  reassignJob: (jobId, data) => api.post(`/booking-changes/jobs/${jobId}/reassign`, data),
+  recordRefund: (jobId, data) => api.post(`/booking-changes/jobs/${jobId}/refund`, data),
+};
+

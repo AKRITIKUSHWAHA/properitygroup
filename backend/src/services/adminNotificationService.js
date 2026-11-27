@@ -8,6 +8,8 @@ export const ADMIN_ALLOWED_EVENTS = [
   'TERMS_SIGNED',
   'PAYMENT',
   'CUSTOMER_MESSAGE',
+  'RESCHEDULE_REQUESTED',
+  'CANCELLATION_REQUESTED',
 ];
 
 const escapeHtml = (str) =>
@@ -91,6 +93,24 @@ const EVENT_CONFIG = {
       summary || `New message from ${customerName} (Ref: ${jobReference}).`,
     buildSubject: ({ customerName, jobReference }) =>
       `[CLIENT MESSAGE] ${customerName} (${jobReference}) — NJS Property Group`,
+  },
+  RESCHEDULE_REQUESTED: {
+    notifType: 'booking',
+    defaultLink: '/admin/calendar',
+    buildTitle: ({ customerName }) => `Reschedule Request — ${customerName}`,
+    buildDesc: ({ customerName, jobReference, summary }) =>
+      summary || `${customerName} requested a reschedule for ${jobReference}.`,
+    buildSubject: ({ customerName, jobReference }) =>
+      `[RESCHEDULE REQUEST] ${customerName} (${jobReference}) — NJS Property Group`,
+  },
+  CANCELLATION_REQUESTED: {
+    notifType: 'booking',
+    defaultLink: '/admin/jobs',
+    buildTitle: ({ customerName }) => `Cancellation Request — ${customerName}`,
+    buildDesc: ({ customerName, jobReference, summary }) =>
+      summary || `${customerName} requested cancellation for ${jobReference}.`,
+    buildSubject: ({ customerName, jobReference }) =>
+      `[CANCELLATION REQUEST] ${customerName} (${jobReference}) — NJS Property Group`,
   },
 };
 
