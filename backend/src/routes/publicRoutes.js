@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { submitPublicEnquiry } from '../controllers/publicEnquiryController.js';
 import { postQuoteEstimate, postQuoteAccept } from '../controllers/publicQuoteController.js';
-import { getPublicTrustpilotConfig } from '../controllers/trustpilotController.js';
+import { getPublicTrustpilotConfig, getPublicWhatsAppConfig } from '../controllers/trustpilotController.js';
 import { publicEnquiryRateLimiter } from '../middlewares/rateLimiter.js';
 
 const router = Router();
@@ -12,6 +12,7 @@ router.post('/enquiry', publicEnquiryRateLimiter, submitPublicEnquiry);
 router.post('/quote-estimate', publicEnquiryRateLimiter, postQuoteEstimate);
 router.post('/quote-accept', publicEnquiryRateLimiter, postQuoteAccept);
 router.get('/trustpilot', getPublicTrustpilotConfig);
+router.get('/whatsapp', getPublicWhatsAppConfig);
 
 export default router;
 

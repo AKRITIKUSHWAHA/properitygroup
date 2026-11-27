@@ -39,6 +39,8 @@ export const customerAppointmentDetailsApi = {
 export const customerAssignedSurveyorApi = {
   getSurveyor: () => api.get('/customer/assigned-surveyor'),
   getAssignedSurveyor: () => api.get('/customer/assigned-surveyor'),
+  requestCall: (jobId, data) => api.post(`/customer/assigned-surveyor/${jobId}/request-call`, data),
+  getCallRequests: () => api.get('/customer/assigned-surveyor/call-requests'),
 };
 
 // Menu 7: Terms to Sign

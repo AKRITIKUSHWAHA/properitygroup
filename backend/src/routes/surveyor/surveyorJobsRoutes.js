@@ -13,6 +13,7 @@ import {
   deleteJobPhoto,
   handleSitePhotoUpload,
 } from '../../controllers/surveyor/surveyorFieldController.js';
+import { getSurveyorCallRequests } from '../../controllers/customer/customerCallRequestController.js';
 import { verifyJWT, authorizeRoles } from '../../middlewares/authMiddleware.js';
 
 const router = Router();
@@ -22,6 +23,7 @@ router.use(authorizeRoles('SURVEYOR'));
 
 // Surveyor Menu 3: My Jobs & Field Actions
 router.get('/', getSurveyorJobs);
+router.get('/call-requests', getSurveyorCallRequests);
 router.get('/:id', getSurveyorJobById);
 router.post('/:id/arrive', arriveOnSite);
 router.post('/:id/complete', completeOnSite);

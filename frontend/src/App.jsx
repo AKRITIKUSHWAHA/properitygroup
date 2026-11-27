@@ -28,6 +28,7 @@ const ContactPage = lazyNamed(() => import('./pages/public/ContactPage'), 'Conta
 const RequestQuotePage = lazyNamed(() => import('./pages/public/RequestQuotePage'), 'RequestQuotePage');
 const ProfessionalStandardsPage = lazyNamed(() => import('./pages/public/ProfessionalStandardsPage'), 'ProfessionalStandardsPage');
 const PrivacyPolicyPage = lazyNamed(() => import('./pages/public/PrivacyPolicyPage'), 'PrivacyPolicyPage');
+const WebsiteTermsPage = lazyNamed(() => import('./pages/public/WebsiteTermsPage'), 'WebsiteTermsPage');
 const RedirectsPage = lazyNamed(() => import('./pages/public/RedirectsPage'), 'RedirectsPage');
 const NotFoundPage = lazyNamed(() => import('./pages/public/NotFoundPage'), 'NotFoundPage');
 
@@ -148,6 +149,7 @@ function AppRoutes() {
 
           {/* Privacy Policy Routes */}
           <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+          <Route path="/terms-of-use" element={<WebsiteTermsPage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/privacy-notice" element={<PrivacyPolicyPage />} />
 

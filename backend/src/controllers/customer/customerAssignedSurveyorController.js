@@ -12,7 +12,10 @@ import {
 export const getAssignedSurveyor = async (req, res, next) => {
   try {
     const job = await prisma.job.findFirst({
-      where: getCustomerOwnerFilter(req.user),
+      where: {
+        ...getCustomerOwnerFilter(req.user),
+        stage: { in: ['BOOKED', 'INSPECTED', 'DRAFTING', 'QA_REVIEW', 'COMPLETE'] },
+      },
       select: {
         reference: true,
         propertyAddress: true,

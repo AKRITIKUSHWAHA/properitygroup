@@ -15,6 +15,22 @@ export const getPublicTrustpilotConfig = async (req, res, next) => {
   }
 };
 
+export const getPublicWhatsAppConfig = async (req, res, next) => {
+  try {
+    const setting = await prisma.systemSetting.findUnique({
+      where: { key: 'whatsapp_number' },
+      select: { value: true },
+    });
+    const digits = String(setting?.value || '').replace(/\D/g, '');
+    if (!digits) {
+      return ApiResponse.success(res, { enabled: false, url: null });
+    }
+    return ApiResponse.success(res, { enabled: true, url: `https://wa.me/${digits}` });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const handleReviewRedirect = async (req, res, next) => {
   try {
     const token = String(req.params.token || '').trim();

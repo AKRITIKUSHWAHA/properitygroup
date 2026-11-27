@@ -166,11 +166,10 @@ export const RegisterPage = () => {
             setError('');
             setSuccessMsg('');
           }}
-          className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-            activeTab === 'login'
-              ? 'bg-white text-[#0B1F4D] shadow-xs'
-              : 'text-slate-600 hover:text-slate-900'
-          }`}
+          className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${activeTab === 'login'
+            ? 'bg-white text-[#0B1F4D] shadow-xs'
+            : 'text-slate-600 hover:text-slate-900'
+            }`}
         >
           <LogIn className="w-3.5 h-3.5 text-[#2563EB]" />
           <span>Existing Client (Sign In)</span>
@@ -183,11 +182,10 @@ export const RegisterPage = () => {
             setError('');
             setSuccessMsg('');
           }}
-          className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-            activeTab === 'register'
-              ? 'bg-white text-[#0B1F4D] shadow-xs'
-              : 'text-slate-600 hover:text-slate-900'
-          }`}
+          className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${activeTab === 'register'
+            ? 'bg-white text-[#0B1F4D] shadow-xs'
+            : 'text-slate-600 hover:text-slate-900'
+            }`}
         >
           <User className="w-3.5 h-3.5 text-[#2563EB]" />
           <span>New Client (Register)</span>
@@ -462,8 +460,14 @@ export const RegisterPage = () => {
               />
               <span className="text-xs text-slate-600 leading-snug">
                 I agree to the NJS Property Group{' '}
-                <span className="font-semibold text-[#0B1F4D]">Terms of Service</span> and{' '}
-                <span className="font-semibold text-[#0B1F4D]">Privacy Policy</span> (UK GDPR compliant).
+                <Link to="/terms-of-use" className="font-semibold text-[#0B1F4D] underline">
+                  Terms of Service
+                </Link>{' '}
+                and{' '}
+                <Link to="/privacy-policy" className="font-semibold text-[#0B1F4D] underline">
+                  Privacy Policy
+                </Link>{' '}
+                (UK GDPR compliant).
               </span>
             </label>
           </div>

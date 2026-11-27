@@ -49,6 +49,8 @@ model User {
   surveyNotes           SurveyNote[]   @relation("SurveyorNotes")
   assignedFollowUps     FollowUp[]     @relation("AssignedFollowUps")
   reviewInvitations     ReviewInvitation[] @relation("CustomerReviewInvitations")
+  customerCallRequests  CallRequest[]  @relation("CustomerCallRequests")
+  surveyorCallRequests  CallRequest[]  @relation("SurveyorCallRequests")
 
   @@map("users")
 }
@@ -214,6 +216,7 @@ model Job {
   surveyNotes             SurveyNote[]
   followUps               FollowUp[]
   reviewInvitation        ReviewInvitation?
+  callRequests            CallRequest[]
   supportTickets          SupportTicket[]
   terms                   Term[]
   documents               Document[]
@@ -836,4 +839,24 @@ model ReviewInvitation {
   @@index([scheduledFor, status])
   @@index([customerId])
   @@map("review_invitations")
+}
+
+model CallRequest {
+  id            Int      @id @default(autoincrement())
+  jobId         Int
+  customerId    Int
+  surveyorId    Int?
+  customerPhone String
+  preferredTime String?
+  notes         String?  @db.Text
+  status        String   @default("PENDING")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  job           Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  customer      User     @relation("CustomerCallRequests", fields: [customerId], references: [id], onDelete: Cascade)
+  surveyor      User?    @relation("SurveyorCallRequests", fields: [surveyorId], references: [id], onDelete: SetNull)
+
+  @@index([jobId])
+  @@index([surveyorId, status])
+  @@map("call_requests")
 }

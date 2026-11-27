@@ -20,6 +20,9 @@ export const publicApi = {
   getTrustpilotConfig: async () => {
     return api.get('/public/trustpilot');
   },
+  getWhatsAppConfig: async () => {
+    return api.get('/public/whatsapp');
+  },
 };
 
 export default publicApi;
