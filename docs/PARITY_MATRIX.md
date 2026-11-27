@@ -1,0 +1,19 @@
+# SurveyBooker → NJS Platform Parity Matrix (P44)
+
+| # | SurveyBooker Feature (Screenshots & Meeting) | NJS Platform Equivalent | Status | Evidence (Route / Test) |
+|---|---|---|---|---|
+| 1 | **6 Dashboard Counters** (`Leads not viewed`, `Quotes to submit`, `Terms to send`, `Appointments to book`, `Appointments to confirm`, `Reports to submit`) | `AdminDashboardPage` + `GET /api/v1/dashboard/summary` | Done | `/admin/dashboard`, `tests/p35.dashboard_summary.test.js` |
+| 2 | **5 Big Tiles** (`Quotes`, `Jobs`, `Contacts`, `Properties`, `Companies`) | 5 live-count tiles on `AdminDashboardPage` | Done | `/admin/dashboard`, `tests/p35.dashboard_summary.test.js` |
+| 3 | **Top Simplified Nav** (`Dashboard`, `Contacts`, `Quotes`, `Jobs`, `Reports`, `Support`, `Settings & More`) | `navigation.js` + `More Admin Tools` card | Done | `frontend/src/data/navigation.js` |
+| 4 | **My Quotes Table** (status chips, 20/page server pagination, per-column search, URL filters, `Add Quote`, `Export CSV`, Saved Views, `SB:` Imported ID) | `ServerQuotesTable` + `GET /api/v1/quotations-and-payments/quotes` | Done | `/admin/quotes`, `tests/p37.quotes_pagination_and_perf.test.js` (<500ms on 15k+ rows) |
+| 5 | **Single-Screen Job File** (Summary, Quote, Terms, Payments, Appointment & Access, Contacts, Notes, Documents, Emails, Messages, Complaints/Call Log, Timeline) | `JobFilePage` + inline editing with `AuditLog` diff | Done | `/admin/jobs/:id`, `tests/p34.job_file.test.js` |
+| 6 | **Contacts, Properties & Companies** (search, detail, inline edit, merge duplicates, no auto-login for CRM Contacts) | `AdminCrmEntitiesPage` + `/api/v1/contacts`, `/properties`, `/companies` | Done | `/admin/contacts`, `/admin/properties`, `/admin/companies`, `tests/p36.contacts_properties_companies.test.js` |
+| 7 | **Historical SurveyBooker Data Migration** (~13,600 quotes, idempotent, zero emails/users, rollback, excluded from counters) | `scripts/import_surveybooker.js` + `ImportBatch` | Done | `tests/p38.surveybooker_import.test.js` (2,000-row fixture) |
+| 8 | **Two-Stage Enquiry Welcome + Quote Issued Emails** (Stage 1 no price + per-service PDFs; Stage 2 price + link) | `twoStageEmailService.js` + `StageEmailTemplatesPanel` | Done | `/admin/settings`, `tests/p39.two_stage_emails.test.js` |
+| 9 | **Per-Customer Email Delivery/Open History** (webhook, out-of-order safe, token masking, Job File Emails tab) | `EmailLog` + `POST /api/v1/webhooks/email` + Job File Emails tab | Done | `/admin/jobs/:id` (Emails tab), `tests/p40.email_tracking.test.js` |
+| 10 | **Instant Terms Signed + BACS Verify & Mark Paid** (three-dots menu, tracker sync, max-3 reminders) | `executeDigitalSignature` + `settleBacsPayment` + three-dots menu | Done | `/admin/quotes`, `tests/p41.terms_payment_tracker.test.js` |
+| 11 | **Appointments & Calendar** (book/confirm, availability, overlap-safe, DST iCal) | `StaffCalendarPage` + `availabilityService.js` | Done | `/admin/calendar`, `tests/p20.availability_and_allocation.test.js` |
+| 12 | **Reports to Submit & QA Release** (surveyor upload, QA reject/revise/approve/release, customer download) | `SurveyorModules` + `AdminReportsPage` + `ReportVersion` | Done | `/admin/reports-and-analytics`, `tests/p10.report_versions.test.js` |
+| 13 | **Admin Team RBAC (`OWNER`/`STAFF`), Mandatory 2FA + Backup Codes & Activity Log** | `AdminSecurityPanel` + `authorizeOwner` + `2fa/verify` | Done | `/admin/settings`, `tests/p42.admin_security.test.js` |
+| 14 | **Notifications & Messaging** (strict 5-event admin allow-list, customer/admin inbox, OOH auto-ack) | `adminNotificationService.js` + `conversationsController.js` | Done | `/admin/messages`, `tests/p6.notifications.test.js`, `tests/p15.messages.test.js` |
+| 15 | **Multi-stage Complex Legacy Sub-Menus** | Intentionally simplified into the single-page `JobFilePage` & 6-counter dashboard per client request | Intentionally Simplified | `/admin/jobs/:id` |
