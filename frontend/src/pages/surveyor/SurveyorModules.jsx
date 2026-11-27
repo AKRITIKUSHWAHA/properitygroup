@@ -189,7 +189,7 @@ export const SurveyorCalendarPage = () => {
           customerPhone: j.customerPhone || j.clientPhone || '',
           customerEmail: j.customerEmail || j.clientEmail || '',
           type: j.surveyType || 'RICS Level 2 Home Survey',
-          access: j.accessNotes || j.propertyDetails?.accessDetails || 'Customer direct instruction via portal',
+          access: j.accessInstructions || j.keyCollectionDetails || j.accessNotes || j.propertyDetails?.accessDetails || 'No access details recorded',
           status: j.status || 'Scheduled',
           countdown: j.countdown || '48h SLA Target',
           surveyor: j.surveyor || user?.name || 'test surveyor',
@@ -990,7 +990,7 @@ export const SurveyorJobsPage = () => {
                 </span>
               </div>
               <p className="text-xs font-medium text-slate-800 leading-relaxed bg-white/80 p-3 rounded-xl border border-amber-200/60">
-                {viewingJob.accessNotes || viewingJob.propertyDetails?.accessDetails || 'Keys held with local estate agency branch. Call branch 30 mins prior to arrival or verify vendor access on site.'}
+                {viewingJob.accessInstructions || viewingJob.keyCollectionDetails || viewingJob.accessNotes || viewingJob.propertyDetails?.accessDetails || 'No access details recorded'}
               </p>
             </div>
 
@@ -1776,7 +1776,7 @@ export const SurveyorUploadReportsPage = () => {
                   Key Access & Entry Protocol
                 </span>
                 <p className="font-semibold text-slate-800 text-[11px] leading-relaxed">
-                  {currentJobObj.accessNotes || currentJobObj.propertyDetails?.accessDetails || 'Keys held with local estate agency branch or direct vendor access.'}
+                  {currentJobObj.accessInstructions || currentJobObj.keyCollectionDetails || currentJobObj.accessNotes || currentJobObj.propertyDetails?.accessDetails || 'No access details recorded'}
                 </p>
               </div>
 

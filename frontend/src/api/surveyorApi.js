@@ -15,10 +15,20 @@ export const surveyorCalendarApi = {
   getCalendar: (params = '') => api.get(`/surveyor/my-calendar${params ? `?${params}` : ''}`),
 };
 
-// Menu 3: My Jobs
+// Menu 3: My Jobs & Field Actions
 export const surveyorJobsApi = {
   getJobs: (params = '') => api.get(`/surveyor/my-jobs${params ? `?${params}` : ''}`),
   getJobById: (id) => api.get(`/surveyor/my-jobs/${id}`),
+  arriveJob: (id, data = {}) => api.post(`/surveyor/jobs/${id}/arrive`, data),
+  completeJob: (id, data = {}) => api.post(`/surveyor/jobs/${id}/complete`, data),
+  getNotes: (id) => api.get(`/surveyor/jobs/${id}/notes`),
+  addNote: (id, data) => api.post(`/surveyor/jobs/${id}/notes`, data),
+  getPhotos: (id) => api.get(`/surveyor/jobs/${id}/photos`),
+  uploadPhotos: (id, formData) =>
+    api.post(`/surveyor/jobs/${id}/photos`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }),
+  deletePhoto: (id, photoId) => api.delete(`/surveyor/jobs/${id}/photos/${photoId}`),
 };
 
 // Menu 4: Site Visits

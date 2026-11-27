@@ -77,7 +77,11 @@ export const SurveyorDashboardPage = () => {
             siteEvidence: Array.isArray(j.siteEvidence) ? j.siteEvidence : [],
             countdown: '48h SLA Target',
             propertyDetails: {
-              accessDetails: j.keyCollectionDetails || 'Keys with estate agent',
+              accessDetails: j.accessInstructions || j.keyCollectionDetails || 'No access details recorded',
+              estateAgentName: j.estateAgentName || null,
+              estateAgentPhone: j.estateAgentPhone || null,
+              vendorName: j.vendorName || null,
+              vendorPhone: j.vendorPhone || null,
               propertyType: j.serviceType || 'Residential Property',
             },
           }));

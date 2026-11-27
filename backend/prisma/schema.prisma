@@ -45,6 +45,8 @@ model User {
   customerChangeRequests BookingChangeRequest[] @relation("CustomerChangeRequests")
   reviewedChangeRequests BookingChangeRequest[] @relation("ReviewedChangeRequests")
   recordedRefunds       Refund[]       @relation("RecordedRefunds")
+  siteVisits            SiteVisit[]    @relation("SurveyorSiteVisits")
+  surveyNotes           SurveyNote[]   @relation("SurveyorNotes")
 
   @@map("users")
 }
@@ -205,6 +207,8 @@ model Job {
   appointments            Appointment[]
   changeRequests          BookingChangeRequest[]
   refunds                 Refund[]
+  siteVisit               SiteVisit?
+  surveyNotes             SurveyNote[]
   supportTickets          SupportTicket[]
   terms                   Term[]
   documents               Document[]
@@ -553,6 +557,8 @@ model Document {
   uploadedById      Int?
   visibleToCustomer Boolean      @default(false)
   version           Int          @default(1)
+  caption           String?
+  element           String?
   createdAt         DateTime     @default(now())
   job               Job?         @relation(fields: [jobId], references: [id], onDelete: Cascade)
   uploadedBy        User?        @relation("UploadedDocuments", fields: [uploadedById], references: [id], onDelete: SetNull)
@@ -748,4 +754,39 @@ model Refund {
   @@index([jobId])
   @@index([invoiceId])
   @@map("refunds")
+}
+
+model SiteVisit {
+  id          Int       @id @default(autoincrement())
+  jobId       Int       @unique
+  surveyorId  Int
+  arrivedAt   DateTime?
+  completedAt DateTime?
+  geoLat      Float?
+  geoLng      Float?
+  geoConsent  Boolean   @default(false)
+  notes       String?   @db.Text
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  job         Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  surveyor    User      @relation("SurveyorSiteVisits", fields: [surveyorId], references: [id], onDelete: Cascade)
+
+  @@index([surveyorId])
+  @@map("site_visits")
+}
+
+model SurveyNote {
+  id         Int      @id @default(autoincrement())
+  jobId      Int
+  surveyorId Int
+  section    String
+  text       String   @db.Text
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  job        Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  surveyor   User     @relation("SurveyorNotes", fields: [surveyorId], references: [id], onDelete: Cascade)
+
+  @@index([jobId])
+  @@index([surveyorId])
+  @@map("survey_notes")
 }
