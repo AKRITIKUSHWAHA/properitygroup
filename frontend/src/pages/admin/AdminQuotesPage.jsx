@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
+import { ServerQuotesTable } from '../../components/crm/ServerQuotesTable';
 import {
   Search,
   Plus,
@@ -1295,23 +1296,30 @@ export const AdminQuotesPage = () => {
         </div>
       </div>
 
-      {/* Main Table Component (Fit 100% on screen, 0 horizontal scroll) */}
-      <Table
-        columns={columns}
-        data={filteredData}
-        pageSize={pageSize}
-        emptyTitle="No records found"
-        emptyMessage="No quotations or payments match the selected criteria."
-        onRowClick={(row) => {
-          const targetJobId = row.jobId || row.dbJobId;
-          if (targetJobId) {
-            navigate(`/admin/jobs/${targetJobId}`);
-            return;
-          }
-          setSelectedClientEmail(row.clientEmail);
-          setClientModalTab('overview');
-        }}
-      />
+      {/* Main Table Component — Server-paginated My Quotes (P37) on Quotations tab */}
+      {activeTab === 'Quotations' ? (
+        <ServerQuotesTable
+          onAddQuote={() => setIsNewQuoteModalOpen(true)}
+          onSoftDeleteQuote={(q) => setQuoteToDelete(q)}
+        />
+      ) : (
+        <Table
+          columns={columns}
+          data={filteredData}
+          pageSize={pageSize}
+          emptyTitle="No records found"
+          emptyMessage="No quotations or payments match the selected criteria."
+          onRowClick={(row) => {
+            const targetJobId = row.jobId || row.dbJobId;
+            if (targetJobId) {
+              navigate(`/admin/jobs/${targetJobId}`);
+              return;
+            }
+            setSelectedClientEmail(row.clientEmail);
+            setClientModalTab('overview');
+          }}
+        />
+      )}
 
       {/* MODAL 1: "+ New Quotation" Form with Live Total */}
       <Modal

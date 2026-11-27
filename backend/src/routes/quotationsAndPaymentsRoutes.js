@@ -13,6 +13,13 @@ import {
   softDeleteQuote,
   restoreQuote,
 } from '../controllers/quotationsAndPaymentsController.js';
+import {
+  getQuotesPaginated,
+  exportQuotesCsv,
+  listSavedViews,
+  saveTableView,
+  deleteTableView,
+} from '../controllers/quotesQueryController.js';
 import { verifyJWT, authorizeRoles } from '../middlewares/authMiddleware.js';
 
 const router = Router();
@@ -26,7 +33,11 @@ router.patch('/quotes/:id/status', authorizeRoles('ADMIN', 'SUPER_ADMIN', 'CUSTO
 router.use(authorizeRoles('ADMIN', 'SUPER_ADMIN'));
 
 // Menu 8: Quotations & Payments Endpoints
-router.get('/quotes', getQuotesList);
+router.get('/quotes', getQuotesPaginated);
+router.get('/quotes/export', exportQuotesCsv);
+router.get('/views', listSavedViews);
+router.post('/views', saveTableView);
+router.delete('/views/:id', deleteTableView);
 router.get('/invoices', getInvoicesList);
 router.get('/invoices/outstanding', getOutstandingInvoices);
 router.post('/invoices/send-reminders', sendOutstandingReminders);

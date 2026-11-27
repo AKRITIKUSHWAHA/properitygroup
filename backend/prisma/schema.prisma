@@ -52,6 +52,7 @@ model User {
   customerCallRequests  CallRequest[]  @relation("CustomerCallRequests")
   surveyorCallRequests  CallRequest[]  @relation("SurveyorCallRequests")
   jobNotes              JobNote[]      @relation("JobNoteAuthor")
+  preferences           UserPreference[] @relation("UserPreferences")
 
   @@map("users")
 }
@@ -128,6 +129,9 @@ model Lead {
 
   @@unique([source, externalRef])
   @@index([companyId], map: "leads_companyId_fkey")
+  @@index([postcode])
+  @@index([clientName])
+  @@index([createdAt])
   @@map("leads")
 }
 
@@ -248,12 +252,16 @@ model Job {
   @@index([companyId], map: "jobs_companyId_fkey")
   @@index([leadId], map: "jobs_leadId_fkey")
   @@index([surveyorId], map: "jobs_surveyorId_fkey")
+  @@index([postcode])
+  @@index([clientName])
+  @@index([createdAt])
   @@map("jobs")
 }
 
 model Quote {
   id          Int         @id @default(autoincrement())
   reference   String      @unique
+  importedId  String?     @db.VarChar(64)
   jobId       Int?
   leadId      Int?
   baseFee     Decimal     @db.Decimal(12, 2)
@@ -279,6 +287,9 @@ model Quote {
   @@index([leadId], map: "quotes_leadId_fkey")
   @@index([rateCardId], map: "quotes_rateCardId_fkey")
   @@index([deletedAt])
+  @@index([importedId])
+  @@index([status, createdAt])
+  @@index([createdAt])
   @@map("quotes")
 }
 
@@ -981,4 +992,18 @@ model Property {
   @@index([postcode])
   @@index([addressLine1])
   @@map("properties")
+}
+
+model UserPreference {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  scope       String   @default("QUOTES_TABLE") @db.VarChar(64)
+  name        String   @db.VarChar(120)
+  filtersJson Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation("UserPreferences", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, scope])
+  @@map("user_preferences")
 }
