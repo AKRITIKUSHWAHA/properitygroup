@@ -228,27 +228,6 @@ export const issueQuote = async ({
         });
       }
     }
-
-    const existingAdminNotif = await prisma.notification.findFirst({
-      where: {
-        role: 'ADMIN',
-        type: 'QUOTE',
-        desc: { contains: newQuote.reference },
-      },
-    });
-
-    if (!existingAdminNotif) {
-      await prisma.notification.create({
-        data: {
-          role: 'ADMIN',
-          title: `Quote Proposal Issued - £${totalAmount.toFixed(2)}`,
-          desc: `Quote proposal ${newQuote.reference} sent to ${clientName} (${clientEmail}) for ${propertyAddress}.`,
-          type: 'QUOTE',
-          amount: `£${totalAmount.toFixed(2)}`,
-          link: '/admin/finance/quotations',
-        },
-      });
-    }
   } catch (notifErr) {
     console.error('[issueQuote notification error]:', notifErr.message);
   }

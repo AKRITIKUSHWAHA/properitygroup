@@ -2,6 +2,7 @@ import { prisma } from '../../config/db.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { ApiResponse } from '../../utils/ApiResponse.js';
 import { sendQuoteAcceptedEmail } from '../../services/emailService.js';
+import { notifyAdmins } from '../../services/adminNotificationService.js';
 import { generateJobReference, generateTermReference, generateInvoiceNumber } from '../../utils/references.js';
 import { CUSTOMER_JOB_SELECT, toCustomerQuoteDTO } from '../../utils/dto.js';
 
@@ -361,16 +362,13 @@ export const acceptCustomerQuotation = async (req, res, next) => {
       });
     }
 
-    await prisma.notification.create({
-      data: {
-        role: 'ADMIN',
-        title: `✓ Quote Accepted: ${clientName}`,
-        desc: `Client accepted quotation ${quoteRef} for ${propertyAddress}. Next: send Terms of Engagement.`,
-        type: 'terms',
-        amount: `£${totalAmountStr}`,
-        link: '/admin/quotes',
-      },
-    }).catch(async (err) => {
+    await notifyAdmins('QUOTE_ACCEPTED', {
+      customerName: clientName,
+      jobReference: quote.job?.reference || quoteRef,
+      amount: `£${totalAmountStr}`,
+      summary: `Client accepted quotation ${quoteRef} for ${propertyAddress}. Next: send Terms of Engagement.`,
+      link: '/admin/quotes',
+    }).catch((err) => {
       console.error('[Admin Quote Accepted Notification error]:', err.message);
     });
 

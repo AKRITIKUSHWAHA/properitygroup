@@ -4,6 +4,7 @@ import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { sendWebsiteEnquiryNotificationEmail } from '../services/emailService.js';
 import { ensureCustomerUser } from '../services/customerUserService.js';
+import { notifyAdmins } from '../services/adminNotificationService.js';
 
 /**
  * Public Website Enquiry & Quote Submission Controller
@@ -124,14 +125,11 @@ export const submitPublicEnquiry = async (req, res, next) => {
         });
       }
 
-      await prisma.notification.create({
-        data: {
-          role: 'ADMIN',
-          title: `New Enquiry - ${customerName}`,
-          desc: `New enquiry for ${serviceName} at ${propertyAddress || propertyPostcode || 'UK'}. Ref: ${referenceId}`,
-          type: 'ENQUIRY',
-          link: '/admin/leads/enquiries',
-        },
+      await notifyAdmins('QUOTE_REQUEST', {
+        customerName,
+        jobReference: referenceId,
+        summary: `New enquiry for ${serviceName} at ${propertyAddress || propertyPostcode || 'UK'}. Ref: ${referenceId}`,
+        link: '/admin/leads/enquiries',
       });
     } catch (notifErr) {
       console.error('[publicEnquiry] In-app notification creation failed:', notifErr.message);

@@ -3,6 +3,7 @@ import { prisma } from '../../config/db.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { ApiResponse } from '../../utils/ApiResponse.js';
 import { sendInvoiceReceiptEmail } from '../../services/emailService.js';
+import { notifyAdmins } from '../../services/adminNotificationService.js';
 import { CUSTOMER_JOB_SELECT, toCustomerInvoiceDTO } from '../../utils/dto.js';
 
 /**
@@ -113,16 +114,14 @@ export const payInvoiceWithCard = async (req, res, next) => {
         include: { job: true },
       });
 
-      // Notify ADMIN to verify payment
-      await prisma.notification.create({
-        data: {
-          role: 'ADMIN',
-          title: `Verify BACS Payment - ${invoice.invoiceNumber}`,
-          desc: `Customer ${clientDisplayName} submitted a bank transfer payment claim of £${invoice.total.toFixed(2)} for invoice ${invoice.invoiceNumber} (Ref: ${ref}). Please verify and reconcile in Finance.`,
-          type: 'PAYMENT',
-          amount: `£${invoice.total.toFixed(2)}`,
-          link: '/admin/finance/invoices',
-        },
+      // Notify ADMIN to verify BACS payment claim
+      await notifyAdmins('PAYMENT', {
+        customerName: clientDisplayName,
+        jobReference: invoice.job?.reference || invoice.invoiceNumber,
+        amount: `£${invoice.total.toFixed(2)}`,
+        title: `Verify BACS Payment - ${invoice.invoiceNumber}`,
+        summary: `Customer ${clientDisplayName} submitted a bank transfer payment claim of £${invoice.total.toFixed(2)} for invoice ${invoice.invoiceNumber} (Ref: ${ref}). Please verify and reconcile in Finance.`,
+        link: '/admin/finance/invoices',
       }).catch((err) => console.error('[Notification admin error]:', err.message));
 
       if (userId) {
@@ -259,15 +258,13 @@ export const payInvoiceWithCard = async (req, res, next) => {
       });
 
       if (!existingAdminNotif) {
-        await prisma.notification.create({
-          data: {
-            role: 'ADMIN',
-            title: `Payment Received - Ready to Book (£${updatedInvoice.total.toFixed(2)})`,
-            desc: `Payment received, ${clientDisplayName}, ${resolvedProperty}, £${updatedInvoice.total.toFixed(2)}. Assign surveyor and book inspection.`,
-            type: 'READY_TO_BOOK',
-            amount: `£${updatedInvoice.total.toFixed(2)}`,
-            link: `/admin/jobs/${targetJobId}`,
-          },
+        await notifyAdmins('PAYMENT', {
+          customerName: clientDisplayName,
+          jobReference: invoice.job?.reference || updatedInvoice.invoiceNumber,
+          amount: `£${updatedInvoice.total.toFixed(2)}`,
+          title: `Payment Received - Ready to Book (£${updatedInvoice.total.toFixed(2)})`,
+          summary: `Payment received, ${clientDisplayName}, ${resolvedProperty}, £${updatedInvoice.total.toFixed(2)}. Assign surveyor and book inspection.`,
+          link: `/admin/jobs/${targetJobId}`,
         }).catch(async (err) => {
           console.error('[Admin ReadyToBook Notification error]:', err.message);
           await prisma.auditLog.create({

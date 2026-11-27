@@ -293,7 +293,7 @@ export const sendWebsiteEnquiryNotificationEmail = async ({
                 <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 14px 16px; margin: 18px 0;">
                   <strong style="color: #065f46; font-size: 13px; display: block; margin-bottom: 3px;">What Happens Next?</strong>
                   <p style="margin: 0; color: #047857; font-size: 13px; line-height: 1.5;">
-                    Our RICS chartered surveyors are reviewing historical sales records and physical property traits to calculate your bespoke, fixed-fee quotation. Your formal quotation proposal will be delivered directly to <strong>${escapeHtml(customerEmail)}</strong> within 24 business hours.
+                    Our RICS Registered Surveying Firm are reviewing historical sales records and physical property traits to calculate your bespoke, fixed-fee quotation. Your formal quotation proposal will be delivered directly to <strong>${escapeHtml(customerEmail)}</strong> within 24 business hours.
                   </p>
                 </div>
 
@@ -418,41 +418,13 @@ export const sendQuoteProposalEmail = async ({
 
   if (resend) {
     try {
-      // 1. Send client-facing formal proposal exclusively to Customer (NEVER cc admin on customer letters)
+      // 1. Send client-facing formal proposal exclusively to Customer (NEVER cc or email admin on quote dispatch)
       const response = await resend.emails.send({
         from: SENDER_EMAIL,
         to: [to],
         subject,
         html,
       });
-
-      // 2. Send distinct administrative operations record to Admin inbox (if recipient is not already admin)
-      if (to && to.toLowerCase() !== ENQUIRY_INBOX.toLowerCase()) {
-        await resend.emails.send({
-          from: SENDER_EMAIL,
-          to: [ENQUIRY_INBOX],
-          subject: `[PROPOSAL ISSUED] RICS Quotation Dispatched to ${clientName || 'Client'}: £${quoteAmount}`,
-          html: `
-            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden;">
-              ${buildEmailHeader('NJS OPERATIONS — PROPOSAL ISSUED', 'Outbound Fee Quotation Dispatched')}
-              <div style="padding: 24px; color: #1e293b; font-size: 14px; line-height: 1.6;">
-                <p><strong>Operations Notice:</strong> A formal fee proposal has been dispatched to <strong>${escapeHtml(clientName || 'Client')}</strong>.</p>
-                <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin: 16px 0;">
-                  <tr><td style="padding: 6px 0; color: #64748b; width: 40%;">Client:</td><td style="font-weight: 700; color: #0B1F4D;">${escapeHtml(clientName)} &lt;${escapeHtml(to)}&gt;</td></tr>
-                  <tr><td style="padding: 6px 0; color: #64748b;">Property:</td><td style="font-weight: 600;">${escapeHtml(propertyAddress || 'Subject Property')}</td></tr>
-                  <tr><td style="padding: 6px 0; color: #64748b;">Survey Standard:</td><td>${escapeHtml(cleanSurveyType)}</td></tr>
-                  <tr><td style="padding: 6px 0; color: #64748b;">Quoted Fee:</td><td style="font-weight: 800; color: #059669; font-size: 15px;">£${escapeHtml(quoteAmount || '770.00')}</td></tr>
-                  <tr><td style="padding: 6px 0; color: #64748b;">Status:</td><td>Awaiting client review &amp; electronic acceptance</td></tr>
-                </table>
-                <div style="margin-top: 20px;">
-                  <a href="${getFrontendBaseUrl()}/admin/quotes" style="background: #0B1F4D; color: #ffffff; padding: 12px 24px; border-radius: 8px; font-weight: 700; text-decoration: none; display: inline-block; font-size: 13px;">View Quotes in Admin Portal &rarr;</a>
-                </div>
-              </div>
-              ${buildEmailFooter()}
-            </div>
-          `,
-        }).catch((err) => console.warn('Admin proposal dispatch record notice:', err.message));
-      }
 
       if (response?.error) {
         console.error('[Resend Error] Quote proposal dispatch failed:', response.error);

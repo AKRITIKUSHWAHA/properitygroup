@@ -8,6 +8,7 @@ import {
   sendPortalActivationEmail,
 } from '../services/emailService.js';
 import { ensureCustomerUser, generateActivationToken } from '../services/customerUserService.js';
+import { notifyAdmins } from '../services/adminNotificationService.js';
 
 /**
  * Superadmin Menu 8: Quotations & Payments (UK 20% VAT, Invoicing, Stripe & BACS)
@@ -451,15 +452,13 @@ export const settleBacsPayment = async (req, res, next) => {
           const property = invoice.job?.propertyAddress || 'Subject Property';
           const amount = parseFloat(invoice.total || 0).toFixed(2);
 
-          await prisma.notification.create({
-            data: {
-              role: 'ADMIN',
-              title: `Payment Received - Ready to Book (£${amount})`,
-              desc: `Payment received, ${clientName}, ${property}, £${amount}. Assign surveyor and book inspection.`,
-              type: 'READY_TO_BOOK',
-              amount: `£${amount}`,
-              link: `/admin/jobs/${invoice.jobId}`,
-            },
+          await notifyAdmins('PAYMENT', {
+            customerName: clientName,
+            jobReference: invoice.job?.reference || invoice.invoiceNumber,
+            amount: `£${amount}`,
+            title: `Payment Received - Ready to Book (£${amount})`,
+            summary: `Payment received, ${clientName}, ${property}, £${amount}. Assign surveyor and book inspection.`,
+            link: `/admin/jobs/${invoice.jobId}`,
           });
         }
       }

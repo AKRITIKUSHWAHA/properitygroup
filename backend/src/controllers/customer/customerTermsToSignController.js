@@ -3,6 +3,7 @@ import { prisma } from '../../config/db.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { ApiResponse } from '../../utils/ApiResponse.js';
 import { sendTermsSignedEmail } from '../../services/emailService.js';
+import { notifyAdmins } from '../../services/adminNotificationService.js';
 import { generateTermReference } from '../../utils/references.js';
 import { toCustomerTermDTO } from '../../utils/dto.js';
 
@@ -296,14 +297,11 @@ export const executeDigitalSignature = async (req, res, next) => {
         });
       }
 
-      prisma.notification.create({
-        data: {
-          role: 'ADMIN',
-          title: `📝 Terms Signed: ${clientDisplayName}`,
-          desc: `Client signed RICS Terms of Engagement for ${resolvedProperty} (Ref: ${resolvedJobRef}).`,
-          type: 'terms',
-          link: '/admin/terms',
-        },
+      notifyAdmins('TERMS_SIGNED', {
+        customerName: clientDisplayName,
+        jobReference: resolvedJobRef,
+        summary: `Client signed RICS Terms of Engagement for ${resolvedProperty} (Ref: ${resolvedJobRef}).`,
+        link: '/admin/terms',
       }).catch(async (err) => {
         console.error('[Admin Terms Signed Notification error]:', err.message);
         const targetJobId = term?.jobId || updatedTerm?.jobId;
