@@ -215,7 +215,9 @@ model Term {
   clientName      String
   clientEmail     String
   documentTitle   String    @default("RICS Standard Terms of Engagement")
-  content         String    @db.Text
+  templateId      String?
+  templateVersion String?
+  content         String    @db.LongText
   signed          Boolean   @default(false)
   signatureData   String?   @db.Text
   signedAt        DateTime?

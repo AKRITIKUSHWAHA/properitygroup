@@ -195,7 +195,10 @@ export const adminQuotationsAndPaymentsApi = {
 export const adminTermsAndDocumentsApi = {
   getTerms: (params = '') => api.get(`/terms-and-documents${params ? `?${params}` : ''}`),
   getMetrics: () => api.get('/terms-and-documents/metrics'),
+  getTemplates: () => api.get('/terms-and-documents/templates'),
+  previewTerms: (data) => api.post('/terms-and-documents/preview', data),
   issueTerms: (termsData) => api.post('/terms-and-documents', termsData),
+  resendTerms: (id) => api.post(`/terms-and-documents/${id}/resend`, {}),
   markSigned: (id, signData = {}) => api.patch(`/terms-and-documents/${id}/sign`, signData),
   getAuditCertificate: (id) => api.get(`/terms-and-documents/${id}/audit-certificate`),
 };

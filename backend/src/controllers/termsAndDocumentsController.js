@@ -4,6 +4,11 @@ import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { sendTermsProposalEmail } from '../services/emailService.js';
 import { generateTermReference } from '../utils/references.js';
+import {
+  TERMS_TEMPLATE_CATALOG,
+  renderTermsFromTemplate,
+} from '../services/termsTemplateService.js';
+import { buildDocumentDownloadUrl } from '../utils/fileStorage.js';
 
 /**
  * Superadmin Menu 9: Terms & Documents (Legal Terms, Digital Signature Audit)
@@ -16,7 +21,7 @@ export const getTermsAndDocuments = async (req, res, next) => {
     if (signed !== undefined) where.signed = signed === 'true';
     if (jobId) where.jobId = parseInt(jobId);
 
-    const terms = await prisma.term.findMany({
+    const rawTerms = await prisma.term.findMany({
       where,
       include: {
         job: {
@@ -26,10 +31,24 @@ export const getTermsAndDocuments = async (req, res, next) => {
             propertyAddress: true,
             clientName: true,
             clientEmail: true,
+            documents: {
+              where: { type: 'SIGNED_TERMS' },
+              select: { id: true, originalName: true, createdAt: true },
+              orderBy: { createdAt: 'desc' },
+              take: 1,
+            },
           },
         },
       },
       orderBy: { createdAt: 'desc' },
+    });
+
+    const terms = rawTerms.map((t) => {
+      const signedDoc = t.job?.documents?.[0] || null;
+      return {
+        ...t,
+        signedPdfUrl: signedDoc ? buildDocumentDownloadUrl(signedDoc.id) : null,
+      };
     });
 
     return ApiResponse.success(res, { terms, total: terms.length });
@@ -57,14 +76,83 @@ export const getTermsMetrics = async (req, res, next) => {
   }
 };
 
+export const getTermsTemplates = async (req, res, next) => {
+  try {
+    return ApiResponse.success(res, { templates: TERMS_TEMPLATE_CATALOG });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const previewTermsAgreement = async (req, res, next) => {
+  try {
+    const { jobId, serviceType, templateId } = req.body || {};
+    let job = null;
+    if (jobId) {
+      job = await prisma.job.findUnique({
+        where: { id: parseInt(jobId, 10) },
+        include: {
+          surveyor: { select: { name: true } },
+          quotes: { orderBy: { createdAt: 'desc' }, take: 1 },
+        },
+      });
+    }
+    const rendered = await renderTermsFromTemplate({
+      serviceType: serviceType || job?.serviceType || '',
+      templateId: templateId || null,
+      job: job || {},
+      quote: job?.quotes?.[0] || null,
+    });
+    return ApiResponse.success(res, rendered);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resendTermsAgreement = async (req, res, next) => {
+  try {
+    const termId = parseInt(req.params.id, 10);
+    const term = await prisma.term.findUnique({
+      where: { id: termId },
+      include: { job: true },
+    });
+    if (!term) {
+      throw ApiError.notFound('Terms agreement not found');
+    }
+    const recipientEmail = term.clientEmail || term.job?.clientEmail;
+    if (!recipientEmail || !recipientEmail.includes('@')) {
+      throw ApiError.badRequest('Client email is required to resend terms');
+    }
+    const emailRes = await sendTermsProposalEmail({
+      to: recipientEmail,
+      clientName: term.clientName || term.job?.clientName || 'Valued Client',
+      jobRef: term.job?.reference || term.reference,
+      propertyAddress: term.job?.propertyAddress || 'Subject Property',
+      surveyType: term.job?.serviceType || 'RICS Property Survey',
+      documentTitle: term.documentTitle,
+    });
+    return ApiResponse.success(
+      res,
+      { termId: term.id, emailSent: Boolean(emailRes?.success), emailError: emailRes?.error || null },
+      emailRes?.success ? 'Terms of Engagement resent to customer' : `Resend logged (Email: ${emailRes?.error || 'not configured'})`
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const issueTermsAgreement = async (req, res, next) => {
   try {
-    const { jobId, documentTitle, content, clientName, clientEmail } = req.body;
+    const { jobId, documentTitle, templateId, clientName, clientEmail } = req.body;
 
     let job = null;
     if (jobId) {
       job = await prisma.job.findUnique({
         where: { id: parseInt(jobId) },
+        include: {
+          surveyor: { select: { name: true } },
+          quotes: { orderBy: { createdAt: 'desc' }, take: 1 },
+        },
       });
     }
 
@@ -97,14 +185,23 @@ export const issueTermsAgreement = async (req, res, next) => {
       throw ApiError.conflict(`An active term already exists for this job (${existingActiveTerm.reference}). Supersede it before creating a new one.`);
     }
 
+    const rendered = await renderTermsFromTemplate({
+      serviceType: job.serviceType,
+      templateId: templateId || null,
+      job,
+      quote: acceptedQuote,
+    });
+
     const term = await prisma.term.create({
       data: {
         reference,
         jobId: job.id,
         clientName: clientName || job.clientName || 'Valued Client',
         clientEmail: recipientEmail,
-        documentTitle: documentTitle || `${job.serviceType || 'RICS Standard'} Terms of Engagement`,
-        content: content || 'Standard statutory liability clauses and RICS inspection scope.',
+        documentTitle: documentTitle || rendered.documentTitle,
+        templateId: rendered.templateId,
+        templateVersion: rendered.templateVersion,
+        content: rendered.renderedContent,
         signed: false,
       },
     });

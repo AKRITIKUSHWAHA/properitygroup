@@ -136,6 +136,8 @@ export const toCustomerTermDTO = (term) => {
     clientName: term.clientName,
     clientEmail: term.clientEmail,
     documentTitle: term.documentTitle,
+    templateId: term.templateId || null,
+    templateVersion: term.templateVersion || null,
     content: term.content,
     signed: Boolean(term.signed),
     signatureData: term.signatureData,

@@ -2,7 +2,10 @@ import { Router } from 'express';
 import {
   getTermsAndDocuments,
   getTermsMetrics,
+  getTermsTemplates,
+  previewTermsAgreement,
   issueTermsAgreement,
+  resendTermsAgreement,
   getAuditCertificate,
   markTermSigned,
 } from '../controllers/termsAndDocumentsController.js';
@@ -16,7 +19,10 @@ router.use(authorizeRoles('ADMIN'));
 // Menu 9: Terms & Documents Endpoints
 router.get('/', getTermsAndDocuments);
 router.get('/metrics', getTermsMetrics);
+router.get('/templates', getTermsTemplates);
+router.post('/preview', previewTermsAgreement);
 router.post('/', issueTermsAgreement);
+router.post('/:id/resend', resendTermsAgreement);
 router.patch('/:id/sign', markTermSigned);
 router.get('/:id/audit-certificate', getAuditCertificate);
 

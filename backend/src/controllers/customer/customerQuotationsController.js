@@ -5,6 +5,7 @@ import { sendQuoteAcceptedEmail } from '../../services/emailService.js';
 import { notifyAdmins } from '../../services/adminNotificationService.js';
 import { generateJobReference, generateTermReference, generateInvoiceNumber } from '../../utils/references.js';
 import { CUSTOMER_JOB_SELECT, toCustomerQuoteDTO } from '../../utils/dto.js';
+import { renderTermsFromTemplate } from '../../services/termsTemplateService.js';
 
 /**
  * Customer Menu 2: My Quotations (/customer/quotations)
@@ -261,8 +262,22 @@ export const acceptCustomerQuotation = async (req, res, next) => {
       const existingInvoice = await tx.invoice.findFirst({ where: { jobId: activeJobId } });
       const isAlreadyPaid = existingInvoice?.status === 'PAID';
 
-      // Ensure Term record exists and reflects the newly accepted quote
+      // Ensure Term record exists and reflects the newly accepted quote (rendered server-side from verbatim client template)
       const existingTerm = await tx.term.findFirst({ where: { jobId: activeJobId } });
+      const renderedTerms = await renderTermsFromTemplate({
+        serviceType,
+        job: {
+          reference: quote.job?.reference || `JOB-2026-${activeJobId}`,
+          clientName,
+          clientEmail: recipientEmail,
+          clientPhone,
+          propertyAddress,
+          postcode,
+          serviceType,
+        },
+        quote,
+      });
+
       if (!existingTerm) {
         await tx.term.create({
           data: {
@@ -270,8 +285,10 @@ export const acceptCustomerQuotation = async (req, res, next) => {
             jobId: activeJobId,
             clientName,
             clientEmail: recipientEmail,
-            documentTitle: `${serviceType} Terms of Engagement`,
-            content: 'RICS Standard Terms of Engagement',
+            documentTitle: renderedTerms.documentTitle,
+            templateId: renderedTerms.templateId,
+            templateVersion: renderedTerms.templateVersion,
+            content: renderedTerms.renderedContent,
             signed: false,
           },
         });
@@ -281,7 +298,10 @@ export const acceptCustomerQuotation = async (req, res, next) => {
           data: {
             clientName,
             clientEmail: recipientEmail,
-            documentTitle: `${serviceType} Terms of Engagement`,
+            documentTitle: renderedTerms.documentTitle,
+            templateId: renderedTerms.templateId,
+            templateVersion: renderedTerms.templateVersion,
+            content: renderedTerms.renderedContent,
             signed: false,
             signedAt: null,
             signatureData: null,

@@ -836,7 +836,27 @@ export const CustomerTermsPage = () => {
     }, 1000);
   };
 
-  const handleDownloadSignedPDF = () => {
+  const handleDownloadSignedPDF = async () => {
+    const protectedUrl = apiTerm?.signedPdfUrl;
+    if (protectedUrl && protectedUrl.includes('/documents/')) {
+      try {
+        await downloadProtectedFile(protectedUrl, `Signed_Terms_${jobNo || 'NJS'}.pdf`);
+        addToast({
+          type: 'success',
+          title: 'Signed Terms Downloaded',
+          message: 'Downloaded your officially executed RICS Terms of Engagement PDF.',
+        });
+        return;
+      } catch (err) {
+        addToast({
+          type: 'error',
+          title: 'Download Failed',
+          message: err.message || 'Could not download signed Terms PDF from server.',
+        });
+        return;
+      }
+    }
+
     const finalSigType = savedSignatureType || currentAgreement?.signatureType || signatureType;
     let signatureVal = savedSignatureDataUrl || currentAgreement?.signatureValue;
     if (!signatureVal) {

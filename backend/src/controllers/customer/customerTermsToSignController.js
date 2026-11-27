@@ -7,6 +7,11 @@ import { notifyAdmins } from '../../services/adminNotificationService.js';
 import { generateTermReference } from '../../utils/references.js';
 import { toCustomerTermDTO } from '../../utils/dto.js';
 import { transitionJobStage } from '../../utils/jobTransitions.js';
+import {
+  generateAndStoreSignedTermsPdf,
+  renderTermsFromTemplate,
+} from '../../services/termsTemplateService.js';
+import { buildDocumentDownloadUrl } from '../../utils/fileStorage.js';
 
 /**
  * Customer Menu 7: Terms to Sign (/customer/terms-to-sign)
@@ -99,9 +104,15 @@ export const getTermsToSign = async (req, res, next) => {
     if (term) {
       // Only advance to signed if term itself is signed or job has already passed booking into inspection/report
       const isJobAdvanced = ['BOOKED', 'INSPECTED', 'DRAFTING', 'QA_REVIEW', 'COMPLETE'].includes(term.job?.stage);
+      const signedDoc = await prisma.document.findFirst({
+        where: { jobId: term.jobId, type: 'SIGNED_TERMS', visibleToCustomer: true },
+        select: { id: true },
+        orderBy: { createdAt: 'desc' },
+      });
       resultTerm = {
         ...term,
         signed: Boolean(term.signed || isJobAdvanced),
+        signedPdfUrl: signedDoc ? buildDocumentDownloadUrl(signedDoc.id) : null,
       };
     }
 
@@ -146,10 +157,12 @@ export const executeDigitalSignature = async (req, res, next) => {
     const signedAt = new Date();
     const signerIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '86.142.19.42';
     const signerUserAgent = req.headers['user-agent'] || 'Chrome Browser (Client Portal)';
-    const hashData = `${id}|${userEmail}|${signedAt.toISOString()}|${signerIp}|${signerUserAgent}`;
+    const contentDigest = crypto.createHash('sha256').update(String(term?.content || '')).digest('hex');
+    const hashData = `${id}|${userEmail}|${signedAt.toISOString()}|${signerIp}|${signerUserAgent}|${contentDigest}`;
     const tamperAuditHash = crypto.createHash('sha256').update(hashData).digest('hex');
 
     let updatedTerm = null;
+    let activeJobForPdf = term?.job || null;
     if (term) {
       updatedTerm = await prisma.term.update({
         where: { id: term.id },
@@ -227,14 +240,20 @@ export const executeDigitalSignature = async (req, res, next) => {
           // Already signed — return it without creating a duplicate
           updatedTerm = await prisma.term.findUnique({ where: { id: existingActiveTerm.id }, include: { job: true } });
         } else {
+          const rendered = await renderTermsFromTemplate({
+            serviceType: surveyType || matchingJob.serviceType,
+            job: matchingJob,
+          });
           updatedTerm = await prisma.term.create({
             data: {
               reference: await generateTermReference(),
               jobId: matchingJob.id,
               clientName: bodyClientName || req.user?.name || matchingJob.clientName || 'Valued Client',
               clientEmail: resolvedEmail,
-              documentTitle: 'RICS Standard Terms of Engagement',
-              content: 'RICS Standard Terms of Engagement',
+              documentTitle: rendered.documentTitle,
+              templateId: rendered.templateId,
+              templateVersion: rendered.templateVersion,
+              content: rendered.renderedContent,
               signed: true,
               signatureData: signatureData || req.user?.name || 'Digitally Signed',
               signedAt,
@@ -245,6 +264,7 @@ export const executeDigitalSignature = async (req, res, next) => {
             include: { job: true },
           });
         }
+        activeJobForPdf = matchingJob;
 
         // Advance matchingJob stage to TERMS_SIGNED after Term is recorded in DB
         try {
@@ -269,6 +289,23 @@ export const executeDigitalSignature = async (req, res, next) => {
         }
       } else {
         throw ApiError.notFound('Terms agreement or active instruction not found for this account.');
+      }
+    }
+
+    // Generate and store signed PDF as Document (type: SIGNED_TERMS, visibleToCustomer: true)
+    let signedPdfUrl = null;
+    let signedDocumentId = null;
+    if (updatedTerm) {
+      try {
+        const pdfRes = await generateAndStoreSignedTermsPdf({
+          term: updatedTerm,
+          job: activeJobForPdf,
+          uploadedById: userId || null,
+        });
+        signedPdfUrl = pdfRes.downloadUrl;
+        signedDocumentId = pdfRes.document?.id || null;
+      } catch (pdfErr) {
+        console.error('[Signed Terms PDF generation error]:', pdfErr.message);
       }
     }
 
@@ -349,7 +386,13 @@ export const executeDigitalSignature = async (req, res, next) => {
 
     return ApiResponse.success(
       res,
-      { term: updatedTerm || { id: termId, signed: true }, emailSent, emailError },
+      {
+        term: updatedTerm || { id: termId, signed: true },
+        signedPdfUrl,
+        signedDocumentId,
+        emailSent,
+        emailError,
+      },
       'Terms of Engagement executed successfully. Your survey appointment is now being booked!'
     );
   } catch (error) {
