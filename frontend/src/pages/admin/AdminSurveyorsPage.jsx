@@ -49,9 +49,9 @@ export const AdminSurveyorsPage = () => {
                 id: `srv-${s.id}`,
                 dbId: s.id,
                 name: s.name,
-                credentials: s.surveyorProfile?.accreditation
-                  ? (s.surveyorProfile.accreditation.includes('Surveyor') ? s.surveyorProfile.accreditation : `${s.surveyorProfile.accreditation} Chartered Surveyor`)
-                  : 'MRICS Chartered Surveyor',
+                credentials: (s.surveyorProfile?.piiValidated && s.surveyorProfile?.accreditation)
+                  ? s.surveyorProfile.accreditation
+                  : 'Pending Verification',
                 postcodes: Array.isArray(s.surveyorProfile?.postcodesCovered)
                   ? s.surveyorProfile.postcodesCovered
                   : (s.surveyorProfile?.postcodesCovered?.split(',').map((p) => p.trim()) || ['SW', 'W']),

@@ -1,16 +1,109 @@
-# React + Vite
+# NJS Property Group — Surveying Platform
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Full-stack property surveying platform built with **React 19 + Vite** (`frontend/`) and **Node.js / Express + Prisma + MySQL** (`backend/`).
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 1. Architecture & Roles
+- **Frontend (`frontend/`)**: React 19, Vite, Tailwind CSS, role-isolated portals and public marketing site.
+- **Backend (`backend/`)**: Express REST API (`/api/v1/*`), Prisma ORM (`backend/prisma/schema.prisma`), MySQL, JWT auth (`tokenVersion` session invalidation, optional Admin 2FA), protected file storage (`backend/storage/` outside public web root), and Resend/SMTP email abstraction.
+- **Roles (server-enforced via `verifyJWT` + `authorizeRoles`)**:
+  - `ADMIN`: Full CRM, leads, quotes, terms, bank transfer reconciliation, surveyor allocation, QA report approval/release, inbox, settings, user management.
+  - `SURVEYOR`: Assigned jobs only, diary/calendar & iCal feed, site visit evidence upload, draft/revised report upload.
+  - `CUSTOMER`: Own jobs only (`clientId`), quote acceptance, digital Terms of Engagement signing, BACS payment reference/proof upload, portal messaging, released final reports only.
 
-## React Compiler
+---
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 2. Local Setup
+1. **Backend**
+   ```bash
+   cd backend
+   cp .env.example .env
+   # Fill in DATABASE_URL, JWT_SECRET, CLIENT_URL, and email provider variables
+   npm install
+   npx prisma migrate deploy
+   npx prisma generate
+   npm run dev
+   ```
+2. **Frontend**
+   ```bash
+   cd frontend
+   cp .env.example .env
+   # Set VITE_API_URL=http://localhost:5000/api/v1
+   npm install
+   npm run dev
+   ```
 
-## Expanding the Oxlint configuration
+---
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## 3. Creating Real Users (`seed_real_users.js`)
+1. Copy `backend/scripts/real_users.example.json` to `backend/scripts/real_users.local.json` (git-ignored).
+2. Populate real `ADMIN` and `SURVEYOR` accounts (`name`, `email`, `phone`, `role`, `ricsNumber`, `accreditation`, `piiPolicyNumber`, `piiExpiryDate`, `piiValidated`, `postcodesCovered`).
+3. Run:
+   ```bash
+   cd backend
+   node scripts/seed_real_users.js
+   ```
+   Random 16-character temporary passwords are printed **once** to stdout; `mustChangePassword` is set to `true` so each user must change their password on first login.
+
+---
+
+## 4. Cleaning Test / Demo Data (`cleanup_test_data.js`)
+Always take a `mysqldump` backup first. By default the script runs in **dry-run** mode and deletes nothing:
+```bash
+mysqldump -u <user> -p <db_name> > backup_before_cleanup.sql
+cd backend
+node scripts/cleanup_test_data.js            # Dry-run: prints matching records/files
+node scripts/cleanup_test_data.js --confirm  # Executes deletion after review
+```
+
+---
+
+## 5. Production Configuration Checklist
+`backend/src/config/env.js` (`validateProductionEnv`) **refuses to boot** when `NODE_ENV=production` unless all required settings are safe:
+- [ ] `NODE_ENV=production`
+- [ ] `JWT_SECRET` >= 32 random chars (no defaults)
+- [ ] `DATABASE_URL` pointing to managed production MySQL (not `localhost`)
+- [ ] `CLIENT_URL` & `FRONTEND_URL` set to explicit HTTPS production origins (no `*` or `localhost`)
+- [ ] Email provider configured (`RESEND_API_KEY` or `EMAIL_PROVIDER=smtp` with `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`)
+- [ ] `LSD_WEBHOOK_SECRET` set to a strong random secret
+- [ ] `STORAGE_DIR` pointing to persistent volume outside public web root
+- [ ] `ENABLE_BOOKING_REMINDER_JOB=true` (and optional external cron calling `POST /api/v1/messages/admin/reminders/run`)
+- [ ] Company & BACS details updated in `system_settings` (via Admin Settings or `node scripts/update_company_settings.js`)
+- [ ] `trust proxy` (`app.set('trust proxy', 1)`), `helmet`, HTTPS, and rate limiters verified behind Railway/reverse proxy
+
+---
+
+## 6. Backup & Restore
+- **Backup:**
+  ```bash
+  mysqldump --single-transaction -h <host> -u <user> -p <database> > njs_backup_$(date +%F).sql
+  ```
+- **Restore:**
+  ```bash
+  mysql -h <host> -u <user> -p <database> < njs_backup_YYYY-MM-DD.sql
+  ```
+- Also back up the protected `STORAGE_DIR` volume (`reports/`, `site-photos/`, `documents/`, `payment-proofs/`, `message-attachments/`).
+
+---
+
+## 7. Running Tests & Checks
+```bash
+# Backend integration tests (Vitest + Supertest)
+cd backend && npm test
+
+# Frontend lint & production build
+cd frontend && npm run lint && npm run build
+```
+
+---
+
+## 8. Ownership & Access Handover Checklist (Under NJS Property Group Control)
+Confirm all accounts below are transferred to NJS Property Group (`info@njspropertygroup.com`):
+- [ ] **Git Repository** (GitHub / GitLab org ownership)
+- [ ] **Hosting & Compute** (Railway / Netlify / cloud account)
+- [ ] **Managed MySQL Database** & automated snapshot backups
+- [ ] **Domain & DNS** (`njspropertygroup.com`, SPF/DKIM/DMARC records)
+- [ ] **Business Email / SMTP / Resend** (`info@njspropertygroup.com`)
+- [ ] **Local Surveyors Direct (LSD)** partner account & webhook secret
+- [ ] **Trustpilot Business Account** (`https://www.trustpilot.com/review/njspropertygroup.com`)

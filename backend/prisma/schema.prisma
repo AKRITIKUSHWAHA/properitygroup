@@ -19,6 +19,7 @@ model User {
   tokenVersion    Int              @default(0)
   twoFactorSecret String?
   twoFactorEnabled Boolean         @default(false)
+  mustChangePassword Boolean       @default(false)
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   auditLogs       AuditLog[]
@@ -44,15 +45,15 @@ model User {
 model SurveyorProfile {
   id               Int       @id @default(autoincrement())
   userId           Int       @unique
-  accreditation    String    @default("MRICS")
+  accreditation    String?
   ricsNumber       String?
   piiPolicyNumber  String?
   piiExpiryDate    DateTime?
-  piiValidated     Boolean   @default(true)
+  piiValidated     Boolean   @default(false)
   postcodesCovered String    @default("SW, W, WC, EC, NW")
   activeLoad       Int       @default(0)
   maxLoad          Int       @default(10)
-  rating           Float     @default(4.9)
+  rating           Float?
   available        Boolean   @default(true)
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt

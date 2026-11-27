@@ -171,11 +171,10 @@ const LeadRowActions = ({
         ref={buttonRef}
         type="button"
         onClick={handleToggle}
-        className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all cursor-pointer select-none ${
-          isOpen
-            ? 'bg-blue-100 text-[#0B1F4D] ring-2 ring-blue-500 shadow-xs'
-            : 'text-slate-500 hover:text-[#0B1F4D] hover:bg-slate-100 border border-slate-200/90 bg-white shadow-2xs'
-        }`}
+        className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all cursor-pointer select-none ${isOpen
+          ? 'bg-blue-100 text-[#0B1F4D] ring-2 ring-blue-500 shadow-xs'
+          : 'text-slate-500 hover:text-[#0B1F4D] hover:bg-slate-100 border border-slate-200/90 bg-white shadow-2xs'
+          }`}
         title="More actions"
         aria-label="More actions"
       >
@@ -314,11 +313,10 @@ const LeadRowActions = ({
                   setIsOpen(false);
                   onStatusChange(lead.id, st);
                 }}
-                className={`w-full flex items-center justify-between px-3.5 py-1.5 text-xs text-left transition-colors cursor-pointer ${
-                  lead.status === st
-                    ? 'text-slate-400 font-bold bg-slate-50 cursor-default'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                }`}
+                className={`w-full flex items-center justify-between px-3.5 py-1.5 text-xs text-left transition-colors cursor-pointer ${lead.status === st
+                  ? 'text-slate-400 font-bold bg-slate-50 cursor-default'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                  }`}
               >
                 <span>{st}</span>
                 {lead.status === st && <CheckCircle2 className="w-3 h-3 text-slate-400" />}
@@ -1238,179 +1236,178 @@ export const AdminLeadsPage = () => {
                     </tr>
                   ) : (
                     paginatedLeads.map((row) => (
-                    <tr
-                      key={row.id}
-                      onClick={() => setViewingLead(row)}
-                      className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
-                    >
-                      {/* 1. Lead / Date */}
-                      <td className="py-3.5 px-4 sm:px-5 whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setViewingLead(row);
-                          }}
-                          className="text-[#2563EB] hover:text-[#0B1F4D] font-mono font-bold hover:underline cursor-pointer block text-xs"
-                          title="Click to view full lead details"
-                        >
-                          {row.id}
-                        </button>
-                        <div className="text-[11px] text-slate-400 font-mono mt-0.5">{row.created}</div>
-                      </td>
-
-                      {/* 2. Customer Name (Clean, No Phone Icon) */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <span className="font-bold text-[#0B1F4D] text-xs block">
-                          {row.customerName || row.clientName || row.customer || 'Private Client'}
-                        </span>
-                      </td>
-
-                      {/* 3. Phone (Separate Column) */}
-                      <td className="py-3.5 px-4 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                        {row.customerPhone && row.customerPhone !== 'â€”' && row.customerPhone !== 'N/A' ? (
-                          <a
-                            href={`tel:${row.customerPhone}`}
-                            className="font-mono text-xs text-slate-700 hover:text-[#2563EB] hover:underline"
+                      <tr
+                        key={row.id}
+                        onClick={() => setViewingLead(row)}
+                        className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
+                      >
+                        {/* 1. Lead / Date */}
+                        <td className="py-3.5 px-4 sm:px-5 whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setViewingLead(row);
+                            }}
+                            className="text-[#2563EB] hover:text-[#0B1F4D] font-mono font-bold hover:underline cursor-pointer block text-xs"
+                            title="Click to view full lead details"
                           >
-                            {row.customerPhone}
-                          </a>
-                        ) : (
-                          <span className="text-slate-400 text-xs">â€”</span>
-                        )}
-                      </td>
+                            {row.id}
+                          </button>
+                          <div className="text-[11px] text-slate-400 font-mono mt-0.5">{row.created}</div>
+                        </td>
 
-                      {/* 4. Email (Separate Column) */}
-                      <td className="py-3.5 px-4 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                        {row.customerEmail ? (
-                          <a
-                            href={`mailto:${row.customerEmail}`}
-                            className="text-xs text-slate-600 hover:text-[#2563EB] hover:underline"
-                          >
-                            {row.customerEmail}
-                          </a>
-                        ) : (
-                          <span className="text-slate-400 text-xs">â€”</span>
-                        )}
-                      </td>
+                        {/* 2. Customer Name (Clean, No Phone Icon) */}
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <span className="font-bold text-[#0B1F4D] text-xs block">
+                            {row.customerName || row.clientName || row.customer || 'Private Client'}
+                          </span>
+                        </td>
 
-                      {/* 5. Property Address (Separate Column) */}
-                      <td className="py-3.5 px-4 min-w-[200px] max-w-[280px]">
-                        <div className="text-xs text-slate-800 font-medium leading-snug">
-                          {row.property}
-                        </div>
-                        {row.location && (
-                          <div className="text-[11px] text-slate-400 font-mono mt-0.5">
-                            {row.location}
+                        {/* 3. Phone (Separate Column) */}
+                        <td className="py-3.5 px-4 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                          {row.customerPhone && row.customerPhone !== 'â€”' && row.customerPhone !== 'N/A' ? (
+                            <a
+                              href={`tel:${row.customerPhone}`}
+                              className="font-mono text-xs text-slate-700 hover:text-[#2563EB] hover:underline"
+                            >
+                              {row.customerPhone}
+                            </a>
+                          ) : (
+                            <span className="text-slate-400 text-xs">â€”</span>
+                          )}
+                        </td>
+
+                        {/* 4. Email (Separate Column) */}
+                        <td className="py-3.5 px-4 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                          {row.customerEmail ? (
+                            <a
+                              href={`mailto:${row.customerEmail}`}
+                              className="text-xs text-slate-600 hover:text-[#2563EB] hover:underline"
+                            >
+                              {row.customerEmail}
+                            </a>
+                          ) : (
+                            <span className="text-slate-400 text-xs">â€”</span>
+                          )}
+                        </td>
+
+                        {/* 5. Property Address (Separate Column) */}
+                        <td className="py-3.5 px-4 min-w-[200px] max-w-[280px]">
+                          <div className="text-xs text-slate-800 font-medium leading-snug">
+                            {row.property}
                           </div>
-                        )}
-                      </td>
+                          {row.location && (
+                            <div className="text-[11px] text-slate-400 font-mono mt-0.5">
+                              {row.location}
+                            </div>
+                          )}
+                        </td>
 
-                      {/* 6. Survey Service */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <span className="inline-block px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold">
-                          {row.enquiry || row.serviceType || row.surveyType || 'Homebuyer Survey â€” Level 2'}
-                        </span>
-                      </td>
-
-                      {/* 7. Source */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        {row.source === 'Local Surveyors Direct' ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-100 text-amber-950 border border-amber-300 shadow-2xs">
-                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                            LSD Direct
+                        {/* 6. Survey Service */}
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <span className="inline-block px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold">
+                            {row.enquiry || row.serviceType || row.surveyType || 'Homebuyer Survey â€” Level 2'}
                           </span>
-                        ) : row.source === 'Email Inquiry' ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-sky-100 text-sky-900 border border-sky-300">
-                            <Mail className="w-3 h-3 text-sky-600" />
-                            Email Inquiry
-                          </span>
-                        ) : (
-                          <span
-                            className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-bold border ${getSourceBadgeColor(
-                              row.source
-                            )}`}
-                          >
-                            {row.source}
-                          </span>
-                        )}
-                      </td>
+                        </td>
 
-                      {/* 8. Quote / Fee */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        {(() => {
-                          const sLower = (row.status || '').toLowerCase();
-                          const isConverted = sLower === 'converted' || sLower === 'won job';
-                          const isQuoted = sLower === 'quoted' || sLower === 'quote sent';
-                          const hasValidValue = row.estimatedValue && row.estimatedValue !== 'Pending Quote';
-                          const displayFee = hasValidValue
-                            ? row.estimatedValue
-                            : 'Pending Quote';
-                          const isPending = displayFee === 'Pending Quote';
+                        {/* 7. Source */}
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          {row.source === 'Local Surveyors Direct' ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-100 text-amber-950 border border-amber-300 shadow-2xs">
+                              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                              LSD Direct
+                            </span>
+                          ) : row.source === 'Email Inquiry' ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-sky-100 text-sky-900 border border-sky-300">
+                              <Mail className="w-3 h-3 text-sky-600" />
+                              Email Inquiry
+                            </span>
+                          ) : (
+                            <span
+                              className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-bold border ${getSourceBadgeColor(
+                                row.source
+                              )}`}
+                            >
+                              {row.source}
+                            </span>
+                          )}
+                        </td>
 
-                          return (
-                            <div>
-                              <span
-                                className={`font-mono text-xs font-bold ${
-                                  !isPending ? 'text-slate-900' : 'text-amber-600 italic'
-                                }`}
-                              >
-                                {displayFee}
-                              </span>
-                              {isQuoted && (
-                                <span className="text-[10px] text-amber-700 font-semibold block mt-0.5">
-                                  Proposal Out
+                        {/* 8. Quote / Fee */}
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          {(() => {
+                            const sLower = (row.status || '').toLowerCase();
+                            const isConverted = sLower === 'converted' || sLower === 'won job';
+                            const isQuoted = sLower === 'quoted' || sLower === 'quote sent';
+                            const hasValidValue = row.estimatedValue && row.estimatedValue !== 'Pending Quote';
+                            const displayFee = hasValidValue
+                              ? row.estimatedValue
+                              : 'Pending Quote';
+                            const isPending = displayFee === 'Pending Quote';
+
+                            return (
+                              <div>
+                                <span
+                                  className={`font-mono text-xs font-bold ${!isPending ? 'text-slate-900' : 'text-amber-600 italic'
+                                    }`}
+                                >
+                                  {displayFee}
                                 </span>
-                              )}
-                              {isConverted && (
-                                <span className="text-[10px] text-emerald-700 font-semibold block mt-0.5">
-                                  Won â€¢ Accepted
+                                {isQuoted && (
+                                  <span className="text-[10px] text-amber-700 font-semibold block mt-0.5">
+                                    Proposal Out
+                                  </span>
+                                )}
+                                {isConverted && (
+                                  <span className="text-[10px] text-emerald-700 font-semibold block mt-0.5">
+                                    Won â€¢ Accepted
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })()}
+                        </td>
+
+                        {/* 9. Status */}
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <StatusPill status={row.status} />
+                          {(row.autoQuoteSent || row.autoQuoteBadge) && (
+                            <div className="mt-1 flex flex-col items-start gap-0.5">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                <Sparkles className="w-2.5 h-2.5 text-emerald-600" />
+                                <span>Auto-Quote Sent</span>
+                              </span>
+                              {row.autoQuoteDispatchedAt && (
+                                <span className="text-[10px] font-mono text-slate-400 pl-0.5">
+                                  {row.autoQuoteDispatchedAt}
                                 </span>
                               )}
                             </div>
-                          );
-                        })()}
-                      </td>
+                          )}
+                        </td>
 
-                      {/* 9. Status */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <StatusPill status={row.status} />
-                        {(row.autoQuoteSent || row.autoQuoteBadge) && (
-                          <div className="mt-1 flex flex-col items-start gap-0.5">
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                              <Sparkles className="w-2.5 h-2.5 text-emerald-600" />
-                              <span>Auto-Quote Sent</span>
-                            </span>
-                            {row.autoQuoteDispatchedAt && (
-                              <span className="text-[10px] font-mono text-slate-400 pl-0.5">
-                                {row.autoQuoteDispatchedAt}
-                              </span>
-                            )}
-                          </div>
-                        )}
-                      </td>
-
-                      {/* 10. Actions */}
-                      <td
-                        className="py-3.5 px-4 sm:px-5 text-right whitespace-nowrap"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <LeadRowActions
-                          lead={row}
-                          onView={(l) => setViewingLead(l)}
-                          onQuote={(l) => setQuotingLead(l)}
-                          onAutoQuote={handleAutoQuote}
-                          onConvert={handleConvertDeal}
-                          onClientProfile={(email, tab) => {
-                            setSelectedClientEmail(email);
-                            setClientModalTab(tab);
-                          }}
-                          onStatusChange={handleStatusChange}
-                          onDelete={handleDeleteLead}
-                        />
-                      </td>
-                    </tr>
-                  )))}
+                        {/* 10. Actions */}
+                        <td
+                          className="py-3.5 px-4 sm:px-5 text-right whitespace-nowrap"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <LeadRowActions
+                            lead={row}
+                            onView={(l) => setViewingLead(l)}
+                            onQuote={(l) => setQuotingLead(l)}
+                            onAutoQuote={handleAutoQuote}
+                            onConvert={handleConvertDeal}
+                            onClientProfile={(email, tab) => {
+                              setSelectedClientEmail(email);
+                              setClientModalTab(tab);
+                            }}
+                            onStatusChange={handleStatusChange}
+                            onDelete={handleDeleteLead}
+                          />
+                        </td>
+                      </tr>
+                    )))}
                 </tbody>
               </table>
             </div>
@@ -1447,11 +1444,10 @@ export const AdminLeadsPage = () => {
                         key={pg}
                         type="button"
                         onClick={() => setCurrentPage(pg)}
-                        className={`w-7 h-7 rounded-xl text-xs font-bold transition-all flex items-center justify-center cursor-pointer ${
-                          pg === effectivePage
-                            ? 'bg-[#0B1F4D] text-white shadow-xs'
-                            : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
-                        }`}
+                        className={`w-7 h-7 rounded-xl text-xs font-bold transition-all flex items-center justify-center cursor-pointer ${pg === effectivePage
+                          ? 'bg-[#0B1F4D] text-white shadow-xs'
+                          : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                          }`}
                       >
                         {pg}
                       </button>
@@ -1699,7 +1695,7 @@ export const AdminLeadsPage = () => {
 
             {/* Quick Quotation Action Card */}
             {viewingLead.status.toLowerCase() !== 'quoted' &&
-            viewingLead.status.toLowerCase() !== 'converted' ? (
+              viewingLead.status.toLowerCase() !== 'converted' ? (
               <div className="p-3.5 bg-amber-50/80 border border-amber-200 rounded-2xl flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-bold shrink-0">

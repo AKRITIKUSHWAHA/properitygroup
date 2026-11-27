@@ -330,9 +330,9 @@ export const AdminReportsPage = () => {
         id: `srv-${s.id}`,
         dbId: s.id,
         name: s.name,
-        credentials: s.surveyorProfile?.accreditation
-          ? (s.surveyorProfile.accreditation.includes('Surveyor') ? s.surveyorProfile.accreditation : `${s.surveyorProfile.accreditation} Chartered Surveyor`)
-          : 'MRICS Chartered Surveyor',
+        credentials: (s.surveyorProfile?.piiValidated && s.surveyorProfile?.accreditation)
+          ? s.surveyorProfile.accreditation
+          : 'Pending Verification',
         avatar: (s.avatar && !s.avatar.includes('unsplash.com')) ? s.avatar : null,
         postcodes: Array.isArray(s.surveyorProfile?.postcodesCovered)
           ? s.surveyorProfile.postcodesCovered.join(', ')

@@ -12,6 +12,57 @@ if (!jwtSecret || jwtSecret === 'njs_secret_default_key') {
   process.exit(1);
 }
 
+/**
+ * Validates all required production security & infrastructure settings.
+ * Throws an Error with a clear list of issues when NODE_ENV === 'production' and config is unsafe.
+ */
+export function validateProductionEnv(targetEnv = process.env) {
+  const nodeEnv = String(targetEnv.NODE_ENV || '').toLowerCase().trim();
+  if (nodeEnv !== 'production') {
+    return { valid: true, errors: [] };
+  }
+
+  const errors = [];
+  const secret = String(targetEnv.JWT_SECRET || '').trim();
+  if (!secret || secret.length < 32 || /default|change_me|njs_secret/i.test(secret)) {
+    errors.push('JWT_SECRET must be a strong random secret (>= 32 characters) in production.');
+  }
+
+  const dbUrl = String(targetEnv.DATABASE_URL || '').trim();
+  if (!dbUrl || /localhost|127\.0\.0\.1/i.test(dbUrl)) {
+    errors.push('DATABASE_URL must point to the managed production database (not localhost).');
+  }
+
+  const clientUrl = String(targetEnv.CLIENT_URL || '').trim();
+  if (!clientUrl || clientUrl.includes('*') || /localhost|127\.0\.0\.1/i.test(clientUrl)) {
+    errors.push('CLIENT_URL must be set to explicit production origin(s) without wildcards or localhost.');
+  }
+
+  const emailProvider = String(targetEnv.EMAIL_PROVIDER || '').toLowerCase().trim();
+  const hasResend = Boolean(targetEnv.RESEND_API_KEY && String(targetEnv.RESEND_API_KEY).startsWith('re_'));
+  const hasSmtp = Boolean(targetEnv.SMTP_HOST && targetEnv.SMTP_USER && targetEnv.SMTP_PASS);
+  if (emailProvider === 'smtp' && !hasSmtp) {
+    errors.push('EMAIL_PROVIDER=smtp requires SMTP_HOST, SMTP_USER, and SMTP_PASS.');
+  } else if (!hasResend && !hasSmtp) {
+    errors.push('Email provider is not configured (set RESEND_API_KEY or SMTP_HOST/SMTP_USER/SMTP_PASS).');
+  }
+
+  if (errors.length > 0) {
+    throw new Error(`Production configuration validation failed:\n - ${errors.join('\n - ')}`);
+  }
+
+  return { valid: true, errors: [] };
+}
+
+if (String(process.env.NODE_ENV || '').toLowerCase().trim() === 'production') {
+  try {
+    validateProductionEnv(process.env);
+  } catch (err) {
+    console.error(`[FATAL] ${err.message}`);
+    process.exit(1);
+  }
+}
+
 export const env = {
   PORT: process.env.PORT || 5000,
   NODE_ENV: process.env.NODE_ENV || 'development',
@@ -28,4 +79,3 @@ export const env = {
   BOOKING_REMINDER_MIN_AGE_HOURS: parseInt(process.env.BOOKING_REMINDER_MIN_AGE_HOURS || '48', 10),
   ENQUIRY_NOTIFICATION_EMAIL: process.env.ENQUIRY_NOTIFICATION_EMAIL || 'info@njspropertygroup.com',
 };
-

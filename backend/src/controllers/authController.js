@@ -266,6 +266,7 @@ export const getMe = async (req, res, next) => {
         phone: true,
         avatar: true,
         status: true,
+        mustChangePassword: true,
         surveyorProfile: true,
         createdAt: true,
       },
@@ -350,6 +351,7 @@ export const changePassword = async (req, res, next) => {
       where: { id: userId },
       data: {
         password: hashedPassword,
+        mustChangePassword: false,
         tokenVersion: { increment: 1 },
       },
     });

@@ -2,7 +2,11 @@
 .env
 .env.*
 !.env.example
-!frontend/.env.production
+!backend/.env.example
+!frontend/.env.example
+
+# Local git-ignored seed data
+backend/scripts/real_users.local.json
 
 # Logs
 logs
