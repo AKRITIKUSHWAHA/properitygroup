@@ -9,6 +9,7 @@ import {
   handleUnconfiguredOrFailedEmail,
 } from '../services/emailService.js';
 import { getActiveEmailProvider } from '../services/emailProvider.js';
+import { logActivity, getTimelineForJob } from '../services/activityService.js';
 
 const inlinePatchSchema = z
   .object({
@@ -173,6 +174,11 @@ export const getJobFile = async (req, res, next) => {
       }),
     ]);
 
+    const activityTimeline =
+      req.user.role === 'ADMIN'
+        ? await getTimelineForJob({ jobId, leadId: job.leadId })
+        : undefined;
+
     const activeProvider = getActiveEmailProvider();
     return ApiResponse.success(res, {
       job,
@@ -180,11 +186,27 @@ export const getJobFile = async (req, res, next) => {
       surveyors,
       contacts,
       emails,
+      ...(activityTimeline !== undefined ? { activityTimeline } : {}),
       emailTrackingInfo: {
         provider: activeProvider,
         openTrackingAvailable: activeProvider === 'resend',
       },
     });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const getJobActivityTimeline = async (req, res, next) => {
+  try {
+    const jobId = parseInt(req.params.id, 10);
+    if (Number.isNaN(jobId) || jobId <= 0) {
+      throw ApiError.badRequest('Invalid job ID');
+    }
+    const job = await prisma.job.findUnique({ where: { id: jobId }, select: { id: true, leadId: true } });
+    if (!job) throw ApiError.notFound(`Job #${jobId} not found`);
+    const timeline = await getTimelineForJob({ jobId: job.id, leadId: job.leadId });
+    return ApiResponse.success(res, { timeline });
   } catch (error) {
     return next(error);
   }
@@ -369,6 +391,18 @@ export const inlineUpdateJobFile = async (req, res, next) => {
       return jobRow;
     });
 
+    if (changeDiffs.length > 0) {
+      await logActivity({
+        jobId,
+        leadId: updated?.leadId || null,
+        type: 'FIELD_EDITED',
+        actorType: req.user.role,
+        actorId: req.user.id,
+        summary: `${req.user.name || req.user.email} updated: ${changeDiffs.join('; ')}`,
+        metadata: { changes: changeDiffs },
+      }).catch(() => {});
+    }
+
     return ApiResponse.success(
       res,
       {
@@ -426,6 +460,17 @@ export const addJobNote = async (req, res, next) => {
       });
       return created;
     });
+
+    await logActivity({
+      jobId,
+      leadId: job.leadId || null,
+      type: 'NOTE_ADDED',
+      actorType: req.user.role,
+      actorId: req.user.id,
+      summary: `${req.user.name || req.user.email} added ${parsed.data.noteType} note`,
+      dedupeKey: `note-${note.id}`,
+      metadata: { noteId: note.id, noteType: parsed.data.noteType },
+    }).catch(() => {});
 
     return ApiResponse.created(res, { note }, 'Note added');
   } catch (error) {
@@ -562,6 +607,15 @@ async function handlePaymentEmail(req, res, next, isReminder) {
         details: `${req.user.name || req.user.email} triggered ${isReminder ? 'payment reminder' : 'payment request'} for ${invoice.invoiceNumber} (£${amountStr})`,
       },
     });
+
+    await logActivity({
+      jobId,
+      type: isReminder ? 'PAYMENT_REMINDER_SENT' : 'PAYMENT_REQUEST_SENT',
+      actorType: req.user.role,
+      actorId: req.user.id,
+      summary: `${req.user.name || req.user.email} sent ${isReminder ? 'payment reminder' : 'payment request'} for ${invoice.invoiceNumber} (£${amountStr})`,
+      metadata: { invoiceId: invoice.id, invoiceNumber: invoice.invoiceNumber },
+    }).catch(() => {});
 
     return ApiResponse.success(
       res,

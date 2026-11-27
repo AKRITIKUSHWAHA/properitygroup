@@ -1,6 +1,7 @@
 import { prisma } from '../config/db.js';
 import { ApiError } from '../utils/ApiError.js';
 import { getCompanyConfig } from '../config/companyConfig.js';
+import { logActivity } from './activityService.js';
 import { sendPortalActivationEmail } from './emailService.js';
 import { sendStage2QuoteIssuedEmail } from './twoStageEmailService.js';
 import { ensureCustomerUser, generateActivationToken } from './customerUserService.js';
@@ -217,6 +218,17 @@ export const issueQuote = async ({
     });
     emailSent = Boolean(emailRes?.sent || emailRes?.loggedFallback);
     emailError = emailRes?.error || null;
+
+    await logActivity({
+      jobId: parsedJobId,
+      leadId: parsedLeadId,
+      type: 'QUOTE_SENT',
+      actorType: issuedBy ? 'ADMIN' : 'SYSTEM',
+      actorId: issuedBy || null,
+      summary: `Quote ${newQuote.reference} (£${Number(newQuote.totalAmount).toFixed(2)}) issued`,
+      dedupeKey: `quote-sent-${newQuote.id}`,
+      metadata: { quoteId: newQuote.id, reference: newQuote.reference, totalAmount: newQuote.totalAmount },
+    }).catch(() => {});
   } catch (emailErr) {
     console.error('[sendStage2QuoteIssuedEmail issueQuote error]:', emailErr.message);
     emailError = emailErr.message;

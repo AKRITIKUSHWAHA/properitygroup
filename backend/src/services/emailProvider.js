@@ -1,6 +1,7 @@
 import { Resend } from 'resend';
 import nodemailer from 'nodemailer';
 import { prisma } from '../config/db.js';
+import { logActivity } from './activityService.js';
 
 /**
  * Mask sensitive tokens/passwords in stored HTML bodies so secrets are never persisted in EmailLog.
@@ -56,7 +57,7 @@ export const sendViaProvider = async ({
     if (!templateKey && !dedupeKey) return;
     const key = dedupeKey || `${templateKey}:${recipients[0]}:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`;
     try {
-      await prisma.emailLog.create({
+      const createdLog = await prisma.emailLog.create({
         data: {
           jobId,
           leadId,
@@ -72,6 +73,23 @@ export const sendViaProvider = async ({
           errorMessage: result.error || null,
         },
       });
+      if (jobId || leadId) {
+        await logActivity({
+          jobId,
+          leadId,
+          type: templateKey === 'STAGE_1_WELCOME' ? 'WELCOME_EMAIL_SENT' : 'EMAIL_SENT',
+          actorType: 'SYSTEM',
+          summary: `Email (${templateKey || 'GENERAL'}): ${subject}`,
+          dedupeKey: `email-${createdLog.id}`,
+          metadata: {
+            emailLogId: createdLog.id,
+            templateKey: templateKey || 'GENERAL',
+            subject,
+            recipientEmail: recipients[0] || 'unknown',
+            emailStatus: createdLog.status,
+          },
+        }).catch(() => {});
+      }
     } catch {
       // ignore duplicate dedupeKey
     }

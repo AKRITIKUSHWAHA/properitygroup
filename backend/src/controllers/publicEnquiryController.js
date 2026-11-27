@@ -3,6 +3,7 @@ import { prisma } from '../config/db.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { sendStage1WelcomeEmail } from '../services/twoStageEmailService.js';
+import { logActivity } from '../services/activityService.js';
 import { ensureCustomerUser } from '../services/customerUserService.js';
 import { notifyAdmins } from '../services/adminNotificationService.js';
 
@@ -82,6 +83,15 @@ export const submitPublicEnquiry = async (req, res, next) => {
       },
     });
     const dbSaved = true;
+
+    await logActivity({
+      leadId: createdLead.id,
+      type: 'ENQUIRY_RECEIVED',
+      actorType: 'CUSTOMER',
+      summary: `Enquiry received (WEBSITE) for ${createdLead.propertyAddress}`,
+      dedupeKey: `enquiry-${createdLead.id}`,
+      metadata: { source: 'WEBSITE', serviceType: serviceName },
+    }).catch(() => {});
 
     // P39 Stage 1: Welcome / Enquiry Received email to customer ONLY (no price, no portal link, per-service attachments)
     let emailResult = null;

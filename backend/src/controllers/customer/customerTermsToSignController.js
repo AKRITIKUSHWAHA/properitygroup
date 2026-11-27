@@ -12,6 +12,7 @@ import {
   renderTermsFromTemplate,
 } from '../../services/termsTemplateService.js';
 import { buildDocumentDownloadUrl } from '../../utils/fileStorage.js';
+import { logActivity, recordTermsView } from '../../services/activityService.js';
 
 /**
  * Customer Menu 7: Terms to Sign (/customer/terms-to-sign)
@@ -119,6 +120,9 @@ export const getTermsToSign = async (req, res, next) => {
           correspondenceAddress: term.job?.propertyAddress || '',
         },
       };
+      if (!term.signed) {
+        await recordTermsView({ termId: term.id, jobId: term.jobId, actorType: 'CUSTOMER', actorId: userId }).catch(() => {});
+      }
     }
 
     return ApiResponse.success(res, { term: resultTerm });
@@ -332,6 +336,19 @@ export const executeDigitalSignature = async (req, res, next) => {
     let signedPdfUrl = null;
     let signedDocumentId = null;
     if (updatedTerm) {
+      await logActivity({
+        jobId: updatedTerm.jobId,
+        type: 'TERMS_SIGNED',
+        actorType: 'CUSTOMER',
+        actorId: userId || null,
+        summary: `Terms ${updatedTerm.reference} signed by ${updatedTerm.clientName} (IP: ${signerIp})`,
+        dedupeKey: `terms-signed-${updatedTerm.id}`,
+        metadata: {
+          termId: updatedTerm.id,
+          signedAt: signedAt.toISOString(),
+          signerIp: String(signerIp),
+        },
+      }).catch(() => {});
       try {
         const pdfRes = await generateAndStoreSignedTermsPdf({
           term: updatedTerm,

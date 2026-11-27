@@ -1080,3 +1080,20 @@ model EmailTemplate {
 
   @@map("email_templates")
 }
+
+model ActivityEvent {
+  id        Int      @id @default(autoincrement())
+  jobId     Int?
+  leadId    Int?
+  type      String   @db.VarChar(64)
+  actorType String   @db.VarChar(24)
+  actorId   Int?
+  summary   String   @db.VarChar(500)
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@index([jobId, createdAt])
+  @@index([leadId, createdAt])
+  @@index([type])
+  @@map("activity_events")
+}

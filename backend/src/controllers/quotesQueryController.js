@@ -202,6 +202,41 @@ function enrichQuoteRow(q) {
   };
 }
 
+async function attachActivityChips(enrichedRows) {
+  if (!Array.isArray(enrichedRows) || enrichedRows.length === 0) return enrichedRows;
+  const jobIds = [...new Set(enrichedRows.map((r) => r.jobId).filter(Boolean))];
+  const leadIds = [...new Set(enrichedRows.map((r) => r.leadId).filter(Boolean))];
+  if (jobIds.length === 0 && leadIds.length === 0) return enrichedRows;
+
+  const events = await prisma.activityEvent.findMany({
+    where: {
+      type: { in: ['QUOTE_VIEWED', 'TERMS_SIGNED'] },
+      OR: [
+        ...(jobIds.length > 0 ? [{ jobId: { in: jobIds } }] : []),
+        ...(leadIds.length > 0 ? [{ leadId: { in: leadIds } }] : []),
+      ],
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  return enrichedRows.map((row) => {
+    const viewEv = events.find(
+      (e) =>
+        e.type === 'QUOTE_VIEWED' &&
+        (e.metadata?.quoteId === row.id || (row.jobId && e.jobId === row.jobId) || (row.leadId && e.leadId === row.leadId))
+    );
+    const termsEv = events.find(
+      (e) => e.type === 'TERMS_SIGNED' && row.jobId && e.jobId === row.jobId
+    );
+    return {
+      ...row,
+      quoteViewedAt: viewEv?.metadata?.firstViewedAt || viewEv?.createdAt || null,
+      quoteLastViewedAt: viewEv?.metadata?.lastViewedAt || viewEv?.createdAt || null,
+      termsSignedAt: termsEv?.metadata?.signedAt || termsEv?.createdAt || null,
+    };
+  });
+}
+
 export const getQuotesPaginated = async (req, res, next) => {
   try {
     const startMs = Date.now();
@@ -233,9 +268,10 @@ export const getQuotesPaginated = async (req, res, next) => {
         include: QUOTE_INCLUDE,
         orderBy: { [sortBy]: sortDir },
       });
+      const enriched = await attachActivityChips(quotes.map(enrichQuoteRow));
       return ApiResponse.success(res, {
-        quotes: quotes.map(enrichQuoteRow),
-        total: quotes.length,
+        quotes: enriched,
+        total: enriched.length,
       });
     }
 
@@ -254,8 +290,9 @@ export const getQuotesPaginated = async (req, res, next) => {
       prisma.quote.count({ where }),
     ]);
 
+    const enriched = await attachActivityChips(rows.map(enrichQuoteRow));
     return ApiResponse.success(res, {
-      quotes: rows.map(enrichQuoteRow),
+      quotes: enriched,
       total,
       page,
       limit,

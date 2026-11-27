@@ -13,6 +13,7 @@ import {
 } from '../controllers/surveyJobsController.js';
 import {
   getJobFile,
+  getJobActivityTimeline,
   inlineUpdateJobFile,
   addJobNote,
   sendPaymentRequest,
@@ -35,6 +36,7 @@ router.get('/', getSurveyJobs);
 router.get('/metrics', getSurveyJobsMetrics);
 router.post('/reminders/run', authorizeRoles('ADMIN'), triggerBookingReminders);
 router.get('/:id/file', authorizeRoles('ADMIN', 'SURVEYOR'), getJobFile);
+router.get('/:id/activity', authorizeRoles('ADMIN'), getJobActivityTimeline);
 router.patch('/:id/inline', authorizeRoles('ADMIN'), inlineUpdateJobFile);
 router.post('/:id/notes', authorizeRoles('ADMIN', 'SURVEYOR'), addJobNote);
 router.post('/:id/payments/request', authorizeRoles('ADMIN'), sendPaymentRequest);

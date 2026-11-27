@@ -451,9 +451,29 @@ export const ServerQuotesTable = ({ onAddQuote, onSoftDeleteQuote, reloadTick = 
                     </td>
                     <td className="py-3 px-3 font-mono text-slate-600">{q.postcode || '—'}</td>
                     <td className="py-3 px-3">
-                      <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-bold border ${chip.badgeClass}`}>
-                        {chip.label}
-                      </span>
+                      <div className="flex flex-col gap-1 items-start">
+                        <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-bold border ${chip.badgeClass}`}>
+                          {chip.label}
+                        </span>
+                        <div className="flex flex-wrap gap-1">
+                          {q.quoteViewedAt && (
+                            <span
+                              title={`First viewed: ${new Date(q.quoteViewedAt).toLocaleString('en-GB', { timeZone: 'Europe/London' })}`}
+                              className="inline-block px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-semibold"
+                            >
+                              Quote viewed
+                            </span>
+                          )}
+                          {q.termsSignedAt && (
+                            <span
+                              title={`Signed: ${new Date(q.termsSignedAt).toLocaleString('en-GB', { timeZone: 'Europe/London' })}`}
+                              className="inline-block px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold"
+                            >
+                              Terms signed
+                            </span>
+                          )}
+                        </div>
+                      </div>
                     </td>
                     <td className="py-3 px-3 text-right relative" onClick={(e) => e.stopPropagation()}>
                       <button

@@ -6,6 +6,7 @@ import { notifyAdmins } from '../../services/adminNotificationService.js';
 import { generateJobReference, generateTermReference, generateInvoiceNumber } from '../../utils/references.js';
 import { CUSTOMER_JOB_SELECT, toCustomerQuoteDTO } from '../../utils/dto.js';
 import { renderTermsFromTemplate } from '../../services/termsTemplateService.js';
+import { logActivity, recordQuoteView } from '../../services/activityService.js';
 
 /**
  * Customer Menu 2: My Quotations (/customer/quotations)
@@ -46,6 +47,20 @@ export const getCustomerQuotations = async (req, res, next) => {
       },
       orderBy: { createdAt: 'desc' },
     });
+
+    // P50: Record quote view (first/last view) for SENT quotes opened in customer portal
+    for (const q of quotes) {
+      if (q.status === 'SENT') {
+        await recordQuoteView({
+          quoteId: q.id,
+          leadId: q.leadId,
+          jobId: q.jobId,
+          actorType: 'CUSTOMER',
+          actorId: userId || null,
+          source: 'PORTAL',
+        }).catch(() => {});
+      }
+    }
 
     const mappedQuotes = quotes.map((q) => {
       let inclusionsObj = {};
@@ -113,6 +128,17 @@ export const getCustomerQuotations = async (req, res, next) => {
         rawQuote: toCustomerQuoteDTO(q),
       };
     });
+
+    await logActivity({
+      jobId: activeJobId,
+      leadId: quote.leadId || null,
+      type: 'QUOTE_ACCEPTED',
+      actorType: 'CUSTOMER',
+      actorId: userId || null,
+      summary: `Customer accepted quotation ${quoteRef}`,
+      dedupeKey: `quote-accepted-${quote.id}`,
+      metadata: { quoteId: quote.id, reference: quoteRef },
+    }).catch(() => {});
 
     return ApiResponse.success(res, { quotes: mappedQuotes, total: mappedQuotes.length });
   } catch (error) {
@@ -392,6 +418,17 @@ export const acceptCustomerQuotation = async (req, res, next) => {
     }).catch((err) => {
       console.error('[Admin Quote Accepted Notification error]:', err.message);
     });
+
+    await logActivity({
+      jobId: activeJobId,
+      leadId: quote.leadId || null,
+      type: 'QUOTE_ACCEPTED',
+      actorType: 'CUSTOMER',
+      actorId: userId || null,
+      summary: `Customer accepted quotation ${quoteRef}`,
+      dedupeKey: `quote-accepted-${quote.id}`,
+      metadata: { quoteId: quote.id, reference: quoteRef },
+    }).catch(() => {});
 
     return ApiResponse.success(
       res,

@@ -13,6 +13,7 @@ import {
   renderTermsFromTemplate,
 } from '../services/termsTemplateService.js';
 import { buildDocumentDownloadUrl } from '../utils/fileStorage.js';
+import { logActivity } from '../services/activityService.js';
 
 /**
  * Superadmin Menu 9: Terms & Documents (Legal Terms, Digital Signature Audit)
@@ -237,6 +238,17 @@ export const issueTermsAgreement = async (req, res, next) => {
         signed: false,
       },
     });
+
+    await logActivity({
+      jobId: job.id,
+      leadId: job.leadId || null,
+      type: 'TERMS_SENT',
+      actorType: req.user?.role || 'ADMIN',
+      actorId: req.user?.id || null,
+      summary: `Terms of Engagement ${term.reference} sent`,
+      dedupeKey: `terms-sent-${term.id}`,
+      metadata: { termId: term.id, reference: term.reference },
+    }).catch(() => {});
 
     let emailSent = false;
     let emailError = null;

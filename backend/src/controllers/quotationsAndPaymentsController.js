@@ -2,6 +2,7 @@ import { prisma } from '../config/db.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { getCompanyConfig } from '../config/companyConfig.js';
+import { logActivity } from '../services/activityService.js';
 import { issueQuote } from '../services/quoteService.js';
 import {
   sendQuoteAcceptedEmail,
@@ -475,6 +476,16 @@ export const settleBacsPayment = async (req, res, next) => {
     }
 
     // In-App Notifications for Client & Admin
+    await logActivity({
+      jobId: invoice.jobId || null,
+      type: 'PAYMENT_VERIFIED',
+      actorType: req.user?.role || 'ADMIN',
+      actorId: req.user?.id || null,
+      summary: `Payment verified (£${received.toFixed(2)}) for ${invoice.invoiceNumber} by ${req.user?.name || req.user?.email || 'Admin'}`,
+      dedupeKey: `payment-verified-${invoice.id}`,
+      metadata: { invoiceId: invoice.id, invoiceNumber: invoice.invoiceNumber, amount: received },
+    }).catch(() => {});
+
     try {
       const recipientEmail = invoice.clientEmail || invoice.job?.clientEmail;
       let targetUser = null;
