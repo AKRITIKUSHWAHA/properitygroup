@@ -20,6 +20,7 @@ import { siteConfig } from '../../config/siteConfig';
 import { RateCardManager } from '../../components/admin/RateCardManager';
 import { EmailLogsPanel } from '../../components/admin/EmailLogsPanel';
 import { StageEmailTemplatesPanel } from '../../components/admin/StageEmailTemplatesPanel';
+import { TermsMappingPanel } from '../../components/admin/TermsMappingPanel';
 import { AdminSecurityPanel } from '../../components/admin/AdminSecurityPanel';
 import { PropertyPulsePanel } from '../../components/admin/PropertyPulsePanel';
 
@@ -611,6 +612,7 @@ export const AdminSettingsPage = () => {
       <RateCardManager />
       <EmailLogsPanel />
       <StageEmailTemplatesPanel />
+      <TermsMappingPanel />
       <AdminSecurityPanel />
       <PropertyPulsePanel />
     </div>

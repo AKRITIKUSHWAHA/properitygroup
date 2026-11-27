@@ -3,13 +3,14 @@ import {
   getTermsAndDocuments,
   getTermsMetrics,
   getTermsTemplates,
+  saveTermsConfig,
   previewTermsAgreement,
   issueTermsAgreement,
   resendTermsAgreement,
   getAuditCertificate,
   markTermSigned,
 } from '../controllers/termsAndDocumentsController.js';
-import { verifyJWT, authorizeRoles } from '../middlewares/authMiddleware.js';
+import { verifyJWT, authorizeRoles, authorizeOwner } from '../middlewares/authMiddleware.js';
 
 const router = Router();
 
@@ -20,6 +21,7 @@ router.use(authorizeRoles('ADMIN'));
 router.get('/', getTermsAndDocuments);
 router.get('/metrics', getTermsMetrics);
 router.get('/templates', getTermsTemplates);
+router.patch('/config', authorizeOwner, saveTermsConfig);
 router.post('/preview', previewTermsAgreement);
 router.post('/', issueTermsAgreement);
 router.post('/:id/resend', resendTermsAgreement);

@@ -6,6 +6,10 @@ import { sendTermsProposalEmail } from '../services/emailService.js';
 import { generateTermReference } from '../utils/references.js';
 import {
   TERMS_TEMPLATE_CATALOG,
+  SERVICE_GROUPS,
+  PROPOSED_SERVICE_MAPPING,
+  getTermsConfig,
+  updateTermsConfig,
   renderTermsFromTemplate,
 } from '../services/termsTemplateService.js';
 import { buildDocumentDownloadUrl } from '../utils/fileStorage.js';
@@ -78,7 +82,34 @@ export const getTermsMetrics = async (req, res, next) => {
 
 export const getTermsTemplates = async (req, res, next) => {
   try {
-    return ApiResponse.success(res, { templates: TERMS_TEMPLATE_CATALOG });
+    const { serviceMapping, templateVersions } = await getTermsConfig();
+    const templates = TERMS_TEMPLATE_CATALOG.map((t) => ({
+      ...t,
+      version: templateVersions[t.templateId]?.templateVersion || t.version,
+      effectiveFrom: templateVersions[t.templateId]?.effectiveFrom || t.effectiveFrom,
+    }));
+    return ApiResponse.success(res, {
+      templates,
+      serviceGroups: SERVICE_GROUPS,
+      serviceMapping,
+      proposedMapping: PROPOSED_SERVICE_MAPPING,
+      templateVersions,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const saveTermsConfig = async (req, res, next) => {
+  try {
+    const { serviceMapping, templateVersions } = req.body || {};
+    const updated = await updateTermsConfig({
+      serviceMapping,
+      templateVersions,
+      userId: req.user?.id || null,
+      ipAddress: req.ip || null,
+    });
+    return ApiResponse.success(res, updated, 'Terms template mapping & versions updated');
   } catch (error) {
     next(error);
   }
@@ -190,6 +221,7 @@ export const issueTermsAgreement = async (req, res, next) => {
       templateId: templateId || null,
       job,
       quote: acceptedQuote,
+      strict: true,
     });
 
     const term = await prisma.term.create({

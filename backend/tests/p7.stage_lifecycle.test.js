@@ -32,6 +32,16 @@ describe('P7 Canonical 10-Stage Lifecycle & Tracker Sync', () => {
   let invoice;
 
   beforeAll(async () => {
+    await prisma.systemSetting.upsert({
+      where: { key: 'vat_status' },
+      update: { value: 'REGISTERED' },
+      create: { key: 'vat_status', value: 'REGISTERED', category: 'FINANCIAL' },
+    });
+    await prisma.systemSetting.upsert({
+      where: { key: 'vat_number' },
+      update: { value: 'GB000000000' },
+      create: { key: 'vat_number', value: 'GB000000000', category: 'FINANCIAL' },
+    });
     const hash = await bcrypt.hash('TestPass1234!', 10);
 
     adminUser = await prisma.user.create({

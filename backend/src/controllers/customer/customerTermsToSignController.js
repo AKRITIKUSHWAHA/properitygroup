@@ -29,6 +29,7 @@ export const getTermsToSign = async (req, res, next) => {
           id: true,
           reference: true,
           propertyAddress: true,
+          clientPhone: true,
           serviceType: true,
           stage: true,
           invoices: {
@@ -113,6 +114,10 @@ export const getTermsToSign = async (req, res, next) => {
         ...term,
         signed: Boolean(term.signed || isJobAdvanced),
         signedPdfUrl: signedDoc ? buildDocumentDownloadUrl(signedDoc.id) : null,
+        customerFields: {
+          customerPhone: term.job?.clientPhone || '',
+          correspondenceAddress: term.job?.propertyAddress || '',
+        },
       };
     }
 
@@ -125,7 +130,15 @@ export const getTermsToSign = async (req, res, next) => {
 export const executeDigitalSignature = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { signatureData, property, surveyType, clientName: bodyClientName } = req.body;
+    const {
+      signatureData,
+      property,
+      surveyType,
+      clientName: bodyClientName,
+      customerPhone,
+      correspondenceAddress,
+      secondCustomerName,
+    } = req.body;
     const termId = parseInt(id);
     const userId = req.user?.id;
     const userEmail = (req.user?.email || '').toLowerCase().trim();
@@ -154,20 +167,43 @@ export const executeDigitalSignature = async (req, res, next) => {
       throw ApiError.forbidden('You do not have permission to sign this agreement.');
     }
 
+    const customerSupplied = {
+      ...(customerPhone ? { customerPhone: String(customerPhone).trim() } : {}),
+      ...(correspondenceAddress ? { correspondenceAddress: String(correspondenceAddress).trim() } : {}),
+      ...(secondCustomerName ? { secondCustomerName: String(secondCustomerName).trim() } : {}),
+    };
+
     const signedAt = new Date();
     const signerIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '86.142.19.42';
     const signerUserAgent = req.headers['user-agent'] || 'Chrome Browser (Client Portal)';
-    const contentDigest = crypto.createHash('sha256').update(String(term?.content || '')).digest('hex');
+    let finalContent = String(term?.content || '');
+    if (customerSupplied.customerPhone || customerSupplied.correspondenceAddress || customerSupplied.secondCustomerName) {
+      const suppliedLines = [
+        '\n--- CUSTOMER-SUPPLIED DETAILS AT SIGNING ---',
+        ...(customerSupplied.customerPhone ? [`Customer Phone: ${customerSupplied.customerPhone}`] : []),
+        ...(customerSupplied.correspondenceAddress ? [`Correspondence Address: ${customerSupplied.correspondenceAddress}`] : []),
+        ...(customerSupplied.secondCustomerName ? [`Additional Client: ${customerSupplied.secondCustomerName}`] : []),
+      ].join('\n');
+      finalContent = `${finalContent}${suppliedLines}`;
+    }
+    const contentDigest = crypto.createHash('sha256').update(finalContent).digest('hex');
     const hashData = `${id}|${userEmail}|${signedAt.toISOString()}|${signerIp}|${signerUserAgent}|${contentDigest}`;
     const tamperAuditHash = crypto.createHash('sha256').update(hashData).digest('hex');
 
     let updatedTerm = null;
     let activeJobForPdf = term?.job || null;
     if (term) {
+      if (customerSupplied.customerPhone && term.jobId) {
+        await prisma.job.update({
+          where: { id: term.jobId },
+          data: { clientPhone: customerSupplied.customerPhone },
+        }).catch(() => {});
+      }
       updatedTerm = await prisma.term.update({
         where: { id: term.id },
         data: {
           signed: true,
+          content: finalContent,
           signatureData: signatureData || req.user?.name || 'Digitally Signed',
           signedAt,
           signerIp,
@@ -301,6 +337,7 @@ export const executeDigitalSignature = async (req, res, next) => {
           term: updatedTerm,
           job: activeJobForPdf,
           uploadedById: userId || null,
+          customerSupplied,
         });
         signedPdfUrl = pdfRes.downloadUrl;
         signedDocumentId = pdfRes.document?.id || null;

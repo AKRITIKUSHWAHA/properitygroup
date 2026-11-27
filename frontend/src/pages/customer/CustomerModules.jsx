@@ -387,6 +387,7 @@ export const CustomerTermsPage = () => {
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [signatureType, setSignatureType] = useState('typed'); // 'typed' | 'drawn'
   const [typedName, setTypedName] = useState(currentUser?.name || currentJob?.customer || '');
+  const [customerPhoneInput, setCustomerPhoneInput] = useState(currentUser?.phone || '');
 
   const [savedSignatureDataUrl, setSavedSignatureDataUrl] = useState(() => currentAgreement?.signatureValue || '');
   const [savedSignatureType, setSavedSignatureType] = useState(() => currentAgreement?.signatureType || 'typed');
@@ -617,6 +618,7 @@ export const CustomerTermsPage = () => {
         body: JSON.stringify({
           signatureData: capturedSignature,
           clientName: currentUser?.name || typedName,
+          customerPhone: customerPhoneInput || undefined,
           property: propertyAddress,
           surveyType: surveyType,
         }),
@@ -1236,6 +1238,19 @@ export const CustomerTermsPage = () => {
                   Draw Signature
                 </button>
               </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-slate-600">
+                Contact Telephone (for surveyor &amp; terms record)
+              </label>
+              <input
+                type="tel"
+                value={customerPhoneInput}
+                onChange={(e) => setCustomerPhoneInput(e.target.value)}
+                placeholder="e.g. 07700 900123"
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm text-[#0B1F4D] focus:ring-2 focus:ring-[#0B1F4D] focus:border-transparent"
+              />
             </div>
 
             {signatureType === 'typed' ? (
