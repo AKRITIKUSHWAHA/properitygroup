@@ -256,6 +256,8 @@ function AppRoutes() {
 
             {/* Survey Jobs + Friendly Aliases */}
             <Route path="/admin/jobs" element={<AdminJobsPage />} />
+            <Route path="/admin/properties" element={<AdminJobsPage />} />
+            <Route path="/admin/contacts" element={<AdminUsersPage />} />
             <Route path="/admin/job" element={<AdminJobsPage />} />
             <Route path="/admin/survey-jobs" element={<AdminJobsPage />} />
             <Route path="/admin/jobs/:jobId" element={<JobFilePage />} />

@@ -4,6 +4,7 @@ import { ApiResponse } from '../utils/ApiResponse.js';
 import { sendWebsiteEnquiryNotificationEmail, sendQuoteProposalEmail } from '../services/emailService.js';
 import { ensureCustomerUser } from '../services/customerUserService.js';
 import { normalizeLeadStatus } from '../utils/jobStages.js';
+import { DASHBOARD_COUNTER_WHERE } from '../utils/dashboardDefinitions.js';
 import { generateLeadReference, generateInvoiceNumber, generateTermReference } from '../utils/references.js';
 import {
   parseLsdEmailText,
@@ -16,9 +17,12 @@ import {
  */
 export const getCrmAndLeads = async (req, res, next) => {
   try {
-    const { status, source, search } = req.query;
+    const { status, source, search, dashboardFilter } = req.query;
     const where = {};
 
+    if (dashboardFilter && DASHBOARD_COUNTER_WHERE[dashboardFilter]?.entity === 'lead') {
+      Object.assign(where, DASHBOARD_COUNTER_WHERE[dashboardFilter].where);
+    }
     if (status) where.status = normalizeLeadStatus(status);
     if (source) where.source = source.toUpperCase();
     if (search) {
@@ -57,6 +61,25 @@ export const getCrmAndLeads = async (req, res, next) => {
     return ApiResponse.success(res, { leads: mappedLeads, total: mappedLeads.length });
   } catch (error) {
     next(error);
+  }
+};
+
+export const markLeadViewed = async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (Number.isNaN(id)) throw ApiError.badRequest('Invalid lead ID');
+    const existing = await prisma.lead.findUnique({ where: { id } });
+    if (!existing) throw ApiError.notFound('Lead not found');
+
+    const lead = existing.viewedAt
+      ? existing
+      : await prisma.lead.update({
+          where: { id },
+          data: { viewedAt: new Date(), viewedById: req.user.id },
+        });
+    return ApiResponse.success(res, { lead });
+  } catch (error) {
+    return next(error);
   }
 };
 

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   getCrmAndLeads,
   getCrmMetrics,
+  markLeadViewed,
   getClientFile,
   createLead,
   updateLeadStatus,
@@ -33,6 +34,7 @@ router.post('/', createLead);
 router.post('/lsd/import', importLsdAdmin);
 router.delete('/:id', deleteLead);
 router.patch('/:id/status', updateLeadStatus);
+router.patch('/:id/view', markLeadViewed);
 router.post('/call-logs', addCallLog);
 router.post('/complaints', addComplaint);
 router.patch('/complaints/:id/resolve', resolveComplaint);

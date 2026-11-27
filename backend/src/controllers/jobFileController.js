@@ -132,6 +132,14 @@ export const getJobFile = async (req, res, next) => {
       throw ApiError.forbidden('You can only view Job Files assigned to you');
     }
 
+    // P35: Mark linked lead as viewed when an ADMIN opens the Job File
+    if (req.user.role === 'ADMIN' && job.leadId && job.lead && !job.lead.viewedAt) {
+      await prisma.lead.update({
+        where: { id: job.leadId },
+        data: { viewedAt: new Date(), viewedById: req.user.id },
+      });
+    }
+
     const [companies, surveyors] = await Promise.all([
       prisma.company.findMany({
         where: { status: 'ACTIVE' },

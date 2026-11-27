@@ -1,6 +1,7 @@
 import { prisma } from '../config/db.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { getAnalyticsSummary } from '../services/analyticsService.js';
+import { DASHBOARD_COUNTER_WHERE } from '../utils/dashboardDefinitions.js';
 
 /**
  * Superadmin Menu 1: Dashboard
@@ -93,6 +94,95 @@ export const getRecentActivity = async (req, res, next) => {
     return ApiResponse.success(res, { recentJobs, recentLeads, recentAuditLogs });
   } catch (error) {
     next(error);
+  }
+};
+
+/**
+ * GET /api/v1/dashboard/summary
+ * Returns the 6 canonical SurveyBooker-style counters + 5 tile counts + lastUpdated timestamp.
+ */
+export const getDashboardSummary = async (req, res, next) => {
+  try {
+    const [
+      leadsNotViewed,
+      quotesToSubmit,
+      termsToSend,
+      appointmentsToBook,
+      appointmentsToConfirm,
+      reportsToSubmit,
+      quotesCount,
+      jobsCount,
+      contactsCount,
+      companiesCount,
+    ] = await Promise.all([
+      prisma.lead.count({ where: DASHBOARD_COUNTER_WHERE['not-viewed'].where }),
+      prisma.lead.count({ where: DASHBOARD_COUNTER_WHERE['quotes-to-submit'].where }),
+      prisma.job.count({ where: DASHBOARD_COUNTER_WHERE['terms-to-send'].where }),
+      prisma.job.count({ where: DASHBOARD_COUNTER_WHERE['appointments-to-book'].where }),
+      prisma.job.count({ where: DASHBOARD_COUNTER_WHERE['appointments-to-confirm'].where }),
+      prisma.job.count({ where: DASHBOARD_COUNTER_WHERE['reports-to-submit'].where }),
+      prisma.quote.count({ where: { deletedAt: null } }),
+      prisma.job.count({ where: { cancelled: false } }),
+      prisma.user.count({ where: { role: 'CUSTOMER' } }),
+      prisma.company.count({ where: { status: 'ACTIVE' } }),
+    ]);
+
+    return ApiResponse.success(res, {
+      lastUpdated: new Date().toISOString(),
+      counters: [
+        {
+          id: 'not-viewed',
+          label: 'Leads not viewed',
+          count: leadsNotViewed,
+          color: 'rose',
+          route: '/admin/leads?filter=not-viewed',
+        },
+        {
+          id: 'quotes-to-submit',
+          label: 'Quotes to submit',
+          count: quotesToSubmit,
+          color: 'amber',
+          route: '/admin/leads?filter=quotes-to-submit',
+        },
+        {
+          id: 'terms-to-send',
+          label: 'Terms to send',
+          count: termsToSend,
+          color: 'indigo',
+          route: '/admin/jobs?filter=terms-to-send',
+        },
+        {
+          id: 'appointments-to-book',
+          label: 'Appointments to book',
+          count: appointmentsToBook,
+          color: 'sky',
+          route: '/admin/jobs?filter=appointments-to-book',
+        },
+        {
+          id: 'appointments-to-confirm',
+          label: 'Appointments to confirm',
+          count: appointmentsToConfirm,
+          color: 'violet',
+          route: '/admin/jobs?filter=appointments-to-confirm',
+        },
+        {
+          id: 'reports-to-submit',
+          label: 'Reports to submit',
+          count: reportsToSubmit,
+          color: 'emerald',
+          route: '/admin/jobs?filter=reports-to-submit',
+        },
+      ],
+      tiles: [
+        { id: 'quotes', label: 'Quotes', count: quotesCount, route: '/admin/quotes' },
+        { id: 'jobs', label: 'Jobs', count: jobsCount, route: '/admin/jobs' },
+        { id: 'contacts', label: 'Contacts', count: contactsCount, route: '/admin/contacts' },
+        { id: 'properties', label: 'Properties', count: jobsCount, route: '/admin/properties' },
+        { id: 'companies', label: 'Companies', count: companiesCount, route: '/admin/companies' },
+      ],
+    });
+  } catch (error) {
+    return next(error);
   }
 };
 

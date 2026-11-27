@@ -359,7 +359,9 @@ export const AdminLeadsPage = () => {
   const refreshLeadsFromBackend = useCallback(async () => {
     try {
       setIsLoadingLeads(true);
-      const res = await adminCrmAndLeadsApi.getLeads();
+      const urlFilter = new URLSearchParams(window.location.search).get('filter');
+      const isDashFilter = urlFilter === 'not-viewed' || urlFilter === 'quotes-to-submit';
+      const res = await adminCrmAndLeadsApi.getLeads(isDashFilter ? { dashboardFilter: urlFilter } : undefined);
       const rawLeads = res?.leads || res?.data?.leads || (Array.isArray(res) ? res : []);
       if (Array.isArray(rawLeads)) {
         const deletedSet = new Set();
@@ -450,7 +452,9 @@ export const AdminLeadsPage = () => {
   const navigate = useNavigate();
 
   const queryFilter = useMemo(() => {
-    return new URLSearchParams(location.search).get('filter') || 'All';
+    const f = new URLSearchParams(location.search).get('filter') || 'All';
+    if (f === 'not-viewed' || f === 'quotes-to-submit') return 'All';
+    return f;
   }, [location.search]);
 
   const [activeTab, setActiveTab] = useState(queryFilter);

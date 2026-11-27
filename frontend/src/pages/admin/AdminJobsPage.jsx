@@ -375,8 +375,15 @@ export const AdminJobsPage = () => {
     let isMounted = true;
     const fetchBackendJobs = async () => {
       try {
+        const urlFilter = new URLSearchParams(window.location.search).get('filter');
+        const isDashFilter = [
+          'terms-to-send',
+          'appointments-to-book',
+          'appointments-to-confirm',
+          'reports-to-submit',
+        ].includes(urlFilter);
         const [jobsRes, metricsRes] = await Promise.allSettled([
-          adminSurveyJobsApi.getJobs(),
+          adminSurveyJobsApi.getJobs(isDashFilter ? { dashboardFilter: urlFilter } : undefined),
           adminSurveyJobsApi.getMetrics(),
         ]);
 

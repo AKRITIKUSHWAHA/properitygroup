@@ -6,6 +6,7 @@ import { runBookingReminderScan } from '../services/bookingReminderJob.js';
 import { getEligibleSurveyors } from '../services/availabilityService.js';
 import { generateJobReference } from '../utils/references.js';
 import { toCustomerJobDTO, toSurveyorJobDTO } from '../utils/dto.js';
+import { DASHBOARD_COUNTER_WHERE } from '../utils/dashboardDefinitions.js';
 import {
   JOB_STAGES,
   JOB_STAGE_STEPS,
@@ -20,7 +21,7 @@ import {
  */
 export const getSurveyJobs = async (req, res, next) => {
   try {
-    const { stage, surveyorId, search, bucket } = req.query;
+    const { stage, surveyorId, search, bucket, dashboardFilter } = req.query;
     const where = {};
 
     // Automatic role-based scoping (Surveyor gets assigned jobs, Customer gets their surveys)
@@ -32,7 +33,9 @@ export const getSurveyJobs = async (req, res, next) => {
       where.surveyorId = parseInt(surveyorId);
     }
 
-    if (stage === 'READY_TO_BOOK' || bucket === 'jobs_to_book' || bucket === 'jobs-to-book') {
+    if (dashboardFilter && DASHBOARD_COUNTER_WHERE[dashboardFilter]?.entity === 'job') {
+      Object.assign(where, DASHBOARD_COUNTER_WHERE[dashboardFilter].where);
+    } else if (stage === 'READY_TO_BOOK' || bucket === 'jobs_to_book' || bucket === 'jobs-to-book') {
       where.stage = { in: ['PAID', 'QUOTE_ACCEPTED'] };
       where.terms = { some: { signed: true } };
       where.invoices = { some: { status: 'PAID' } };

@@ -6,16 +6,12 @@ const adminNavConfig = {
   label: 'Admin',
   items: [
     { id: 'dashboard', name: 'Dashboard', path: '/admin/dashboard', icon: 'LayoutDashboard', badge: null },
-    { id: 'crm-leads', name: 'CRM & Leads', path: '/admin/crm-and-leads', icon: 'Target', badge: null },
-    { id: 'quotations-payments', name: 'Quotations & Payments', path: '/admin/quotations-and-payments', icon: 'CreditCard', badge: null },
-    { id: 'terms-documents', name: 'Terms & Documents', path: '/admin/terms-and-documents', icon: 'FileSignature', badge: null },
-    { id: 'survey-jobs', name: 'Survey Jobs', path: '/admin/survey-jobs', icon: 'ClipboardCheck', badge: null },
-    { id: 'reports-analytics', name: 'Reports & Analytics', path: '/admin/reports-and-analytics', icon: 'BarChart3', badge: null },
-    { id: 'messages', name: 'Messages Inbox', path: '/admin/messages', icon: 'MessageSquare', badge: null },
-    { id: 'surveyors', name: 'Surveyors', path: '/admin/surveyors', icon: 'UserCheck', badge: null },
-    { id: 'companies', name: 'Companies', path: '/admin/companies', icon: 'Building2', badge: null },
-    { id: 'users-roles', name: 'Users & Roles', path: '/admin/users-and-roles', icon: 'Users', badge: null },
-    { id: 'settings', name: 'Settings', path: '/admin/settings', icon: 'Settings', badge: null },
+    { id: 'contacts', name: 'Contacts', path: '/admin/contacts', icon: 'Users', badge: null },
+    { id: 'quotations-payments', name: 'Quotes', path: '/admin/quotes', icon: 'CreditCard', badge: null },
+    { id: 'survey-jobs', name: 'Jobs', path: '/admin/jobs', icon: 'ClipboardCheck', badge: null },
+    { id: 'reports-analytics', name: 'Reports', path: '/admin/reports-and-analytics', icon: 'BarChart3', badge: null },
+    { id: 'messages', name: 'Support', path: '/admin/messages', icon: 'MessageSquare', badge: null },
+    { id: 'settings', name: 'Settings & More', path: '/admin/settings', icon: 'Settings', badge: null },
   ],
 };
 
