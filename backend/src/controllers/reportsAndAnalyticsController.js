@@ -4,6 +4,7 @@ import { ApiResponse } from '../utils/ApiResponse.js';
 import { sendReportReadyEmail } from '../services/emailService.js';
 import { buildDocumentDownloadUrl } from '../utils/fileStorage.js';
 import { getAnalyticsSummary } from '../services/analyticsService.js';
+import { scheduleReviewInvitation } from '../services/trustpilotService.js';
 
 /**
  * Superadmin Menu 10: Reports & Analytics (RICS Final Reports, QA Audit, Metrics)
@@ -296,6 +297,12 @@ export const approveQaReport = async (req, res, next) => {
     } catch (emailErr) {
       console.error('[sendReportReadyEmail QA] error:', emailErr.message);
       emailError = emailErr.message;
+    }
+
+    try {
+      await scheduleReviewInvitation(job);
+    } catch (tpErr) {
+      console.error('[scheduleReviewInvitation] error:', tpErr.message);
     }
 
     return ApiResponse.success(res, { job, emailSent, emailError }, 'RICS report passed QA audit and released to customer');

@@ -101,6 +101,10 @@ if (env.NODE_ENV === 'development') {
 // API Routes
 app.use('/api/v1', apiRouter);
 
+// Trustpilot Review Tracking Redirect (/r/:token)
+import { handleReviewRedirect } from './controllers/trustpilotController.js';
+app.get('/r/:token', handleReviewRedirect);
+
 // Root Welcome Route
 app.get('/', (req, res) => {
   res.json({

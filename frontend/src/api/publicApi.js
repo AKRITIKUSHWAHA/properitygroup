@@ -17,6 +17,9 @@ export const publicApi = {
   lookupPostcode: async (postcode) => {
     return api.get(`/postcode/${encodeURIComponent(postcode)}`);
   },
+  getTrustpilotConfig: async () => {
+    return api.get('/public/trustpilot');
+  },
 };
 
 export default publicApi;

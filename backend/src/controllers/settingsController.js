@@ -1,5 +1,6 @@
 import { prisma } from '../config/db.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
+import { validateTrustpilotUrl } from '../services/trustpilotService.js';
 
 const DEFAULT_PRACTICE_SETTINGS = [
   { key: 'practice_name', value: 'NJS Property Group Ltd', category: 'GENERAL' },
@@ -42,6 +43,10 @@ export const getSettings = async (req, res, next) => {
 export const updateSettings = async (req, res, next) => {
   try {
     const updates = req.body; // e.g. { operations_email: "...", default_turnaround_days: "3" }
+
+    if (updates.trustpilot_review_url !== undefined) {
+      updates.trustpilot_review_url = validateTrustpilotUrl(updates.trustpilot_review_url);
+    }
 
     const operations = Object.entries(updates).map(([key, value]) =>
       prisma.systemSetting.upsert({

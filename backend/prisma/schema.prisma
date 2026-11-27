@@ -48,6 +48,7 @@ model User {
   siteVisits            SiteVisit[]    @relation("SurveyorSiteVisits")
   surveyNotes           SurveyNote[]   @relation("SurveyorNotes")
   assignedFollowUps     FollowUp[]     @relation("AssignedFollowUps")
+  reviewInvitations     ReviewInvitation[] @relation("CustomerReviewInvitations")
 
   @@map("users")
 }
@@ -212,6 +213,7 @@ model Job {
   siteVisit               SiteVisit?
   surveyNotes             SurveyNote[]
   followUps               FollowUp[]
+  reviewInvitation        ReviewInvitation?
   supportTickets          SupportTicket[]
   terms                   Term[]
   documents               Document[]
@@ -812,4 +814,26 @@ model FollowUp {
   @@index([leadId])
   @@index([jobId])
   @@map("follow_ups")
+}
+
+model ReviewInvitation {
+  id             Int       @id @default(autoincrement())
+  jobId          Int       @unique
+  customerId     Int?
+  token          String    @unique
+  scheduledFor   DateTime
+  sentAt         DateTime?
+  reminderCount  Int       @default(0)
+  lastReminderAt DateTime?
+  clickedAt      DateTime?
+  optedOut       Boolean   @default(false)
+  status         String    @default("SCHEDULED")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  job            Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  customer       User?     @relation("CustomerReviewInvitations", fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@index([scheduledFor, status])
+  @@index([customerId])
+  @@map("review_invitations")
 }

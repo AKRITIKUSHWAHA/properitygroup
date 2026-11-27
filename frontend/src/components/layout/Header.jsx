@@ -136,8 +136,8 @@ export function Header() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="utility-trust-link"
-                title="Read our Excellent reviews on Trustpilot"
-                aria-label="Rated Excellent on Trustpilot with 4.8 out of 5 stars"
+                title="Read our reviews on Trustpilot"
+                aria-label="Read our reviews on Trustpilot"
               >
                 <span className="trust-highlight">Excellent</span>
                 <div className="trustpilot-star-boxes" aria-hidden="true">
