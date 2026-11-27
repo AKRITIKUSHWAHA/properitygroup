@@ -4,6 +4,7 @@ import { ApiError } from '../../utils/ApiError.js';
 import { ApiResponse } from '../../utils/ApiResponse.js';
 import { sendTermsSignedEmail } from '../../services/emailService.js';
 import { generateTermReference } from '../../utils/references.js';
+import { toCustomerTermDTO } from '../../utils/dto.js';
 
 /**
  * Customer Menu 7: Terms to Sign (/customer/terms-to-sign)
@@ -32,18 +33,14 @@ export const getTermsToSign = async (req, res, next) => {
             where: { status: 'ACCEPTED' },
             orderBy: { acceptedAt: 'desc' },
             take: 1,
-            select: { id: true, reference: true, baseFee: true, vatAmount: true, totalAmount: true, serviceType: true, status: true },
+            select: { id: true, reference: true, baseFee: true, vatAmount: true, totalAmount: true, status: true },
           },
         },
       },
     };
 
     const ownerFilter = {
-      OR: [
-        { job: { clientId: userId } },
-        { job: { clientEmail: userEmail } },
-        { clientEmail: userEmail },
-      ],
+      job: { clientId: userId },
     };
 
     let term = null;
@@ -138,10 +135,7 @@ export const executeDigitalSignature = async (req, res, next) => {
       throw ApiError.notFound('Terms agreement not found.');
     }
 
-    const isOwner =
-      (term.job?.clientId && term.job.clientId === userId) ||
-      (userEmail && term.clientEmail?.toLowerCase() === userEmail) ||
-      (userEmail && term.job?.clientEmail?.toLowerCase() === userEmail);
+    const isOwner = Boolean(term.job?.clientId && term.job.clientId === userId);
 
     if (!isOwner && !isAdmin) {
       throw ApiError.forbidden('You do not have permission to sign this agreement.');

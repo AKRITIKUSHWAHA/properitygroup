@@ -1,6 +1,11 @@
 import { prisma } from '../../config/db.js';
 import { ApiResponse } from '../../utils/ApiResponse.js';
 import { buildDocumentDownloadUrl } from '../../utils/fileStorage.js';
+import {
+  CUSTOMER_SURVEYOR_SELECT,
+  getCustomerOwnerFilter,
+  toCustomerSurveyorDTO,
+} from '../../utils/dto.js';
 
 /**
  * Customer Menu 14: Previous Surveys (/customer/previous-surveys)
@@ -9,19 +14,14 @@ import { buildDocumentDownloadUrl } from '../../utils/fileStorage.js';
 export const getPreviousSurveys = async (req, res, next) => {
   try {
     const userId = req.user?.id ? Number(req.user.id) : null;
-    const userEmail = (req.user?.email || '').toLowerCase().trim();
 
-    if (!userId && !userEmail) {
+    if (!userId) {
       return ApiResponse.success(res, { previousSurveys: [], total: 0 });
     }
 
-    const orClauses = [];
-    if (userId) orClauses.push({ clientId: userId });
-    if (userEmail) orClauses.push({ clientEmail: userEmail });
-
     const previousSurveys = await prisma.job.findMany({
       where: {
-        OR: orClauses,
+        ...getCustomerOwnerFilter(req.user),
         stage: 'COMPLETE',
       },
       select: {
@@ -34,7 +34,7 @@ export const getPreviousSurveys = async (req, res, next) => {
         reportPdfUrl: true,
         reportGeneratedAt: true,
         surveyor: {
-          select: { name: true, surveyorProfile: true },
+          select: CUSTOMER_SURVEYOR_SELECT,
         },
         invoices: {
           select: { invoiceNumber: true, total: true, status: true, paidAt: true },
@@ -56,6 +56,7 @@ export const getPreviousSurveys = async (req, res, next) => {
       const latestDoc = s.documents?.[0] || null;
       return {
         ...s,
+        surveyor: toCustomerSurveyorDTO(s.surveyor),
         documentId: latestDoc ? latestDoc.id : null,
         reportPdfUrl: latestDoc ? buildDocumentDownloadUrl(latestDoc.id) : s.reportPdfUrl,
       };

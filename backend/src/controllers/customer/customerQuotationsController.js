@@ -3,6 +3,7 @@ import { ApiError } from '../../utils/ApiError.js';
 import { ApiResponse } from '../../utils/ApiResponse.js';
 import { sendQuoteAcceptedEmail } from '../../services/emailService.js';
 import { generateJobReference, generateTermReference, generateInvoiceNumber } from '../../utils/references.js';
+import { CUSTOMER_JOB_SELECT, toCustomerQuoteDTO } from '../../utils/dto.js';
 
 /**
  * Customer Menu 2: My Quotations (/customer/quotations)
@@ -13,20 +14,32 @@ export const getCustomerQuotations = async (req, res, next) => {
     const userId = req.user?.id;
     const userName = req.user?.name || 'Valued Client';
 
-    // 1. Fetch live quotes from prisma.quote (strictly scoped by clientId or exact clientEmail)
+    // 1. Fetch live quotes from prisma.quote (strictly scoped by job.clientId, or verified ACTIVE email for unlinked leads)
+    const isVerifiedCustomer = req.user?.status === 'ACTIVE' && Boolean(userEmail);
     const quotes = await prisma.quote.findMany({
       where: {
         status: { in: ['SENT', 'ACCEPTED'] },
         OR: [
           ...(userId ? [{ job: { clientId: userId } }] : []),
-          ...(userEmail ? [{ job: { clientEmail: userEmail } }] : []),
-          ...(userEmail ? [{ lead: { clientEmail: userEmail } }] : []),
-          ...(userEmail ? [{ inclusions: { contains: `"clientEmail":"${userEmail}"` } }] : []),
+          ...(isVerifiedCustomer ? [{ jobId: null, lead: { clientEmail: userEmail } }] : []),
         ],
       },
       include: {
-        job: true,
-        lead: true,
+        job: { select: CUSTOMER_JOB_SELECT },
+        lead: {
+          select: {
+            id: true,
+            reference: true,
+            clientName: true,
+            clientEmail: true,
+            propertyAddress: true,
+            postcode: true,
+            serviceType: true,
+            propertyType: true,
+            status: true,
+            createdAt: true,
+          },
+        },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -94,7 +107,7 @@ export const getCustomerQuotations = async (req, res, next) => {
         isAccepted: q.status === 'ACCEPTED',
         date: q.createdAt ? new Date(q.createdAt).toLocaleDateString('en-GB') : new Date().toLocaleDateString('en-GB'),
         validUntil: q.validUntil ? `Valid until ${new Date(q.validUntil).toLocaleDateString('en-GB')}` : hasFee ? '14 Days Remaining' : 'Pending Fee Review',
-        rawQuote: q,
+        rawQuote: toCustomerQuoteDTO(q),
       };
     });
 
@@ -131,13 +144,11 @@ export const acceptCustomerQuotation = async (req, res, next) => {
       throw ApiError.notFound('Quotation not found.');
     }
 
-    // 2. Ownership check
+    // 2. Ownership check: strict clientId match (or verified ACTIVE email on unlinked lead)
+    const isVerifiedCustomer = req.user?.status === 'ACTIVE' && Boolean(userEmail);
     const isOwner =
-      (userId && (quote.job?.clientId === userId || quote.lead?.clientId === userId)) ||
-      (userEmail && (
-        quote.job?.clientEmail?.toLowerCase() === userEmail ||
-        quote.lead?.clientEmail?.toLowerCase() === userEmail
-      )) ||
+      (userId && quote.job?.clientId === userId) ||
+      (isVerifiedCustomer && !quote.jobId && quote.lead?.clientEmail?.toLowerCase() === userEmail) ||
       req.user?.role === 'ADMIN';
 
     if (!isOwner) {

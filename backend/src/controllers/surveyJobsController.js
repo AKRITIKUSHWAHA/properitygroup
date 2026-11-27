@@ -4,6 +4,7 @@ import { ApiResponse } from '../utils/ApiResponse.js';
 import { sendInspectionBookedEmail, sendReportReadyEmail, sendPostInspectionUpdateEmail } from '../services/emailService.js';
 import { runBookingReminderScan } from '../services/bookingReminderJob.js';
 import { generateJobReference } from '../utils/references.js';
+import { toCustomerJobDTO, toSurveyorJobDTO } from '../utils/dto.js';
 import {
   JOB_STAGES,
   JOB_STAGE_STEPS,
@@ -23,15 +24,9 @@ export const getSurveyJobs = async (req, res, next) => {
 
     // Automatic role-based scoping (Surveyor gets assigned jobs, Customer gets their surveys)
     if (req.user?.role === 'SURVEYOR') {
-      where.OR = [
-        { surveyorId: req.user.id },
-        { surveyor: { email: req.user.email } },
-      ];
+      where.surveyorId = req.user.id;
     } else if (req.user?.role === 'CUSTOMER') {
-      where.OR = [
-        { clientId: req.user.id },
-        { clientEmail: req.user.email },
-      ];
+      where.clientId = req.user.id;
     } else if (surveyorId) {
       where.surveyorId = parseInt(surveyorId);
     }
@@ -44,18 +39,23 @@ export const getSurveyJobs = async (req, res, next) => {
       where.stage = stage.toUpperCase();
     }
     if (search) {
-      where.OR = [
-        { reference: { contains: search } },
-        { clientName: { contains: search } },
-        { propertyAddress: { contains: search } },
-        { postcode: { contains: search } },
+      where.AND = [
+        ...(where.AND || []),
+        {
+          OR: [
+            { reference: { contains: search } },
+            { clientName: { contains: search } },
+            { propertyAddress: { contains: search } },
+            { postcode: { contains: search } },
+          ],
+        },
       ];
     }
 
-    const jobs = await prisma.job.findMany({
+    const rawJobs = await prisma.job.findMany({
       where,
       include: {
-        surveyor: { select: { id: true, name: true, email: true, phone: true } },
+        surveyor: { select: { id: true, name: true, email: true, phone: true, surveyorProfile: { select: { accreditation: true } } } },
         company: { select: { id: true, name: true, branchName: true, keyCollectionProtocol: true } },
         quotes: true,
         terms: true,
@@ -63,6 +63,13 @@ export const getSurveyJobs = async (req, res, next) => {
       },
       orderBy: { createdAt: 'desc' },
     });
+
+    const jobs =
+      req.user?.role === 'CUSTOMER'
+        ? rawJobs.map(toCustomerJobDTO)
+        : req.user?.role === 'SURVEYOR'
+          ? rawJobs.map(toSurveyorJobDTO)
+          : rawJobs;
 
     return ApiResponse.success(res, { jobs, total: jobs.length });
   } catch (error) {

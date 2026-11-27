@@ -1,21 +1,20 @@
 import { prisma } from '../../config/db.js';
 import { ApiResponse } from '../../utils/ApiResponse.js';
 import { buildDocumentDownloadUrl } from '../../utils/fileStorage.js';
+import {
+  CUSTOMER_SURVEYOR_SELECT,
+  getCustomerOwnerFilter,
+  toCustomerSurveyorDTO,
+} from '../../utils/dto.js';
 
 /**
  * Customer Menu 9: My Reports (/customer/reports)
  */
 export const getCustomerReports = async (req, res, next) => {
   try {
-    const userId = req.user?.id;
-    const userEmail = (req.user?.email || '').toLowerCase().trim();
-
     const rawReports = await prisma.job.findMany({
       where: {
-        OR: [
-          ...(userId ? [{ clientId: userId }] : []),
-          ...(userEmail ? [{ clientEmail: userEmail }] : []),
-        ],
+        ...getCustomerOwnerFilter(req.user),
         // Customer only sees report after QA approval: stage must be COMPLETE
         // and report PDF must exist and QA must be approved.
         stage: 'COMPLETE',
@@ -34,7 +33,7 @@ export const getCustomerReports = async (req, res, next) => {
         reportGeneratedAt: true,
         qaApprovedAt: true,
         surveyor: {
-          select: { name: true, surveyorProfile: true },
+          select: CUSTOMER_SURVEYOR_SELECT,
         },
         documents: {
           where: {
@@ -53,6 +52,7 @@ export const getCustomerReports = async (req, res, next) => {
       const latestDoc = r.documents?.[0] || null;
       return {
         ...r,
+        surveyor: toCustomerSurveyorDTO(r.surveyor),
         documentId: latestDoc ? latestDoc.id : null,
         reportPdfUrl: latestDoc ? buildDocumentDownloadUrl(latestDoc.id) : r.reportPdfUrl,
       };

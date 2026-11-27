@@ -7,6 +7,12 @@ import {
   JOB_STAGE_LABELS,
   normalizeJobStage,
 } from '../../utils/jobStages.js';
+import {
+  CUSTOMER_JOB_SELECT,
+  CUSTOMER_SURVEYOR_SELECT,
+  getCustomerOwnerFilter,
+  toCustomerSurveyorDTO,
+} from '../../utils/dto.js';
 
 /**
  * Customer Menu 4: Track My Survey (/customer/track-my-survey)
@@ -22,24 +28,23 @@ export const getSurveyTracking = async (req, res, next) => {
     const parsedJobId = rawJobId ? parseInt(rawJobId, 10) : NaN;
     let job = null;
 
+    const jobSelect = {
+      ...CUSTOMER_JOB_SELECT,
+      surveyor: {
+        select: CUSTOMER_SURVEYOR_SELECT,
+      },
+      terms: { select: { id: true, signed: true, signedAt: true } },
+      invoices: { select: { id: true, status: true, paymentMethod: true, paidAt: true } },
+      quotes: { select: { id: true, status: true, acceptedAt: true } },
+    };
+
     if (!isNaN(parsedJobId) && parsedJobId > 0) {
       job = await prisma.job.findFirst({
         where: {
           id: parsedJobId,
-          OR: [
-            ...(userId ? [{ clientId: userId }] : []),
-            ...(userEmail ? [{ clientEmail: userEmail }] : []),
-          ],
+          ...getCustomerOwnerFilter(req.user),
         },
-        include: {
-          surveyor: {
-            select: { name: true, phone: true, surveyorProfile: true },
-          },
-          terms: true,
-          invoices: true,
-          quotes: true,
-          auditTimeline: { orderBy: { createdAt: 'asc' } },
-        },
+        select: jobSelect,
       });
 
       if (!job) {
@@ -48,26 +53,13 @@ export const getSurveyTracking = async (req, res, next) => {
     } else {
       // If no ID is passed, retrieve user's active/latest job
       job = await prisma.job.findFirst({
-        where: {
-          OR: [
-            ...(userId ? [{ clientId: userId }] : []),
-            ...(userEmail ? [{ clientEmail: userEmail }] : []),
-          ],
-        },
-        include: {
-          surveyor: {
-            select: { name: true, phone: true, surveyorProfile: true },
-          },
-          terms: true,
-          invoices: true,
-          quotes: true,
-          auditTimeline: { orderBy: { createdAt: 'asc' } },
-        },
+        where: getCustomerOwnerFilter(req.user),
+        select: jobSelect,
         orderBy: { createdAt: 'desc' },
       });
     }
 
-    if (!job && userEmail) {
+    if (!job && userEmail && req.user?.status === 'ACTIVE') {
       try {
         const lead = await prisma.lead.findFirst({
           where: { clientEmail: userEmail },
@@ -296,7 +288,7 @@ export const getSurveyTracking = async (req, res, next) => {
       nextStep,
       inspectionDate: job.inspectionDate,
       inspectionTime: job.inspectionTime,
-      surveyor: job.surveyor,
+      surveyor: toCustomerSurveyorDTO(job.surveyor),
     });
   } catch (error) {
     next(error);

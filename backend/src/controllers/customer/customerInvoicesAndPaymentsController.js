@@ -3,6 +3,7 @@ import { prisma } from '../../config/db.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { ApiResponse } from '../../utils/ApiResponse.js';
 import { sendInvoiceReceiptEmail } from '../../services/emailService.js';
+import { CUSTOMER_JOB_SELECT, toCustomerInvoiceDTO } from '../../utils/dto.js';
 
 /**
  * Customer Menu 8: Invoices & Payments (/customer/invoices-and-payments)
@@ -10,35 +11,25 @@ import { sendInvoiceReceiptEmail } from '../../services/emailService.js';
 export const getCustomerInvoices = async (req, res, next) => {
   try {
     const userId = req.user.id;
-    const userEmail = req.user.email;
 
     const invoices = await prisma.invoice.findMany({
       where: {
-        OR: [
-          { job: { clientId: userId } },
-          { job: { clientEmail: userEmail } },
-          { clientEmail: userEmail },
-        ],
+        job: { clientId: userId },
       },
       include: {
         job: {
-          select: {
-            id: true,
-            reference: true,
-            propertyAddress: true,
-            serviceType: true,
-            stage: true,
-          },
+          select: CUSTOMER_JOB_SELECT,
         },
       },
       orderBy: { createdAt: 'desc' },
     });
 
     const mappedInvoices = invoices.map((inv) => {
-      const isJobPaid = ['PAID', 'BOOKED', 'PREPARING_REPORT', 'COMPLETE'].includes(inv.job?.stage);
+      const isJobPaid = ['PAID', 'BOOKED', 'INSPECTED', 'DRAFTING', 'QA_REVIEW', 'COMPLETE'].includes(inv.job?.stage);
+      const dto = toCustomerInvoiceDTO(inv);
       return {
-        ...inv,
-        status: isJobPaid ? 'PAID' : inv.status,
+        ...dto,
+        status: isJobPaid ? 'PAID' : dto.status,
       };
     });
 
@@ -75,11 +66,8 @@ export const payInvoiceWithCard = async (req, res, next) => {
       throw ApiError.notFound('Invoice not found.');
     }
 
-    // Ownership check: invoice.job.clientId or clientEmail == req.user or admin
-    const isOwner =
-      (invoice.job?.clientId && invoice.job.clientId === userId) ||
-      (userEmail && invoice.clientEmail?.toLowerCase() === userEmail) ||
-      (userEmail && invoice.job?.clientEmail?.toLowerCase() === userEmail);
+    // Ownership check: invoice.job.clientId == req.user.id or admin
+    const isOwner = Boolean(invoice.job?.clientId && invoice.job.clientId === userId);
 
     if (!isOwner && !isAdmin) {
       throw ApiError.forbidden('You do not have permission to pay or modify this invoice.');
