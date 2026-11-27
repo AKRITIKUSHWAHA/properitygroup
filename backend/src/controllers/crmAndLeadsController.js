@@ -5,6 +5,11 @@ import { sendWebsiteEnquiryNotificationEmail, sendQuoteProposalEmail } from '../
 import { ensureCustomerUser } from '../services/customerUserService.js';
 import { normalizeLeadStatus } from '../utils/jobStages.js';
 import { generateLeadReference, generateInvoiceNumber, generateTermReference } from '../utils/references.js';
+import {
+  parseLsdEmailText,
+  parseLsdCsvText,
+  ingestNormalizedLsdLead,
+} from '../services/lsdIngestionService.js';
 
 /**
  * Superadmin Menu 5: CRM & Leads (Leads, Call Notes, Complaints Log)
@@ -318,160 +323,161 @@ export const resolveComplaint = async (req, res, next) => {
   }
 };
 
+const verifyLsdSecret = (req) => {
+  const configuredSecret = process.env.LSD_WEBHOOK_SECRET || process.env.LSD_INBOUND_EMAIL_SECRET;
+  const providedSecret =
+    req.headers['x-lsd-secret'] ||
+    req.headers['x-webhook-secret'] ||
+    (req.headers.authorization?.startsWith('Bearer ')
+      ? req.headers.authorization.split(' ')[1]
+      : req.headers.authorization);
+
+  if (!configuredSecret || !providedSecret || providedSecret !== configuredSecret) {
+    throw ApiError.unauthorized('Invalid or missing LSD webhook security secret.');
+  }
+};
+
 /**
  * Webhook / Intake for Local Surveyors Direct (LSD) Leads
  * Endpoint: POST /api/v1/crm-and-leads/lsd
- * Parses incoming payload, prevents duplicate enquiries within 24h,
- * tags source as "Local Surveyors Direct", and dispatches instant Admin notification.
  */
 export const ingestLsdLead = async (req, res, next) => {
   try {
-    const configuredSecret = process.env.LSD_WEBHOOK_SECRET;
-    const providedSecret =
-      req.headers['x-lsd-secret'] ||
-      req.headers['x-webhook-secret'] ||
-      (req.headers.authorization?.startsWith('Bearer ')
-        ? req.headers.authorization.split(' ')[1]
-        : req.headers.authorization);
+    verifyLsdSecret(req);
+    const result = await ingestNormalizedLsdLead(req.body || {}, { ingestionChannel: 'Webhook' });
 
-    if (!configuredSecret || !providedSecret || providedSecret !== configuredSecret) {
-      throw ApiError.unauthorized('Invalid or missing LSD webhook security secret.');
-    }
-
-    const body = req.body || {};
-
-    const clientName = String(body.clientName || body.name || body.customerName || body.contactName || '').trim();
-    const clientEmail = String(body.clientEmail || body.email || body.customerEmail || '').trim().toLowerCase();
-    const clientPhone = String(body.clientPhone || body.phone || body.customerPhone || body.telephone || '').trim();
-    const postcode = String(body.postcode || body.propertyPostcode || '').trim().toUpperCase();
-    const propertyAddress = String(body.propertyAddress || body.address || body.propertyLocation || postcode || 'UK Property').trim();
-    const serviceType = String(body.serviceType || body.surveyType || body.serviceName || 'RICS Level 2 Home Survey').trim();
-    const propertyType = body.propertyType ? String(body.propertyType).trim() : null;
-    const estimatedValue = body.estimatedValue ? parseFloat(body.estimatedValue) : null;
-    const notes = String(body.notes || body.additionalNotes || body.comments || body.details || '').trim();
-
-    if (!clientName || (!clientEmail && !clientPhone)) {
-      throw ApiError.badRequest('Client name and at least email or phone number are required for LSD ingestion');
-    }
-
-    // 1. Duplicate Enquiry Prevention (check within last 24 hours)
-    const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
-    const duplicateOr = [];
-    if (clientEmail) {
-      duplicateOr.push({ clientEmail, postcode: postcode || undefined });
-    }
-    if (clientPhone) {
-      duplicateOr.push({ clientPhone });
-    }
-
-    if (duplicateOr.length > 0) {
-      const existingLead = await prisma.lead.findFirst({
-        where: {
-          createdAt: { gte: oneDayAgo },
-          OR: duplicateOr,
+    if (result.duplicate) {
+      return ApiResponse.success(
+        res,
+        {
+          lead: result.lead,
+          duplicate: true,
+          duplicateReason: result.duplicateReason,
+          reference: result.reference,
         },
-        orderBy: { createdAt: 'desc' },
-      });
-
-      if (existingLead) {
-        return ApiResponse.success(
-          res,
-          { lead: existingLead, duplicate: true, reference: existingLead.reference },
-          'Duplicate LSD enquiry detected within 24 hours. Existing lead preserved without duplication.'
-        );
-      }
-    }
-
-    const normalizedEmail = (clientEmail || '').toLowerCase().trim();
-    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-      throw ApiError.badRequest('Valid clientEmail is required for LSD lead ingestion.');
-    }
-
-    // 2. Generate LSD-YYYY-XXXX reference
-    const reference = await generateLeadReference('LSD');
-
-    // 3. Create lead in database
-    const lead = await prisma.lead.create({
-      data: {
-        reference,
-        clientName,
-        clientEmail: normalizedEmail,
-        clientPhone: clientPhone || null,
-        propertyAddress: propertyAddress || postcode || 'UK Property',
-        postcode: postcode || 'N/A',
-        serviceType,
-        propertyType,
-        estimatedValue,
-        source: 'Local Surveyors Direct',
-        status: 'NEW',
-      },
-    });
-
-    // Ensure customer account is provisioned in DB users table (Status: PENDING)
-    await ensureCustomerUser({
-      email: clientEmail,
-      name: clientName,
-      phone: clientPhone,
-    }).catch((e) => console.error('[ensureCustomerUser LSD error]:', e.message));
-
-    // 4. Attach notes if provided
-    if (notes) {
-      try {
-        await prisma.callLog.create({
-          data: {
-            leadId: lead.id,
-            callerName: 'LSD Ingestion Gateway',
-            summary: `[LSD Enquiry Notes]: ${notes}`,
-            durationMinutes: 0,
-          },
-        });
-      } catch (logErr) {
-        console.warn('Call log attachment warning:', logErr.message);
-      }
-    }
-
-    // 5. Instant Admin Email Notification & Customer Acknowledgment
-    let emailSent = false;
-    let emailError = null;
-    try {
-      const emailRes = await sendWebsiteEnquiryNotificationEmail({
-        referenceId: reference,
-        enquiryCategory: 'SURVEY_QUOTE',
-        customerName: clientName,
-        customerEmail: clientEmail,
-        customerPhone: clientPhone,
-        serviceName: serviceType,
-        propertyAddress,
-        propertyPostcode: postcode,
-        additionalNotes: notes,
-        sourcePage: 'Local Surveyors Direct (LSD) Lead Ingestion',
-      });
-      emailSent = Boolean(emailRes?.success || emailRes?.emailSent);
-      emailError = emailRes?.error || null;
-    } catch (emailErr) {
-      console.error('LSD lead notification email error:', emailErr.message);
-      emailError = emailErr.message;
-    }
-
-    // 6. In-App Notification for Admin
-    try {
-      await prisma.notification.create({
-        data: {
-          role: 'ADMIN',
-          title: 'New LSD Lead Received',
-          desc: `Local Surveyors Direct lead received for ${clientName} (${postcode || propertyAddress}). Ref: ${reference}`,
-          type: 'ENQUIRY',
-          link: '/admin/crm-and-leads',
-        },
-      });
-    } catch (notifErr) {
-      console.error('[crmAndLeadsController] Failed to create admin notification for LSD lead:', notifErr.message);
+        result.duplicateReason || 'Duplicate LSD enquiry detected. Existing lead preserved.'
+      );
     }
 
     return ApiResponse.created(
       res,
-      { lead, reference, source: 'Local Surveyors Direct', emailSent, emailError },
+      {
+        lead: result.lead,
+        duplicate: false,
+        reference: result.reference,
+        source: 'Local Surveyors Direct',
+        emailSent: Boolean(result.notification?.emailSent),
+      },
       'LSD lead ingested successfully and admin notified'
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Inbound Email Webhook for Local Surveyors Direct (LSD) notification emails
+ * Endpoint: POST /api/v1/crm-and-leads/lsd/email
+ */
+export const ingestLsdEmail = async (req, res, next) => {
+  try {
+    verifyLsdSecret(req);
+    const rawEmail = req.body?.text || req.body?.body || req.body?.html || req.body?.rawText || '';
+    if (!String(rawEmail).trim()) {
+      throw ApiError.badRequest('Email text/body is required');
+    }
+
+    const parsed = parseLsdEmailText(rawEmail);
+    const result = await ingestNormalizedLsdLead(parsed, { ingestionChannel: 'Email' });
+
+    if (result.duplicate) {
+      return ApiResponse.success(
+        res,
+        {
+          lead: result.lead,
+          duplicate: true,
+          duplicateReason: result.duplicateReason,
+          reference: result.reference,
+        },
+        result.duplicateReason || 'Duplicate LSD email enquiry detected.'
+      );
+    }
+
+    return ApiResponse.created(
+      res,
+      {
+        lead: result.lead,
+        duplicate: false,
+        reference: result.reference,
+        source: 'Local Surveyors Direct',
+      },
+      'LSD email ingested successfully and admin notified'
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Admin Manual Import from LSD Email Paste or CSV Upload/Paste
+ * Endpoint: POST /api/v1/crm-and-leads/lsd/import (ADMIN only)
+ */
+export const importLsdAdmin = async (req, res, next) => {
+  try {
+    const { mode = 'email', rawText = '' } = req.body || {};
+    if (!String(rawText).trim()) {
+      throw ApiError.badRequest('Please paste LSD email text or CSV content to import');
+    }
+
+    const items =
+      String(mode).toLowerCase() === 'csv'
+        ? parseLsdCsvText(rawText)
+        : [parseLsdEmailText(rawText)];
+
+    const created = [];
+    const duplicates = [];
+    const errors = [];
+
+    for (let idx = 0; idx < items.length; idx += 1) {
+      try {
+        const result = await ingestNormalizedLsdLead(items[idx], {
+          ingestionChannel: String(mode).toLowerCase() === 'csv' ? 'Admin CSV' : 'Admin Email Import',
+        });
+        if (result.duplicate) {
+          duplicates.push({
+            row: idx + 1,
+            reference: result.reference,
+            reason: result.duplicateReason,
+            lead: result.lead,
+          });
+        } else {
+          created.push({
+            row: idx + 1,
+            reference: result.reference,
+            lead: result.lead,
+          });
+        }
+      } catch (err) {
+        errors.push({
+          row: idx + 1,
+          error: err.message || 'Invalid row',
+        });
+      }
+    }
+
+    return ApiResponse.success(
+      res,
+      {
+        created,
+        duplicates,
+        errors,
+        summary: {
+          createdCount: created.length,
+          duplicateCount: duplicates.length,
+          errorCount: errors.length,
+        },
+      },
+      `Processed ${items.length} LSD record(s): ${created.length} created, ${duplicates.length} duplicate(s) flagged, ${errors.length} error(s).`
     );
   } catch (error) {
     next(error);

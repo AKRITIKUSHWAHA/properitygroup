@@ -10,14 +10,17 @@ import {
   addComplaint,
   resolveComplaint,
   ingestLsdLead,
+  ingestLsdEmail,
+  importLsdAdmin,
 } from '../controllers/crmAndLeadsController.js';
 import { verifyJWT, authorizeRoles } from '../middlewares/authMiddleware.js';
 import { webhookRateLimiter } from '../middlewares/rateLimiter.js';
 
 const router = Router();
 
-// Public / External Webhook for Local Surveyors Direct (LSD) Ingestion
+// Public / External Webhooks for Local Surveyors Direct (LSD) Ingestion
 router.post('/lsd', webhookRateLimiter, ingestLsdLead);
+router.post('/lsd/email', webhookRateLimiter, ingestLsdEmail);
 
 router.use(verifyJWT);
 router.use(authorizeRoles('ADMIN'));
@@ -27,6 +30,7 @@ router.get('/', getCrmAndLeads);
 router.get('/metrics', getCrmMetrics);
 router.get('/client-file', getClientFile);
 router.post('/', createLead);
+router.post('/lsd/import', importLsdAdmin);
 router.delete('/:id', deleteLead);
 router.patch('/:id/status', updateLeadStatus);
 router.post('/call-logs', addCallLog);

@@ -139,6 +139,12 @@ export const adminCrmAndLeadsApi = {
     if (email) qs.set('email', String(email));
     return api.get(`/crm-and-leads/client-file?${qs.toString()}`);
   },
+  importLsd: ({ mode = 'email', rawText }) => {
+    leadsCache.invalidate();
+    bucketsCache.invalidate();
+    statsCache.invalidate();
+    return api.post('/crm-and-leads/lsd/import', { mode, rawText });
+  },
 };
 
 // Menu 6: Survey Jobs

@@ -351,6 +351,11 @@ export const AdminLeadsPage = () => {
   const { addToast } = useToast();
   const { leads, updateLeadStatus, addLead, deleteLead, setLeads } = useLeads();
   const [isLoadingLeads, setIsLoadingLeads] = useState(false);
+  const [isLsdImportOpen, setIsLsdImportOpen] = useState(false);
+  const [lsdImportMode, setLsdImportMode] = useState('email');
+  const [lsdImportText, setLsdImportText] = useState('');
+  const [isImportingLsd, setIsImportingLsd] = useState(false);
+  const [lsdImportResult, setLsdImportResult] = useState(null);
 
   // Fetch CRM leads from MySQL backend API and sync with UI
   const refreshLeadsFromBackend = useCallback(async () => {
@@ -811,6 +816,19 @@ export const AdminLeadsPage = () => {
         actionIcon={Plus}
         onAction={() => setIsNewModalOpen(true)}
       />
+
+      <div className="flex items-center justify-end -mt-2">
+        <button
+          type="button"
+          onClick={() => {
+            setLsdImportResult(null);
+            setIsLsdImportOpen(true);
+          }}
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-[#0B1F4D] shadow-2xs cursor-pointer transition-colors"
+        >
+          Import from LSD Email / CSV
+        </button>
+      </div>
 
       {/* 3 Compact Metric Highlight Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
@@ -1462,6 +1480,141 @@ export const AdminLeadsPage = () => {
         onClose={() => setIsNewModalOpen(false)}
         onSubmit={handleCreateLead}
       />
+
+      {/* Import from LSD Email / CSV Modal */}
+      <Modal
+        isOpen={isLsdImportOpen}
+        onClose={() => !isImportingLsd && setIsLsdImportOpen(false)}
+        title="Import from Local Surveyors Direct (Email / CSV)"
+        size="lg"
+        footer={
+          <div className="flex items-center justify-end gap-2.5 w-full">
+            <button
+              type="button"
+              disabled={isImportingLsd}
+              onClick={() => setIsLsdImportOpen(false)}
+              className="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              disabled={isImportingLsd || !lsdImportText.trim()}
+              onClick={async () => {
+                setIsImportingLsd(true);
+                setLsdImportResult(null);
+                try {
+                  const res = await adminCrmAndLeadsApi.importLsd({
+                    mode: lsdImportMode,
+                    rawText: lsdImportText,
+                  });
+                  const payload = res?.data || res;
+                  setLsdImportResult(payload);
+                  if (payload?.created?.length > 0) {
+                    await refreshLeadsFromBackend();
+                  }
+                  addToast({
+                    type: payload?.duplicates?.length > 0 && !payload?.created?.length ? 'warning' : 'success',
+                    title: 'LSD Import Processed',
+                    message: `${payload?.summary?.createdCount || 0} created, ${payload?.summary?.duplicateCount || 0} duplicate(s) flagged.`,
+                  });
+                } catch (err) {
+                  addToast({
+                    type: 'error',
+                    title: 'LSD Import Failed',
+                    message: err?.message || 'Could not parse or import LSD lead.',
+                  });
+                } finally {
+                  setIsImportingLsd(false);
+                }
+              }}
+              className="px-4 py-2 text-xs font-bold text-white bg-[#0B1F4D] hover:bg-[#162E6E] rounded-xl cursor-pointer disabled:opacity-50"
+            >
+              {isImportingLsd ? 'Importing...' : 'Import Lead(s)'}
+            </button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setLsdImportMode('email')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${lsdImportMode === 'email' ? 'bg-[#0B1F4D] text-white' : 'bg-slate-100 text-slate-600'}`}
+            >
+              Paste LSD Notification Email
+            </button>
+            <button
+              type="button"
+              onClick={() => setLsdImportMode('csv')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${lsdImportMode === 'csv' ? 'bg-[#0B1F4D] text-white' : 'bg-slate-100 text-slate-600'}`}
+            >
+              Upload / Paste CSV
+            </button>
+          </div>
+
+          {lsdImportMode === 'csv' && (
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Upload CSV File (optional)</label>
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => setLsdImportText(String(reader.result || ''));
+                  reader.readAsText(file);
+                }}
+                className="text-xs text-slate-600"
+              />
+            </div>
+          )}
+
+          <textarea
+            rows={7}
+            value={lsdImportText}
+            onChange={(e) => setLsdImportText(e.target.value)}
+            placeholder={
+              lsdImportMode === 'email'
+                ? 'Paste full LSD notification email text:\nExternal Ref: LSD-99881\nName: Jane Doe\nEmail: jane@example.com\nPhone: 07700900123\nAddress: 10 High Street, London\nPostcode: SW1A 1AA\nSurvey Type: RICS Level 2 Home Survey\nNotes: Access via agent'
+                : 'externalRef,clientName,clientEmail,clientPhone,propertyAddress,postcode,surveyType,notes\nLSD-99881,Jane Doe,jane@example.com,07700900123,10 High Street,SW1A 1AA,RICS Level 2 Home Survey,Agent holds keys'
+            }
+            className="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 font-mono text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B1F4D]/20"
+          />
+
+          {lsdImportResult && (
+            <div className="space-y-2 text-xs">
+              {lsdImportResult.created?.length > 0 && (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+                  <strong>Created ({lsdImportResult.created.length}):</strong>{' '}
+                  {lsdImportResult.created.map((c) => `${c.reference} (${c.lead?.clientName})`).join(', ')}
+                </div>
+              )}
+              {lsdImportResult.duplicates?.length > 0 && (
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 space-y-1">
+                  <strong>Duplicates Flagged ({lsdImportResult.duplicates.length}):</strong>
+                  {lsdImportResult.duplicates.map((d, i) => (
+                    <div key={i} className="font-mono text-[11px]">
+                      Row {d.row}: {d.reason}
+                    </div>
+                  ))}
+                </div>
+              )}
+              {lsdImportResult.errors?.length > 0 && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 space-y-1">
+                  <strong>Errors ({lsdImportResult.errors.length}):</strong>
+                  {lsdImportResult.errors.map((errItem, i) => (
+                    <div key={i} className="font-mono text-[11px]">
+                      Row {errItem.row}: {errItem.error}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </Modal>
 
       {/* Lead Details Modal */}
       {viewingLead && (
