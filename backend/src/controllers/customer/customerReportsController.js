@@ -9,17 +9,25 @@ import {
 
 /**
  * Customer Menu 9: My Reports (/customer/reports)
+ * Returns ONLY RELEASED final reports belonging to the authenticated customer.
+ * Never falls back to trusting legacy Job.reportPdfUrl.
  */
 export const getCustomerReports = async (req, res, next) => {
   try {
     const rawReports = await prisma.job.findMany({
       where: {
         ...getCustomerOwnerFilter(req.user),
-        // Customer only sees report after QA approval: stage must be COMPLETE
-        // and report PDF must exist and QA must be approved.
         stage: 'COMPLETE',
-        reportPdfUrl: { not: null },
         qaApprovedAt: { not: null },
+        reportVersions: {
+          some: {
+            status: 'RELEASED',
+            document: {
+              visibleToCustomer: true,
+              type: 'REPORT_FINAL',
+            },
+          },
+        },
       },
       select: {
         id: true,
@@ -29,19 +37,28 @@ export const getCustomerReports = async (req, res, next) => {
         postcode: true,
         stage: true,
         inspectionDate: true,
-        reportPdfUrl: true,
         reportGeneratedAt: true,
         qaApprovedAt: true,
         surveyor: {
           select: CUSTOMER_SURVEYOR_SELECT,
         },
-        documents: {
+        reportVersions: {
           where: {
-            type: 'REPORT_FINAL',
-            visibleToCustomer: true,
+            status: 'RELEASED',
+            document: {
+              visibleToCustomer: true,
+              type: 'REPORT_FINAL',
+            },
           },
-          select: { id: true, originalName: true, size: true, version: true, createdAt: true },
-          orderBy: [{ version: 'desc' }, { createdAt: 'desc' }],
+          select: {
+            id: true,
+            version: true,
+            releasedAt: true,
+            document: {
+              select: { id: true, originalName: true, size: true, createdAt: true },
+            },
+          },
+          orderBy: { version: 'desc' },
           take: 1,
         },
       },
@@ -49,12 +66,23 @@ export const getCustomerReports = async (req, res, next) => {
     });
 
     const reports = rawReports.map((r) => {
-      const latestDoc = r.documents?.[0] || null;
+      const releasedVersion = r.reportVersions?.[0] || null;
+      const doc = releasedVersion?.document || null;
       return {
-        ...r,
+        id: r.id,
+        reference: r.reference,
+        serviceType: r.serviceType,
+        propertyAddress: r.propertyAddress,
+        postcode: r.postcode,
+        stage: r.stage,
+        inspectionDate: r.inspectionDate,
+        reportGeneratedAt: r.reportGeneratedAt,
+        qaApprovedAt: r.qaApprovedAt,
         surveyor: toCustomerSurveyorDTO(r.surveyor),
-        documentId: latestDoc ? latestDoc.id : null,
-        reportPdfUrl: latestDoc ? buildDocumentDownloadUrl(latestDoc.id) : r.reportPdfUrl,
+        version: releasedVersion?.version || null,
+        releasedAt: releasedVersion?.releasedAt || r.qaApprovedAt,
+        documentId: doc ? doc.id : null,
+        reportPdfUrl: doc ? buildDocumentDownloadUrl(doc.id) : null,
       };
     });
 

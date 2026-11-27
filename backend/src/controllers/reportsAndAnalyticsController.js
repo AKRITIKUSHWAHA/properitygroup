@@ -24,7 +24,7 @@ export const getReportsAndAnalytics = async (req, res, next) => {
       ];
     }
 
-    const reports = await prisma.job.findMany({
+    const rawReports = await prisma.job.findMany({
       where,
       select: {
         id: true,
@@ -43,8 +43,34 @@ export const getReportsAndAnalytics = async (req, res, next) => {
         surveyor: {
           select: { id: true, name: true, surveyorProfile: true },
         },
+        reportVersions: {
+          orderBy: { version: 'desc' },
+          select: {
+            id: true,
+            version: true,
+            status: true,
+            reviewNotes: true,
+            submittedAt: true,
+            reviewedAt: true,
+            releasedAt: true,
+            document: { select: { id: true, originalName: true, size: true } },
+            submittedBy: { select: { id: true, name: true } },
+            reviewedBy: { select: { id: true, name: true } },
+          },
+        },
       },
       orderBy: { updatedAt: 'desc' },
+    });
+
+    const reports = rawReports.map((r) => {
+      const isInvoiceMismatch = /njs_vat_invoice|vat_invoice|inv-\d+/i.test(String(r.reportPdfUrl || ''));
+      return {
+        ...r,
+        needsAttention: isInvoiceMismatch,
+        attentionReason: isInvoiceMismatch
+          ? 'reportPdfUrl points to a VAT invoice file instead of a survey report'
+          : null,
+      };
     });
 
     return ApiResponse.success(res, { reports, total: reports.length });
@@ -121,6 +147,7 @@ export const getReportsMetrics = async (req, res, next) => {
 export const approveQaReport = async (req, res, next) => {
   try {
     const { id } = req.params;
+    const { versionId, releaseNow = true } = req.body || {};
     const jobId = parseInt(id, 10);
 
     const existing = await prisma.job.findFirst({
@@ -135,31 +162,110 @@ export const approveQaReport = async (req, res, next) => {
       throw ApiError.notFound(`Job #${id} not found`);
     }
 
-    // Promote latest REPORT_DRAFT or REPORT_FINAL Document to customer-visible REPORT_FINAL
-    let promotedReportUrl = existing.reportPdfUrl;
-    const latestReportDoc = await prisma.document.findFirst({
-      where: {
-        jobId: existing.id,
-        type: { in: ['REPORT_FINAL', 'REPORT_DRAFT'] },
-      },
-      orderBy: [{ version: 'desc' }, { createdAt: 'desc' }],
-    });
-    if (latestReportDoc) {
-      await prisma.document.update({
-        where: { id: latestReportDoc.id },
-        data: {
-          type: 'REPORT_FINAL',
-          visibleToCustomer: true,
-        },
+    // Resolve target ReportVersion (specific versionId or latest SUBMITTED/DRAFT/QA_APPROVED)
+    let targetVersion = null;
+    if (versionId) {
+      targetVersion = await prisma.reportVersion.findFirst({
+        where: { id: parseInt(versionId, 10), jobId: existing.id },
       });
-      promotedReportUrl = buildDocumentDownloadUrl(latestReportDoc.id);
+    } else {
+      targetVersion = await prisma.reportVersion.findFirst({
+        where: {
+          jobId: existing.id,
+          status: { in: ['SUBMITTED', 'QA_APPROVED', 'DRAFT'] },
+        },
+        orderBy: { version: 'desc' },
+      });
+    }
+
+    let promotedReportUrl = existing.reportPdfUrl;
+    const now = new Date();
+
+    if (targetVersion) {
+      if (releaseNow) {
+        // Hide any previous report documents on this job so only the newly released version is visible
+        const allReportVersions = await prisma.reportVersion.findMany({
+          where: { jobId: existing.id },
+          select: { documentId: true },
+        });
+        const allDocIds = allReportVersions.map((rv) => rv.documentId).filter(Boolean);
+        if (allDocIds.length > 0) {
+          await prisma.document.updateMany({
+            where: { id: { in: allDocIds } },
+            data: { visibleToCustomer: false },
+          });
+        }
+        await prisma.document.update({
+          where: { id: targetVersion.documentId },
+          data: { type: 'REPORT_FINAL', visibleToCustomer: true },
+        });
+        await prisma.reportVersion.update({
+          where: { id: targetVersion.id },
+          data: {
+            status: 'RELEASED',
+            reviewedById: req.user.id,
+            reviewedAt: now,
+            releasedAt: now,
+          },
+        });
+        promotedReportUrl = buildDocumentDownloadUrl(targetVersion.documentId);
+      } else {
+        await prisma.reportVersion.update({
+          where: { id: targetVersion.id },
+          data: {
+            status: 'QA_APPROVED',
+            reviewedById: req.user.id,
+            reviewedAt: now,
+          },
+        });
+        const jobOnlyApproved = await prisma.job.update({
+          where: { id: existing.id },
+          data: {
+            qaApprovedBy: req.user.name,
+            qaApprovedAt: now,
+          },
+        });
+        await prisma.auditLog.create({
+          data: {
+            jobId: existing.id,
+            userId: req.user.id,
+            action: 'REPORT_QA_APPROVED',
+            details: `Report v${targetVersion.version} approved by ${req.user.name} (awaiting explicit release).`,
+          },
+        });
+        return ApiResponse.success(
+          res,
+          { job: jobOnlyApproved, versionId: targetVersion.id, released: false },
+          'Report version QA approved; ready for release to customer'
+        );
+      }
+    } else {
+      // Fallback for legacy Document without ReportVersion row
+      const latestReportDoc = await prisma.document.findFirst({
+        where: {
+          jobId: existing.id,
+          type: { in: ['REPORT_FINAL', 'REPORT_DRAFT'] },
+        },
+        orderBy: [{ version: 'desc' }, { createdAt: 'desc' }],
+      });
+      if (latestReportDoc) {
+        await prisma.document.update({
+          where: { id: latestReportDoc.id },
+          data: {
+            type: 'REPORT_FINAL',
+            visibleToCustomer: true,
+          },
+        });
+        promotedReportUrl = buildDocumentDownloadUrl(latestReportDoc.id);
+      }
     }
 
     const job = await prisma.job.update({
       where: { id: existing.id },
       data: {
         qaApprovedBy: req.user.name,
-        qaApprovedAt: new Date(),
+        qaApprovedAt: now,
+        reportGeneratedAt: existing.reportGeneratedAt || now,
         stage: 'COMPLETE',
         ...(promotedReportUrl ? { reportPdfUrl: promotedReportUrl } : {}),
       },
@@ -258,10 +364,15 @@ export const uploadReportUrl = async (req, res, next) => {
   }
 };
 
+export const releaseQaReport = async (req, res, next) => {
+  req.body = { ...(req.body || {}), releaseNow: true };
+  return approveQaReport(req, res, next);
+};
+
 export const rejectQaReport = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { notes } = req.body;
+    const { notes, versionId } = req.body || {};
     const jobId = parseInt(id, 10);
 
     const existing = await prisma.job.findFirst({
@@ -276,10 +387,39 @@ export const rejectQaReport = async (req, res, next) => {
       throw ApiError.notFound(`Job #${id} not found`);
     }
 
+    const targetVersion = versionId
+      ? await prisma.reportVersion.findFirst({
+          where: { id: parseInt(versionId, 10), jobId: existing.id },
+        })
+      : await prisma.reportVersion.findFirst({
+          where: {
+            jobId: existing.id,
+            status: { in: ['SUBMITTED', 'QA_APPROVED', 'DRAFT'] },
+          },
+          orderBy: { version: 'desc' },
+        });
+
+    if (targetVersion) {
+      await prisma.reportVersion.update({
+        where: { id: targetVersion.id },
+        data: {
+          status: 'QA_REJECTED',
+          reviewedById: req.user.id,
+          reviewedAt: new Date(),
+          reviewNotes: notes || 'Revisions required on defect analysis',
+        },
+      });
+      await prisma.document.update({
+        where: { id: targetVersion.documentId },
+        data: { visibleToCustomer: false },
+      });
+    }
+
     const job = await prisma.job.update({
       where: { id: existing.id },
       data: {
         stage: 'DRAFTING',
+        qaApprovedAt: null,
       },
     });
 

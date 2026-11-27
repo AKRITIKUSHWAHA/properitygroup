@@ -9,7 +9,7 @@ import {
 
 /**
  * Customer Menu 14: Previous Surveys (/customer/previous-surveys)
- * Past Inspection History & Archived Reports
+ * Past Inspection History & Archived Released Reports
  */
 export const getPreviousSurveys = async (req, res, next) => {
   try {
@@ -31,7 +31,6 @@ export const getPreviousSurveys = async (req, res, next) => {
         propertyAddress: true,
         postcode: true,
         inspectionDate: true,
-        reportPdfUrl: true,
         reportGeneratedAt: true,
         surveyor: {
           select: CUSTOMER_SURVEYOR_SELECT,
@@ -39,13 +38,20 @@ export const getPreviousSurveys = async (req, res, next) => {
         invoices: {
           select: { invoiceNumber: true, total: true, status: true, paidAt: true },
         },
-        documents: {
+        reportVersions: {
           where: {
-            type: 'REPORT_FINAL',
-            visibleToCustomer: true,
+            status: 'RELEASED',
+            document: {
+              visibleToCustomer: true,
+              type: 'REPORT_FINAL',
+            },
           },
-          select: { id: true },
-          orderBy: [{ version: 'desc' }, { createdAt: 'desc' }],
+          select: {
+            id: true,
+            version: true,
+            document: { select: { id: true } },
+          },
+          orderBy: { version: 'desc' },
           take: 1,
         },
       },
@@ -53,12 +59,12 @@ export const getPreviousSurveys = async (req, res, next) => {
     });
 
     const formatted = previousSurveys.map((s) => {
-      const latestDoc = s.documents?.[0] || null;
+      const releasedDoc = s.reportVersions?.[0]?.document || null;
       return {
         ...s,
         surveyor: toCustomerSurveyorDTO(s.surveyor),
-        documentId: latestDoc ? latestDoc.id : null,
-        reportPdfUrl: latestDoc ? buildDocumentDownloadUrl(latestDoc.id) : s.reportPdfUrl,
+        documentId: releasedDoc ? releasedDoc.id : null,
+        reportPdfUrl: releasedDoc ? buildDocumentDownloadUrl(releasedDoc.id) : null,
       };
     });
 
@@ -70,4 +76,3 @@ export const getPreviousSurveys = async (req, res, next) => {
     next(error);
   }
 };
-

@@ -3,6 +3,7 @@ import {
   getReportsAndAnalytics,
   getReportsMetrics,
   approveQaReport,
+  releaseQaReport,
   rejectQaReport,
   uploadReportUrl,
 } from '../controllers/reportsAndAnalyticsController.js';
@@ -17,6 +18,7 @@ router.use(authorizeRoles('ADMIN'));
 router.get('/', getReportsAndAnalytics);
 router.get('/metrics', getReportsMetrics);
 router.patch('/:id/qa-approve', approveQaReport);
+router.post('/:id/release', releaseQaReport);
 router.patch('/:id/qa-reject', rejectQaReport);
 router.post('/:id/upload', uploadReportUrl);
 

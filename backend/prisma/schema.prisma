@@ -32,6 +32,8 @@ model User {
   surveyorProfile SurveyorProfile?
   uploadedDocuments Document[]     @relation("UploadedDocuments")
   recordedPayments  Payment[]      @relation("RecordedPayments")
+  submittedReports  ReportVersion[] @relation("SubmittedReports")
+  reviewedReports   ReportVersion[] @relation("ReviewedReports")
 
   @@map("users")
 }
@@ -178,6 +180,7 @@ model Job {
   supportTickets          SupportTicket[]
   terms                   Term[]
   documents               Document[]
+  reportVersions          ReportVersion[]
 
   @@index([clientId], map: "jobs_clientId_fkey")
   @@index([companyId], map: "jobs_companyId_fkey")
@@ -476,9 +479,43 @@ model Document {
   job               Job?         @relation(fields: [jobId], references: [id], onDelete: Cascade)
   uploadedBy        User?        @relation("UploadedDocuments", fields: [uploadedById], references: [id], onDelete: SetNull)
   payments          Payment[]
+  reportVersions    ReportVersion[]
 
   @@index([jobId])
   @@index([uploadedById])
   @@index([type])
   @@map("documents")
+}
+
+enum ReportStatus {
+  DRAFT
+  SUBMITTED
+  QA_REJECTED
+  QA_APPROVED
+  RELEASED
+}
+
+model ReportVersion {
+  id            Int          @id @default(autoincrement())
+  jobId         Int
+  version       Int
+  documentId    Int
+  status        ReportStatus @default(SUBMITTED)
+  submittedById Int?
+  reviewedById  Int?
+  reviewNotes   String?      @db.Text
+  submittedAt   DateTime     @default(now())
+  reviewedAt    DateTime?
+  releasedAt    DateTime?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  job           Job          @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  document      Document     @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  submittedBy   User?        @relation("SubmittedReports", fields: [submittedById], references: [id], onDelete: SetNull)
+  reviewedBy    User?        @relation("ReviewedReports", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@unique([jobId, version])
+  @@index([jobId])
+  @@index([documentId])
+  @@map("report_versions")
 }

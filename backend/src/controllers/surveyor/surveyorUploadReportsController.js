@@ -32,6 +32,18 @@ export const getPendingReportJobs = async (req, res, next) => {
         reportPdfUrl: true,
         reportGeneratedAt: true,
         qaApprovedAt: true,
+        reportVersions: {
+          orderBy: { version: 'desc' },
+          select: {
+            id: true,
+            version: true,
+            status: true,
+            reviewNotes: true,
+            submittedAt: true,
+            reviewedAt: true,
+            document: { select: { id: true, originalName: true, size: true } },
+          },
+        },
       },
       orderBy: { inspectionDate: 'asc' },
     });
@@ -69,7 +81,7 @@ export const submitDraftReport = async (req, res, next) => {
       };
     }
 
-    if (!uploadedDoc && !reportPdfUrl) {
+    if (!uploadedDoc && !reportPdfUrl && !req.body?.documentId) {
       throw ApiError.badRequest('Report PDF document or uploaded file is required');
     }
 
@@ -107,6 +119,8 @@ export const submitDraftReport = async (req, res, next) => {
       );
     }
 
+    let targetDocumentId = null;
+
     if (uploadedDoc) {
       const existingCount = await prisma.document.count({
         where: { jobId: job.id, type: 'REPORT_DRAFT' },
@@ -124,7 +138,44 @@ export const submitDraftReport = async (req, res, next) => {
           version: existingCount + 1,
         },
       });
+      targetDocumentId = createdDoc.id;
       reportPdfUrl = buildDocumentDownloadUrl(createdDoc.id);
+    } else if (req.body?.documentId) {
+      const parsedDocId = parseInt(req.body.documentId, 10);
+      if (!Number.isNaN(parsedDocId)) {
+        const existingDoc = await prisma.document.findFirst({
+          where: { id: parsedDocId, jobId: job.id },
+        });
+        if (!existingDoc) {
+          throw ApiError.notFound('Uploaded report document not found for this job');
+        }
+        targetDocumentId = existingDoc.id;
+        reportPdfUrl = buildDocumentDownloadUrl(existingDoc.id);
+      }
+    } else if (reportPdfUrl) {
+      const docMatch = String(reportPdfUrl).match(/\/documents\/(\d+)\/download/);
+      if (docMatch?.[1]) {
+        targetDocumentId = parseInt(docMatch[1], 10);
+      }
+    }
+
+    let createdVersion = null;
+    if (targetDocumentId) {
+      const lastVer = await prisma.reportVersion.findFirst({
+        where: { jobId: job.id },
+        orderBy: { version: 'desc' },
+        select: { version: true },
+      });
+      const nextVersion = (lastVer?.version || 0) + 1;
+      createdVersion = await prisma.reportVersion.create({
+        data: {
+          jobId: job.id,
+          version: nextVersion,
+          documentId: targetDocumentId,
+          status: 'SUBMITTED',
+          submittedById: surveyorId,
+        },
+      });
     }
 
     const updated = await prisma.job.update({
@@ -184,7 +235,7 @@ export const submitDraftReport = async (req, res, next) => {
 
     return ApiResponse.success(
       res,
-      { job: updated, fileUrl: reportPdfUrl },
+      { job: updated, reportVersion: createdVersion, fileUrl: reportPdfUrl },
       'RICS Report draft uploaded successfully and submitted for Admin QA Review.'
     );
   } catch (error) {
