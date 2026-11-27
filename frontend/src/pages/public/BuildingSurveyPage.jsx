@@ -64,7 +64,7 @@ export function BuildingSurveyPage() {
               </span>
               <span className="service-meta-pill">
                 <Clock size={14} className="text-white" />
-                <span>3 – 5 Business Day Turnaround</span>
+                <span>Schedule Confirmed Upon Instruction</span>
               </span>
               <span className="service-meta-pill">
                 <Building size={14} className="text-white" />

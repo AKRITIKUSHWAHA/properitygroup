@@ -29,3 +29,16 @@ Cancellation and refund rules are read dynamically from `system_settings` (`canc
 1. **Notice Window (`cancellation_notice_hours`):** How many hours before the scheduled inspection can a customer cancel/reschedule without a fee (e.g. 48h vs 24h)?
 2. **Cancellation / Abortive Visit Fee (`cancellation_fee_percent` or fixed amount):** What fee or percentage is retained if the customer cancels inside the notice window or after inspection has started?
 3. **Cooling-Off Period:** Confirm wording for statutory 14-day consumer cooling-off rights vs explicit request to start survey work immediately (already flagged in `docs/TERMS_QUESTIONS_FOR_CLIENT.md`).
+
+---
+
+# Questions for Client — Public Website Content (P27)
+
+1. **Team & Surveyor Photos / Bios (`frontend/src/config/teamConfig.js`):**
+   - Please supply verified portrait photographs, full names, and RICS/professional credentials for Natasha Shergill and each active surveyor so we can replace the `[Awaiting Client Portrait Photo]` placeholders.
+2. **Sample Reports (`/sample-reports/level-2` & `/sample-reports/level-3`):**
+   - Currently showing clearly labelled **Specimen Layouts** with neutral placeholder text. Please provide anonymised real Level 2 and Level 3 PDF/text excerpts if you would like real examples published.
+3. **Buyer Resources (`/buyer-resources`):**
+   - Practical plain-English copy has been prepared and marked `[FOR CLIENT REVIEW]`. Please review and approve the Homebuyer Checklist PDF, Level 2 vs Level 3 comparison, Damp & Condensation guide, and Maintenance advice before launch.
+4. **Independence & Construction Services Wording (flagged for P32 legal review):**
+   - Unsupported `"zero contractor bias"` / `"free from contractor sales bias"` claims and unverified turnaround promises (`3–5 business days` / `48–72h`) have been removed. Please confirm approved turnaround expectations and independence wording alongside NJS's construction services.

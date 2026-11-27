@@ -12,7 +12,7 @@ export function RequestQuotePage() {
   const defaultServiceId = searchParams.get('service') || '';
 
   useDocumentTitle(
-    'Request a Fixed-Fee Survey Quote | NJS Property Group',
+    'Request a Fixed-Fee Survey Quote',
     'Request a written fixed-fee quotation for RICS Level 2 Homebuyer Surveys, Level 3 Building Surveys, Red Book Valuations, Snagging, or Damp Investigations.'
   );
 

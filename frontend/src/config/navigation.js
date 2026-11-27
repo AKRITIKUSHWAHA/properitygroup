@@ -71,7 +71,7 @@ export const navigationCategories = {
             shortName: "Damp Survey",
             badge: "Diagnostics",
             path: "/services/damp-survey",
-            description: "Scientific moisture investigation without contractor sales bias."
+            description: "Scientific moisture investigation and root-cause damp diagnostics."
           },
           {
             id: "expert-witness",
@@ -95,6 +95,22 @@ export const navigationCategories = {
             path: "/what-survey-do-i-need",
             badge: "Interactive Tool",
             description: "Compare survey levels and property suitability."
+          },
+          {
+            id: "sample-reports",
+            name: "Sample Survey Reports",
+            shortName: "Sample Reports",
+            path: "/sample-reports",
+            badge: "Specimen",
+            description: "Preview Level 2 & Level 3 specimen layouts and condition ratings."
+          },
+          {
+            id: "buyer-resources",
+            name: "Buyer Resources & Checklists",
+            shortName: "Buyer Resources",
+            path: "/buyer-resources",
+            badge: "Guides + PDF",
+            description: "Downloadable homebuyer checklist, damp guide & survey comparison."
           },
           {
             id: "locations-covered",
@@ -159,7 +175,7 @@ export const navigationCategories = {
         shortName: "Damp Survey",
         badge: "Diagnostics",
         path: "/services/damp-survey",
-        description: "Scientific moisture investigation without contractor sales bias."
+        description: "Scientific moisture investigation and root-cause damp diagnostics."
       }
     ]
   },
@@ -248,7 +264,7 @@ export const navigationCategories = {
         name: "Frequently Asked Questions",
         shortName: "Practice FAQs",
         path: "/contact#faqs",
-        description: "Report turnarounds, survey comparisons & booking guide."
+        description: "Survey comparisons, inspection scope & booking guide."
       },
       {
         id: "contact-standards",

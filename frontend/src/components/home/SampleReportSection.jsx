@@ -144,7 +144,7 @@ export function SampleReportSection() {
 
               <div className="sample-cta-buttons">
                 <Button
-                  to="/contact#quote"
+                  to="/request-quote"
                   variant="gold"
                   size="md"
                   icon={ArrowRight}

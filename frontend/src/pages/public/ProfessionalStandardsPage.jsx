@@ -19,8 +19,8 @@ import { CredentialsBanner } from '../../components/common/CredentialsBanner';
 
 export function ProfessionalStandardsPage() {
   useDocumentTitle(
-    'Professional Standards Notice | NJS Property Group',
-    'Our commitment to RICS Home Survey Standards, complete practice independence, Red Book valuations, CPR Part 35 compliance, and CEDR independent redress.'
+    'Professional Standards Notice',
+    'Our commitment to RICS Home Survey Standards, Red Book valuations, CPR Part 35 compliance, and CEDR independent redress.'
   );
 
   const breadcrumbs = [

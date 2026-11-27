@@ -160,10 +160,10 @@ export const approvedServices = [
     name: "Damp Survey",
     shortName: "Damp & Timber Survey",
     ricsBenchmark: "PCA Aligned & Independent Moisture Diagnostics",
-    tagline: "Unbiased, scientific damp and timber decay investigation free from contractor sales bias",
-    summary: "A specialist diagnostic inspection focused exclusively on moisture ingress, rising damp, penetrating damp, condensation, mould proliferation, and associated timber decay. Because we are independent surveyors and do not sell chemical treatments or damp-proofing work, our advice is 100% impartial.",
+    tagline: "Scientific damp, moisture, and timber decay investigation using calibrated diagnostics",
+    summary: "A specialist diagnostic inspection focused exclusively on moisture ingress, rising damp, penetrating damp, condensation, mould proliferation, and associated timber decay, providing clear root-cause findings and practical remediation options.",
     suitability: "Essential when purchase surveys have flagged damp warnings, when internal damp staining, salt efflorescence, or mould is present, or when older masonry properties are experiencing recurring damp issues.",
-    badge: "100% Impartial",
+    badge: "Moisture Diagnostics",
     imageUrl: "https://images.unsplash.com/photo-1590381105924-c72589b9ef3f?auto=format&fit=crop&w=800&q=80",
     inclusions: [
       "Systematic moisture profiling across affected walls using calibrated electronic resistance and radio-frequency meters",
@@ -172,22 +172,21 @@ export const approvedServices = [
       "Assessment of structural floor timbers, joist bearings, and timber framing for wet rot (Coniophora puteana) or dry rot (Serpula lacrymans)",
       "Evaluation of indoor humidity levels, dew points, mechanical extraction, and building ventilation adequacy",
       "Thermal imaging inspection to detect thermal bridging, missing cavity insulation, and hidden cold spots",
-      "Targeted, unbiased remediation strategy focusing on breathing buildings, appropriate lime renders, and defect source elimination",
-      "Protection from unnecessary, disruptive, and costly chemical injection treatments"
+      "Targeted remediation strategy focusing on breathable building fabric, appropriate lime renders, and defect source elimination",
+      "Clear technical evidence to help you evaluate repair options and avoid unnecessary works"
     ],
     exclusions: [
-      "Commercial sales pitches for chemical damp proof injection (we do not sell contractor products)",
-      "Destructive plaster stripping during pre-purchase visits without vendor written consent"
+      "Destructive opening-up or plaster stripping during pre-purchase visits without vendor written consent"
     ],
     recommendedFor: [
       "Homebuyers whose initial Homebuyer or mortgage valuation flagged high damp readings",
       "Owners of period properties suffering from flaking paint, salt crystallization, or black mould",
-      "Property owners seeking second opinions on aggressive chemical damp contractor quotes",
+      "Property owners seeking an evidence-based diagnostic assessment of damp and condensation",
       "Landlords addressing tenant condensation and mould complaints under the Decent Homes Standard"
     ],
     meta: {
-      title: "Independent Specialist Damp Surveys | London, Surrey, Oxon, Bucks & Berks",
-      description: "Expert, independent damp and timber decay surveys across London and the Home Counties. Unbiased scientific diagnosis without contractor sales pressure."
+      title: "Specialist Damp Surveys",
+      description: "Expert damp and timber decay surveys across London and the Home Counties using calibrated moisture diagnostics."
     }
   }
 ];

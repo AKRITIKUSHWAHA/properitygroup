@@ -6,7 +6,7 @@ import { siteConfig } from '../../config/siteConfig';
 export function ArchitecturalHero({ onQuoteClick }) {
   const scrollToQuote = (e) => {
     e.preventDefault();
-    const quoteElement = document.getElementById('quote-section') || document.getElementById('quote');
+    const quoteElement = document.getElementById('instant-quote') || document.getElementById('quote-section') || document.getElementById('quote');
     if (quoteElement) {
       quoteElement.scrollIntoView({ behavior: 'smooth' });
     }
@@ -53,32 +53,32 @@ export function ArchitecturalHero({ onQuoteClick }) {
 
             {/* Concise Supporting Text */}
             <p className="luxury-subtitle">
-              Independent property surveys across London &amp; the Home Counties. Clear technical insight, swift turnaround, and confident decisions before exchange.
+              Property surveys across London &amp; the Home Counties. Clear technical insight, transparent fixed-fee quotes, and confident decisions before exchange.
             </p>
 
             {/* Two Frosted Glass Pill CTAs */}
             <div className="luxury-cta-group">
-              <Link
-                to="/request-quote"
+              <a
+                href="#instant-quote"
+                onClick={scrollToQuote}
                 className="luxury-pill-btn primary-glass"
               >
-                <span>Request Your Survey Quote</span>
+                <span>Get an Instant Quote</span>
                 <ArrowRight size={15} aria-hidden="true" />
-              </Link>
-              <a
-                href="#services-overview"
-                onClick={scrollToServices}
+              </a>
+              <Link
+                to="/what-survey-do-i-need"
                 className="luxury-pill-btn secondary-glass"
               >
-                <span>Explore Survey Services</span>
-              </a>
+                <span>Which Survey Do I Need?</span>
+              </Link>
             </div>
 
             {/* Fast Confidence Badges Strip */}
             <div className="hero-confidence-strip">
               <div className="confidence-chip">
-                <Clock size={13} style={{ color: '#FFFFFF' }} aria-hidden="true" />
-                <span>3–5 Days Turnaround</span>
+                <CheckCircle2 size={13} style={{ color: '#FFFFFF' }} aria-hidden="true" />
+                <span>Approved NJS Rate-Card Pricing</span>
               </div>
               <div className="confidence-chip">
                 <Scale size={13} style={{ color: '#FFFFFF' }} aria-hidden="true" />

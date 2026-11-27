@@ -64,7 +64,7 @@ export function SnaggingReportPage() {
               </span>
               <span className="service-meta-pill">
                 <Clock size={14} className="text-white" />
-                <span>Photographic Defect Schedule in 48-72h</span>
+                <span>Photographic Defect Schedule</span>
               </span>
               <span className="service-meta-pill">
                 <Building size={14} className="text-white" />

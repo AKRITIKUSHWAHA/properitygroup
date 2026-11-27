@@ -60,7 +60,7 @@ export function DampSurveyPage() {
             <div className="service-meta-strip">
               <span className="service-meta-pill">
                 <ShieldCheck size={14} className="text-white" />
-                <span>100% Impartial — Zero Contractor Sales</span>
+                <span>Objective Moisture Diagnostics</span>
               </span>
               <span className="service-meta-pill">
                 <Clock size={14} className="text-white" />
@@ -87,12 +87,12 @@ export function DampSurveyPage() {
             <div>
               {/* Overview Card */}
               <div className="service-overview-card">
-                <h2 className="service-section-title">Independent Moisture Diagnostics Free From Sales Bias</h2>
+                <h2 className="service-section-title">Scientific Moisture &amp; Damp Diagnostics</h2>
                 <p style={{ fontSize: 'var(--font-size-md)', lineHeight: '1.7', color: '#F8FAFC', marginBottom: '1rem' }}>
-                  Damp is among the most frequently cited defects in UK residential survey reports, yet it remains one of the most widely misdiagnosed. Many commercial damp-proofing contractors offer 'free surveys' primarily to sell disruptive, expensive chemical injection treatments, waterproof tanking, or unnecessary plaster destruction.
+                  Damp is among the most frequently cited defects in UK residential survey reports, yet it remains one of the most widely misdiagnosed. Accurate diagnosis requires calibrated measurement rather than guesswork.
                 </p>
                 <p style={{ lineHeight: '1.7', color: '#CBD5E1', margin: 0 }}>
-                  As independent building surveyors, we do not sell damp-proofing products, chemical treatments, or contracting services. Our specialist damp surveys employ calibrated moisture metering, hygrometric readings, and thermal imaging to scientifically differentiate between true rising damp, external penetrating moisture, internal condensation, and historic hygroscopic salt contamination, delivering unbiased remediation strategies.
+                  Our specialist damp surveys employ calibrated moisture metering, hygrometric readings, and thermal imaging to differentiate between rising damp, penetrating moisture, internal condensation, and historic hygroscopic salt contamination, giving you clear, evidence-based remediation recommendations.
                 </p>
               </div>
 

@@ -21,7 +21,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
 export function AboutPage() {
   useDocumentTitle(
-    "About Us — NJS Property Group | Director Natasha Shergill",
+    "About Us — Director Natasha Shergill",
     "Learn about NJS Property Group, our leadership under Director Natasha Shergill with 10+ years of experience across real estate, surveying, and legal advisory, and our RICS-aligned practice standards."
   );
 

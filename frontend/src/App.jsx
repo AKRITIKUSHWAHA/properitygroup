@@ -23,6 +23,8 @@ const ValuationReportPage = lazyNamed(() => import('./pages/public/ValuationRepo
 const DampSurveyPage = lazyNamed(() => import('./pages/public/DampSurveyPage'), 'DampSurveyPage');
 const ExpertWitnessPage = lazyNamed(() => import('./pages/public/ExpertWitnessPage'), 'ExpertWitnessPage');
 const WhichSurveyPage = lazyNamed(() => import('./pages/public/WhichSurveyPage'), 'WhichSurveyPage');
+const SampleReportsPage = lazyNamed(() => import('./pages/public/SampleReportsPage'), 'SampleReportsPage');
+const BuyerResourcesPage = lazyNamed(() => import('./pages/public/BuyerResourcesPage'), 'BuyerResourcesPage');
 const AboutPage = lazyNamed(() => import('./pages/public/AboutPage'), 'AboutPage');
 const ContactPage = lazyNamed(() => import('./pages/public/ContactPage'), 'ContactPage');
 const RequestQuotePage = lazyNamed(() => import('./pages/public/RequestQuotePage'), 'RequestQuotePage');
@@ -136,6 +138,10 @@ function AppRoutes() {
           <Route path="/which-survey-do-i-need" element={<WhichSurveyPage />} />
           <Route path="/what-survey" element={<Navigate to="/what-survey-do-i-need" replace />} />
           <Route path="/which-survey" element={<Navigate to="/what-survey-do-i-need" replace />} />
+          <Route path="/sample-reports" element={<SampleReportsPage defaultLevel="level-2" />} />
+          <Route path="/sample-reports/level-2" element={<SampleReportsPage defaultLevel="level-2" />} />
+          <Route path="/sample-reports/level-3" element={<SampleReportsPage defaultLevel="level-3" />} />
+          <Route path="/buyer-resources" element={<BuyerResourcesPage />} />
           <Route path="/about-us" element={<AboutPage />} />
           <Route path="/about" element={<Navigate to="/about-us" replace />} />
           <Route path="/professional-standards-notice" element={<ProfessionalStandardsPage />} />

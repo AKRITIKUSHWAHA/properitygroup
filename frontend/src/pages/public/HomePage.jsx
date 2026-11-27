@@ -1,18 +1,63 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ShieldCheck } from 'lucide-react';
+import {
+  ArrowRight,
+  ShieldCheck,
+  MapPin,
+  CheckCircle2,
+  UserCheck,
+  FileText,
+  BookOpen,
+  HelpCircle,
+} from 'lucide-react';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { Container } from '../../components/common/Container';
 import { ArchitecturalHero } from '../../components/hero/ArchitecturalHero';
+import { InstantQuoteCalculator } from '../../components/home/InstantQuoteCalculator';
 import { SurveySelector } from '../../components/home/SurveySelector';
+import { ReviewsSection } from '../../components/home/ReviewsSection';
+import { siteConfig } from '../../config/siteConfig';
+import { teamMembers } from '../../config/teamConfig';
+
+const PROCESS_STEPS = [
+  { step: '01', title: 'Instant Quote & Instruction', desc: 'Check pricing from approved NJS rate cards or request a tailored written fee quotation.' },
+  { step: '02', title: 'Terms & Access Coordination', desc: 'Sign your Terms of Engagement online and we coordinate keyholder access with the agent or vendor.' },
+  { step: '03', title: 'On-Site Inspection', desc: 'Your assigned surveyor conducts a structured physical inspection and records photographic evidence.' },
+  { step: '04', title: 'Report Delivery & Debrief', desc: 'Download your completed report with Condition Ratings (1/2/3) and discuss findings with your surveyor.' },
+];
+
+const WHY_CHOOSE_NJS = [
+  { title: 'Approved Rate-Card Pricing', desc: 'Transparent fixed-fee quotations with VAT breakdown and clear scope before instruction.' },
+  { title: 'RICS Home Survey Aligned', desc: 'Structured reporting with clear 1 / 2 / 3 Condition Ratings and conveyancer highlights.' },
+  { title: 'Local Regional Knowledge', desc: 'Dedicated coverage across London, Surrey, Oxfordshire, Buckinghamshire, and Berkshire.' },
+  { title: 'Direct Portal Tracking', desc: 'Track all 10 survey stages, sign terms, view appointments, and download reports in one place.' },
+];
+
+const HOME_FAQS = [
+  {
+    q: 'How do I know whether I need a Level 2 or Level 3 survey?',
+    a: 'Level 2 is generally suited to conventional homes built after 1930 in reasonable condition. Level 3 is recommended for older (pre-1930), listed, altered, or non-standard properties. Use our interactive Which Survey tool above for a tailored recommendation.',
+  },
+  {
+    q: 'How are survey fees calculated?',
+    a: 'Fees are calculated from approved NJS rate cards based on property type, bedrooms, value band, and service level. Unusual or complex properties route to manual review for a tailored written quote.',
+  },
+  {
+    q: 'Do you coordinate access with the estate agent or seller?',
+    a: 'Yes. Once your instruction and Terms of Engagement are confirmed, we liaise with the nominated keyholder or estate agent to confirm the inspection appointment.',
+  },
+  {
+    q: 'Can I preview what a report looks like before booking?',
+    a: 'Yes — you can view our Level 2 and Level 3 specimen report layouts and Condition Ratings guide on our Sample Reports page.',
+  },
+];
 
 export function HomePage() {
   useDocumentTitle(
-    "Independent RICS-Aligned Property Surveys & Valuations",
-    "Specialist property surveys across London, Surrey, Oxfordshire, Buckinghamshire, and Berkshire. Homebuyer Level 2, Building Survey Level 3, Snagging, Valuations, and Damp Reports."
+    'Residential Property Surveys & Valuations',
+    'Property surveys across London, Surrey, Oxfordshire, Buckinghamshire, and Berkshire. Homebuyer Level 2, Building Survey Level 3, Snagging, Valuations, and Damp Reports.'
   );
 
-  // Smooth scroll to hash on load or page navigation
   useEffect(() => {
     if (window.location.hash) {
       const id = window.location.hash.replace('#', '');
@@ -30,26 +75,32 @@ export function HomePage() {
       {/* 1. HERO SECTION */}
       <ArchitecturalHero />
 
-      {/* 2. CORE SURVEYING SERVICES SYSTEMATIC OVERVIEW (Above the banner as requested) */}
+      {/* 2. PROMINENT INSTANT QUOTE CALCULATOR (P19) */}
+      <section id="instant-quote" className="section py-12 bg-slate-950 border-b border-slate-800" aria-label="Instant Survey Quote Calculator">
+        <Container>
+          <InstantQuoteCalculator />
+        </Container>
+      </section>
+
+      {/* 3. CORE SURVEYING SERVICES */}
       <div id="services" style={{ position: 'relative', top: '-80px', height: 0 }} aria-hidden="true" />
-      <section 
-        id="services-overview" 
+      <section
+        id="services-overview"
         className="section services-overview-section"
         aria-label="Core Survey Services"
       >
         <Container>
           <div className="services-overview-header text-center">
             <span className="section-eyebrow">Core Surveying Practice</span>
-            <h2 className="section-heading-title">Our Independent Survey Services</h2>
+            <h2 className="section-heading-title">Our Survey &amp; Valuation Services</h2>
             <p className="section-heading-subtitle">
-              Objective condition reports and valuations tailored to your property's age, construction, and legal requirements.
+              Condition reports and valuations tailored to your property&apos;s age, construction, and legal requirements.
             </p>
           </div>
 
           <div className="services-overview-grid">
-            {/* 1. Homebuyer Survey Level 2 */}
             <Link to="/services/homebuyer-survey-level-2" className="overview-service-card group">
-              <div 
+              <div
                 className="overview-card-img"
                 style={{ backgroundImage: `url('https://images.unsplash.com/photo-1570129477492-45c003edd2be?auto=format&fit=crop&w=500&q=75')` }}
                 role="img"
@@ -60,7 +111,7 @@ export function HomePage() {
               <div className="overview-card-body">
                 <h3 className="overview-card-title">Homebuyer Survey — Level 2</h3>
                 <p className="overview-card-desc">
-                  Clear condition report highlighting urgent defects, damp indications, and timber decay in post-1900 homes.
+                  Clear condition report highlighting urgent defects, damp indications, and maintenance items in conventional homes.
                 </p>
                 <span className="overview-card-action">
                   <span>Explore Level 2 Details</span>
@@ -69,9 +120,8 @@ export function HomePage() {
               </div>
             </Link>
 
-            {/* 2. Building Survey Level 3 (Featured) */}
             <Link to="/services/building-survey-level-3" className="overview-service-card featured-overview-card group">
-              <div 
+              <div
                 className="overview-card-img"
                 style={{ backgroundImage: `url('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=650&q=75')` }}
                 role="img"
@@ -82,7 +132,7 @@ export function HomePage() {
               <div className="overview-card-body">
                 <h3 className="overview-card-title">Building Survey — Level 3</h3>
                 <p className="overview-card-desc">
-                  In-depth structural audit with prioritized repair schedules for older, altered, or complex properties.
+                  In-depth structural audit with prioritised repair schedules for older, altered, or complex properties.
                 </p>
                 <span className="overview-card-action">
                   <span>Explore Level 3 Details</span>
@@ -91,9 +141,8 @@ export function HomePage() {
               </div>
             </Link>
 
-            {/* 3. Snagging Report */}
             <Link to="/services/snagging-report" className="overview-service-card group">
-              <div 
+              <div
                 className="overview-card-img"
                 style={{ backgroundImage: `url('https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=500&q=75')` }}
                 role="img"
@@ -113,9 +162,8 @@ export function HomePage() {
               </div>
             </Link>
 
-            {/* 4. Valuation Report */}
             <Link to="/services/valuation-report" className="overview-service-card group">
-              <div 
+              <div
                 className="overview-card-img"
                 style={{ backgroundImage: `url('https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=500&q=75')` }}
                 role="img"
@@ -135,9 +183,8 @@ export function HomePage() {
               </div>
             </Link>
 
-            {/* 5. Damp Survey */}
             <Link to="/services/damp-survey" className="overview-service-card group">
-              <div 
+              <div
                 className="overview-card-img"
                 style={{ backgroundImage: `url('https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=500&q=75')` }}
                 role="img"
@@ -148,7 +195,7 @@ export function HomePage() {
               <div className="overview-card-body">
                 <h3 className="overview-card-title">Damp Survey</h3>
                 <p className="overview-card-desc">
-                  Scientific moisture diagnostics identifying damp and condensation without contractor sales bias.
+                  Scientific moisture diagnostics identifying rising damp, penetrating moisture, and condensation.
                 </p>
                 <span className="overview-card-action">
                   <span>Explore Damp Details</span>
@@ -160,37 +207,155 @@ export function HomePage() {
         </Container>
       </section>
 
-      {/* Interactive "What Survey Do I Need?" Decision Selector */}
-      <SurveySelector />
-
-      {/* 3. PRACTICE LIVE METRICS STRIP — DARK EMERALD GREEN (Shifted below services per client request) */}
-      <div className="practice-metrics-ticker">
+      {/* 4. HOW OUR SURVEY PROCESS WORKS & WHY CHOOSE NJS */}
+      <section className="section py-14 bg-slate-900/70 border-y border-slate-800" aria-label="Survey Process and Why Choose NJS">
         <Container>
-          <div className="metrics-ticker-inner">
-            <div className="metric-ticker-item">
-              <span className="metric-ticker-num">100%</span>
-              <span className="metric-ticker-label">RICS-Aligned Independent Practice</span>
-            </div>
-            <div className="metric-ticker-sep" aria-hidden="true" />
-            <div className="metric-ticker-item">
-              <span className="metric-ticker-num">Fixed-Fee</span>
-              <span className="metric-ticker-label">Transparent Written Quotes with Zero Hidden Costs</span>
-            </div>
-            <div className="metric-ticker-sep" aria-hidden="true" />
-            <div className="metric-ticker-item">
-              <span className="metric-ticker-num">3 – 5 Days</span>
-              <span className="metric-ticker-label">Fast Report Delivery &amp; Direct Phone Debrief</span>
-            </div>
-            <div className="metric-ticker-sep" aria-hidden="true" />
-            <div className="metric-ticker-item">
-              <span className="metric-ticker-num">CPR Part 35</span>
-              <span className="metric-ticker-label">Court-Admissible Legal Witness Evidence</span>
-            </div>
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">Clear Step-by-Step Journey</span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">How Our Survey Process Works</h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-14">
+            {PROCESS_STEPS.map((item) => (
+              <div key={item.step} className="p-5 rounded-2xl bg-slate-950 border border-slate-800">
+                <span className="text-xs font-black text-emerald-400 tracking-widest">STEP {item.step}</span>
+                <h3 className="text-base font-bold text-white mt-2 mb-2">{item.title}</h3>
+                <p className="text-xs text-slate-300 leading-relaxed">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="text-center max-w-2xl mx-auto mb-8">
+            <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">Practice Standards</span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">Why Choose NJS Property Group</h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {WHY_CHOOSE_NJS.map((item) => (
+              <div key={item.title} className="p-5 rounded-2xl bg-slate-950/90 border border-slate-800">
+                <CheckCircle2 size={18} className="text-emerald-400 mb-2" />
+                <h3 className="text-base font-bold text-white mb-1.5">{item.title}</h3>
+                <p className="text-xs text-slate-300 leading-relaxed">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* Sample Reports & Buyer Resources Quick Links */}
+          <div className="mt-10 flex flex-wrap justify-center gap-4">
+            <Link
+              to="/sample-reports"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-bold hover:border-emerald-400 transition"
+            >
+              <FileText size={16} className="text-emerald-400" />
+              <span>View Sample Level 2 &amp; Level 3 Reports</span>
+            </Link>
+            <Link
+              to="/buyer-resources"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-bold hover:border-emerald-400 transition"
+            >
+              <BookOpen size={16} className="text-emerald-400" />
+              <span>Buyer Resources &amp; Homebuyer Checklist PDF</span>
+            </Link>
           </div>
         </Container>
-      </div>
+      </section>
 
-      {/* 4. PROFESSIONAL ACCREDITATION & TRUST STRIP (Second banner at bottom per client meeting) */}
+      {/* 5. INTERACTIVE "WHICH SURVEY DO I NEED?" TOOL */}
+      <SurveySelector />
+
+      {/* 6. TEAM & SURVEYORS (CONFIG-DRIVEN, CLEARLY MARKED PLACEHOLDERS) */}
+      <section className="section py-14 bg-slate-950 border-t border-slate-800" aria-label="Team and Surveyors">
+        <Container>
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">Leadership &amp; Surveying Team</span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">Meet the NJS Team</h2>
+            <p className="text-xs text-slate-400 mt-2">
+              Verified team portraits and credentials are managed in our team directory configuration.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {teamMembers.map((member) => (
+              <div key={member.id} className="p-6 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col items-center text-center">
+                {member.photoUrl ? (
+                  <img
+                    src={member.photoUrl}
+                    alt={member.name}
+                    className="w-24 h-24 rounded-2xl object-cover border border-emerald-500/40 mb-4"
+                  />
+                ) : (
+                  <div className="w-24 h-24 rounded-2xl bg-slate-950 border-2 border-dashed border-amber-400/60 flex flex-col items-center justify-center text-amber-300 mb-4 px-2">
+                    <UserCheck size={24} className="mb-1" />
+                    <span className="text-[10px] font-bold leading-tight">{member.photoPlaceholderLabel}</span>
+                  </div>
+                )}
+                <h3 className="text-lg font-bold text-white">{member.name}</h3>
+                <div className="text-xs font-semibold text-emerald-400 mt-0.5">{member.role}</div>
+                <div className="text-[11px] text-slate-400 mt-1 mb-3">{member.credentials}</div>
+                <p className="text-xs text-slate-300 leading-relaxed">{member.bio}</p>
+              </div>
+            ))}
+          </div>
+        </Container>
+      </section>
+
+      {/* 7. COVERAGE AREAS (INCL. EALING, HILLINGDON, BARNET, ILFORD, IVER, LANGLEY) */}
+      <section className="section py-14 bg-slate-900/60 border-t border-slate-800" aria-label="Regional Coverage Areas">
+        <Container>
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">Regional Coverage</span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">Areas We Cover</h2>
+            <p className="text-sm text-slate-300 mt-2">
+              Surveying across Greater London (including Ealing, Hillingdon, Barnet &amp; Ilford) and the Home Counties (including Iver &amp; Langley).
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {siteConfig.coverageAreas.map((area) => (
+              <div key={area.id} className="p-5 rounded-2xl bg-slate-950 border border-slate-800">
+                <div className="flex items-center gap-2 mb-2">
+                  <MapPin size={16} className="text-emerald-400" />
+                  <h3 className="text-base font-bold text-white">{area.name}</h3>
+                </div>
+                <p className="text-xs text-slate-300 mb-3">{area.description}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {area.principalTowns.map((town) => (
+                    <span key={town} className="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-[11px] text-slate-300">
+                      {town}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Container>
+      </section>
+
+      {/* 8. TRUSTPILOT REVIEWS (P24) */}
+      <ReviewsSection />
+
+      {/* 9. FREQUENTLY ASKED QUESTIONS */}
+      <section className="section py-14 bg-slate-950 border-t border-slate-800" aria-label="Frequently Asked Questions">
+        <Container>
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">FAQ</span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">Frequently Asked Questions</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-5xl mx-auto">
+            {HOME_FAQS.map((item) => (
+              <div key={item.q} className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800">
+                <div className="flex items-start gap-2.5 mb-2">
+                  <HelpCircle size={17} className="text-emerald-400 shrink-0 mt-0.5" />
+                  <h3 className="text-sm font-bold text-white">{item.q}</h3>
+                </div>
+                <p className="text-xs text-slate-300 leading-relaxed pl-6">{item.a}</p>
+              </div>
+            ))}
+          </div>
+        </Container>
+      </section>
+
+      {/* 10. PROFESSIONAL ACCREDITATION & TRUST STRIP */}
       <section id="credentials" className="section bg-slate-900/80 border-t border-slate-800 py-10" aria-label="Professional Accreditations">
         <Container>
           <div className="flex flex-col md:flex-row items-center justify-between gap-8">
@@ -198,25 +363,24 @@ export function HomePage() {
               <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400 block mb-1">
                 Professional Accreditations &amp; Standards
               </span>
-              <h3 className="text-lg font-bold text-white">Regulated &amp; Aligned with UK Industry Bodies</h3>
+              <h3 className="text-lg font-bold text-white">Aligned with UK Industry Benchmarks</h3>
               <p className="text-xs text-slate-400 max-w-md mt-1">
-                All inspections carried out under strict Royal Institution of Chartered Surveyors and industry benchmarks.
+                Inspections structured in alignment with RICS Home Survey Standard specifications.
               </p>
             </div>
 
-            {/* Official Industry Logos */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 items-center">
               <div className="h-16 px-4 py-2 rounded-2xl bg-white flex items-center justify-center shadow-md border border-slate-100">
-                <img src="/images/rics-regulated-logo.jpeg" alt="Regulated by RICS" style={{ maxHeight: "40px", maxWidth: "120px", width: "auto", height: "auto", objectFit: "contain" }} />
+                <img src="/images/rics-regulated-logo.jpeg" alt="Regulated by RICS" style={{ maxHeight: '40px', maxWidth: '120px', width: 'auto', height: 'auto', objectFit: 'contain' }} />
               </div>
               <div className="h-16 px-4 py-2 rounded-2xl bg-white flex items-center justify-center shadow-md border border-slate-100">
-                <img src="/images/rics-valuer-logo.png" alt="RICS Registered Valuer" style={{ maxHeight: "40px", maxWidth: "120px", width: "auto", height: "auto", objectFit: "contain" }} />
+                <img src="/images/rics-valuer-logo.png" alt="RICS Registered Valuer" style={{ maxHeight: '40px', maxWidth: '120px', width: 'auto', height: 'auto', objectFit: 'contain' }} />
               </div>
               <div className="h-16 px-4 py-2 rounded-2xl bg-white flex items-center justify-center shadow-md border border-slate-100">
-                <img src="/images/ciob-logo.png" alt="CIOB" style={{ maxHeight: "40px", maxWidth: "120px", width: "auto", height: "auto", objectFit: "contain" }} />
+                <img src="/images/ciob-logo.png" alt="CIOB" style={{ maxHeight: '40px', maxWidth: '120px', width: 'auto', height: 'auto', objectFit: 'contain' }} />
               </div>
               <div className="h-16 px-4 py-2 rounded-2xl bg-white flex items-center justify-center shadow-md border border-slate-100">
-                <img src="/images/rpsa-logo.png" alt="RPSA" style={{ maxHeight: "40px", maxWidth: "120px", width: "auto", height: "auto", objectFit: "contain" }} />
+                <img src="/images/rpsa-logo.png" alt="RPSA" style={{ maxHeight: '40px', maxWidth: '120px', width: 'auto', height: 'auto', objectFit: 'contain' }} />
               </div>
             </div>
           </div>
