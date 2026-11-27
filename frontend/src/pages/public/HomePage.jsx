@@ -16,6 +16,7 @@ import { ArchitecturalHero } from '../../components/hero/ArchitecturalHero';
 import { InstantQuoteCalculator } from '../../components/home/InstantQuoteCalculator';
 import { SurveySelector } from '../../components/home/SurveySelector';
 import { ReviewsSection } from '../../components/home/ReviewsSection';
+import { PropertyPulseWidget } from '../../components/home/PropertyPulseWidget';
 import { StructuredData } from '../../components/seo/StructuredData';
 import { siteConfig } from '../../config/siteConfig';
 import { teamMembers } from '../../config/teamConfig';
@@ -354,6 +355,9 @@ export function HomePage() {
 
       {/* 8. TRUSTPILOT REVIEWS (P24) */}
       <ReviewsSection />
+
+      {/* 8B. PROPERTY PULSE WIDGET (P31) */}
+      <PropertyPulseWidget />
 
       {/* 9. FREQUENTLY ASKED QUESTIONS */}
       <section className="section py-14 bg-slate-950 border-t border-slate-800" aria-label="Frequently Asked Questions">

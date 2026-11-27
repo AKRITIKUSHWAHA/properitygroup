@@ -3,6 +3,7 @@ import { env } from './config/env.js';
 import { prisma } from './config/db.js';
 import { logger } from './utils/logger.js';
 import { startBookingReminderScheduler } from './services/bookingReminderJob.js';
+import { startPropertyPulseScheduler } from './services/propertyPulseService.js';
 
 const PORT = env.PORT || 5000;
 
@@ -22,6 +23,7 @@ async function bootstrap() {
     });
 
     const reminderTimer = startBookingReminderScheduler();
+    startPropertyPulseScheduler();
 
     // Graceful Shutdown Handlers
     const shutdown = async (signal) => {

@@ -26,6 +26,12 @@ export const publicApi = {
   getPropertyIntelligence: async (postcode) => {
     return api.get(`/public/property-intelligence?postcode=${encodeURIComponent(postcode)}`);
   },
+  getPropertyPulse: async ({ category = 'ALL', limit = 20 } = {}) => {
+    return api.get(`/public/property-pulse?category=${encodeURIComponent(category)}&limit=${limit}`);
+  },
+  getPropertyPulseBySlug: async (slug) => {
+    return api.get(`/public/property-pulse/${encodeURIComponent(slug)}`);
+  },
 };
 
 export default publicApi;

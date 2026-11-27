@@ -28,6 +28,8 @@ const SampleReportsPage = lazyNamed(() => import('./pages/public/SampleReportsPa
 const BuyerResourcesPage = lazyNamed(() => import('./pages/public/BuyerResourcesPage'), 'BuyerResourcesPage');
 const LocationPage = lazyNamed(() => import('./pages/public/LocationPage'), 'LocationPage');
 const PropertyIntelligencePage = lazyNamed(() => import('./pages/public/PropertyIntelligencePage'), 'PropertyIntelligencePage');
+const PropertyPulsePage = lazyNamed(() => import('./pages/public/PropertyPulsePage'), 'PropertyPulsePage');
+const PropertyPulseArticlePage = lazyNamed(() => import('./pages/public/PropertyPulseArticlePage'), 'PropertyPulseArticlePage');
 const AboutPage = lazyNamed(() => import('./pages/public/AboutPage'), 'AboutPage');
 const ContactPage = lazyNamed(() => import('./pages/public/ContactPage'), 'ContactPage');
 const RequestQuotePage = lazyNamed(() => import('./pages/public/RequestQuotePage'), 'RequestQuotePage');
@@ -148,6 +150,8 @@ function AppRoutes() {
           <Route path="/buyer-resources" element={<BuyerResourcesPage />} />
           <Route path="/locations/:slug" element={<LocationPage />} />
           <Route path="/property-intelligence" element={<PropertyIntelligencePage />} />
+          <Route path="/property-pulse" element={<PropertyPulsePage />} />
+          <Route path="/property-pulse/:slug" element={<PropertyPulseArticlePage />} />
           <Route path="/about-us" element={<AboutPage />} />
           <Route path="/about" element={<Navigate to="/about-us" replace />} />
           <Route path="/professional-standards-notice" element={<ProfessionalStandardsPage />} />

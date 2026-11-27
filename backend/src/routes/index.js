@@ -21,6 +21,7 @@ import notificationRoutes from './notificationRoutes.js';
 import searchRoutes from './searchRoutes.js';
 import availabilityRoutes from './availabilityRoutes.js';
 import bookingChangeRoutes from './bookingChangeRoutes.js';
+import propertyPulseRoutes from './propertyPulseRoutes.js';
 
 const router = Router();
 
@@ -110,5 +111,8 @@ router.use('/notifications', notificationRoutes);
 
 // Global Search API
 router.use('/search', searchRoutes);
+
+// Property Pulse Admin Curation & NJS Commentary
+router.use('/property-pulse', propertyPulseRoutes);
 
 export default router;

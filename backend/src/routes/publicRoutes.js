@@ -4,6 +4,7 @@ import { postQuoteEstimate, postQuoteAccept } from '../controllers/publicQuoteCo
 import { getPublicTrustpilotConfig, getPublicWhatsAppConfig } from '../controllers/trustpilotController.js';
 import { downloadBuyerChecklistPdf } from '../controllers/publicChecklistController.js';
 import { getPublicPropertyIntelligence } from '../controllers/publicIntelligenceController.js';
+import { getPublicPropertyPulse, getPublicPropertyPulseBySlug } from '../controllers/propertyPulseController.js';
 import { publicEnquiryRateLimiter } from '../middlewares/rateLimiter.js';
 
 const router = Router();
@@ -17,6 +18,8 @@ router.get('/trustpilot', getPublicTrustpilotConfig);
 router.get('/whatsapp', getPublicWhatsAppConfig);
 router.get('/buyer-checklist.pdf', downloadBuyerChecklistPdf);
 router.get('/property-intelligence', publicEnquiryRateLimiter, getPublicPropertyIntelligence);
+router.get('/property-pulse', getPublicPropertyPulse);
+router.get('/property-pulse/:slug', getPublicPropertyPulseBySlug);
 
 export default router;
 

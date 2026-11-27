@@ -888,3 +888,24 @@ model PropertyIntelligenceLog {
   @@index([createdAt])
   @@map("property_intelligence_logs")
 }
+
+model NewsItem {
+  id          Int       @id @default(autoincrement())
+  slug        String?   @unique @db.VarChar(191)
+  kind        String    @default("FEED") @db.VarChar(32)
+  category    String    @default("MARKET") @db.VarChar(32)
+  title       String    @db.VarChar(255)
+  excerpt     String    @db.VarChar(300)
+  body        String?   @db.Text
+  author      String?   @db.VarChar(120)
+  sourceName  String?   @db.VarChar(120)
+  sourceUrl   String?   @db.VarChar(500)
+  dedupeKey   String    @unique @db.VarChar(191)
+  status      String    @default("APPROVED") @db.VarChar(24)
+  publishedAt DateTime  @default(now())
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([status, category, publishedAt])
+  @@map("news_items")
+}
