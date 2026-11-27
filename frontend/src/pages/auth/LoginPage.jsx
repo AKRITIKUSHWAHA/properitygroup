@@ -125,6 +125,24 @@ export const LoginPage = ({ roleProp = null, initialMode = null, initialTab = 'l
   const currentRoleConfig = ROLES_CONFIG[activeRoleKey] || ROLES_CONFIG.customer;
   const BadgeIcon = currentRoleConfig.badgeIcon;
 
+  // P42: Prevent search engines from indexing backoffice/admin login routes
+  useEffect(() => {
+    if (activeRoleKey !== 'super_admin') return undefined;
+    let meta = document.querySelector('meta[name="robots"]');
+    const created = !meta;
+    const prevContent = meta?.getAttribute('content') || '';
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'robots');
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute('content', 'noindex, nofollow');
+    return () => {
+      if (created) meta.remove();
+      else meta.setAttribute('content', prevContent);
+    };
+  }, [activeRoleKey]);
+
   // Tab mode for customer portal: 'login' | 'register'
   const tabParam = searchParams.get('tab') || searchParams.get('mode') || location.state?.tab || (initialMode === 'register' ? 'register' : initialTab);
   const [activeTab, setActiveTab] = useState(tabParam === 'register' ? 'register' : 'login');

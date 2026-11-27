@@ -12,6 +12,7 @@ import {
   verifyAdmin2fa,
   disableAdmin2fa,
   unlockLoginForEmail,
+  logoutOtherSessions,
 } from '../controllers/authController.js';
 import { verifyJWT, authorizeRoles } from '../middlewares/authMiddleware.js';
 import {
@@ -35,5 +36,6 @@ router.post('/2fa/setup', verifyJWT, authorizeRoles('ADMIN'), setupAdmin2fa);
 router.post('/2fa/verify', verifyJWT, authorizeRoles('ADMIN'), verifyAdmin2fa);
 router.post('/2fa/disable', verifyJWT, authorizeRoles('ADMIN'), disableAdmin2fa);
 router.post('/unlock-account', verifyJWT, authorizeRoles('ADMIN'), unlockLoginForEmail);
+router.post('/logout-others', verifyJWT, logoutOtherSessions);
 
 export default router;

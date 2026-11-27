@@ -19,7 +19,7 @@ import {
   sendPaymentReminder,
   addManualPayment,
 } from '../controllers/jobFileController.js';
-import { verifyJWT, authorizeRoles } from '../middlewares/authMiddleware.js';
+import { verifyJWT, authorizeRoles, authorizeOwner } from '../middlewares/authMiddleware.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { getStageModelMeta } from '../utils/jobStages.js';
 
@@ -42,7 +42,7 @@ router.post('/:id/payments/reminder', authorizeRoles('ADMIN'), sendPaymentRemind
 router.post('/:id/payments/manual', authorizeRoles('ADMIN'), addManualPayment);
 router.get('/:id', getSurveyJobById);
 router.post('/', authorizeRoles('ADMIN', 'CUSTOMER'), createSurveyJob);
-router.delete('/:id', authorizeRoles('ADMIN'), deleteSurveyJob);
+router.delete('/:id', authorizeOwner, deleteSurveyJob);
 router.patch('/:id/stage', updateJobStage);
 router.patch('/:id/assign-surveyor', authorizeRoles('ADMIN'), assignSurveyor);
 router.post('/:id/allocate', authorizeRoles('ADMIN'), allocateSurveyorToJob);

@@ -20,7 +20,7 @@ import {
   saveTableView,
   deleteTableView,
 } from '../controllers/quotesQueryController.js';
-import { verifyJWT, authorizeRoles } from '../middlewares/authMiddleware.js';
+import { verifyJWT, authorizeRoles, authorizeOwner } from '../middlewares/authMiddleware.js';
 
 const router = Router();
 
@@ -34,7 +34,7 @@ router.use(authorizeRoles('ADMIN', 'SUPER_ADMIN'));
 
 // Menu 8: Quotations & Payments Endpoints
 router.get('/quotes', getQuotesPaginated);
-router.get('/quotes/export', exportQuotesCsv);
+router.get('/quotes/export', authorizeOwner, exportQuotesCsv);
 router.get('/views', listSavedViews);
 router.post('/views', saveTableView);
 router.delete('/views/:id', deleteTableView);
@@ -46,7 +46,7 @@ router.post('/quotes', createQuote);
 router.post('/quote', createQuote);
 router.put('/quotes/:id', updateQuote);
 router.patch('/quotes/:id', updateQuote);
-router.delete('/quotes/:id', softDeleteQuote);
+router.delete('/quotes/:id', authorizeOwner, softDeleteQuote);
 router.post('/quotes/:id/restore', restoreQuote);
 router.post('/invoices/:id/settle-bacs', settleBacsPayment);
 router.post('/payments/unmatched', recordUnmatchedPayment);

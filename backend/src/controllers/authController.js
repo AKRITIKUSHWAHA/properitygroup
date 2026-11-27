@@ -206,10 +206,11 @@ export const login = async (req, res, next) => {
       throw ApiError.forbidden('Your account has been deactivated or blocked by management. Please contact support.');
     }
 
-    // Enforce Admin 2FA when enabled for this admin user
+    // Enforce Admin 2FA when enabled for this admin user (supports TOTP or single-use backup code)
     if (user.role === 'ADMIN' && user.twoFactorEnabled && env.ENABLE_ADMIN_2FA) {
       const totpCode = req.body?.totpCode;
-      if (!totpCode) {
+      const backupCode = req.body?.backupCode;
+      if (!totpCode && !backupCode) {
         return res.status(403).json({
           success: false,
           statusCode: 403,
@@ -218,25 +219,68 @@ export const login = async (req, res, next) => {
           errors: [],
         });
       }
-      let secretPlain = '';
-      try {
-        secretPlain = decryptSecret(user.twoFactorSecret);
-      } catch {
-        throw ApiError.internal('Two-factor configuration error.');
+
+      let verified2fa = false;
+      if (backupCode) {
+        const hash = crypto.createHash('sha256').update(String(backupCode).trim().toUpperCase()).digest('hex');
+        let stored = [];
+        try {
+          stored = JSON.parse(user.twoFactorBackupCodes || '[]');
+        } catch {
+          stored = [];
+        }
+        const idx = stored.indexOf(hash);
+        if (idx !== -1) {
+          stored.splice(idx, 1);
+          await prisma.user.update({
+            where: { id: user.id },
+            data: { twoFactorBackupCodes: JSON.stringify(stored) },
+          });
+          await recordAuthAudit({ userId: user.id, action: 'ADMIN_BACKUP_CODE_USED', details: 'Single-use backup code consumed', ipAddress });
+          verified2fa = true;
+        }
+      } else if (totpCode) {
+        let secretPlain = '';
+        try {
+          secretPlain = decryptSecret(user.twoFactorSecret);
+        } catch {
+          throw ApiError.internal('Two-factor configuration error.');
+        }
+        verified2fa = verifyTotpCode(secretPlain, totpCode);
       }
-      if (!verifyTotpCode(secretPlain, totpCode)) {
-        await recordAuthAudit({ userId: user.id, action: 'LOGIN_FAILED', details: 'Invalid 2FA code', ipAddress });
+
+      if (!verified2fa) {
+        await recordAuthAudit({ userId: user.id, action: 'LOGIN_FAILED', details: 'Invalid 2FA/backup code', ipAddress });
         throw ApiError.unauthorized('Invalid two-factor authentication code.');
       }
     }
 
     const token = signAccessToken(user);
 
+    // P42: Track last login IP and alert admin on new IP
+    if (user.role === 'ADMIN') {
+      const ua = String(req.headers['user-agent'] || '').slice(0, 250);
+      if (user.lastLoginIp && ipAddress && user.lastLoginIp !== ipAddress) {
+        await recordAuthAudit({
+          userId: user.id,
+          action: 'ADMIN_NEW_IP_LOGIN',
+          details: `New IP login detected: ${ipAddress} (previous: ${user.lastLoginIp})`,
+          ipAddress,
+        });
+      }
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { lastLoginIp: String(ipAddress || '').slice(0, 64), lastLoginUserAgent: ua },
+      }).catch(() => {});
+    }
+
     const safeUser = {
       id: user.id,
       name: user.name,
       email: user.email,
       role: user.role,
+      adminLevel: user.adminLevel || 'OWNER',
+      require2faSetup: Boolean(user.require2faSetup && !user.twoFactorEnabled),
       phone: user.phone,
       avatar: user.avatar,
       status: user.status,
@@ -583,11 +627,28 @@ export const verifyAdmin2fa = async (req, res, next) => {
     if (!verifyTotpCode(secret, code)) {
       throw ApiError.badRequest('Invalid verification code.');
     }
+
+    // Generate 10 single-use backup codes (stored hashed with SHA-256)
+    const plaintextCodes = Array.from({ length: 10 }, () =>
+      `${crypto.randomBytes(2).toString('hex').toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`
+    );
+    const hashedCodes = plaintextCodes.map((c) =>
+      crypto.createHash('sha256').update(c).digest('hex')
+    );
+
     await prisma.user.update({
       where: { id: req.user.id },
-      data: { twoFactorEnabled: true },
+      data: {
+        twoFactorEnabled: true,
+        require2faSetup: false,
+        twoFactorBackupCodes: JSON.stringify(hashedCodes),
+      },
     });
-    return ApiResponse.success(res, { twoFactorEnabled: true }, 'Two-factor authentication enabled.');
+    return ApiResponse.success(
+      res,
+      { twoFactorEnabled: true, backupCodes: plaintextCodes },
+      'Two-factor authentication enabled. Save your 10 backup codes securely.'
+    );
   } catch (error) {
     next(error);
   }
@@ -627,5 +688,25 @@ export const unlockLoginForEmail = async (req, res, next) => {
     );
   } catch (error) {
     next(error);
+  }
+};
+
+export const logoutOtherSessions = async (req, res, next) => {
+  try {
+    const updated = await prisma.user.update({
+      where: { id: req.user.id },
+      data: { tokenVersion: { increment: 1 } },
+      include: { surveyorProfile: true },
+    });
+    const newToken = signAccessToken(updated);
+    await recordAuthAudit({
+      userId: updated.id,
+      action: 'LOGOUT_OTHER_SESSIONS',
+      details: 'All other active sessions invalidated via tokenVersion increment',
+      ipAddress: getClientIp(req),
+    });
+    return ApiResponse.success(res, { token: newToken }, 'All other sessions signed out.');
+  } catch (error) {
+    return next(error);
   }
 };

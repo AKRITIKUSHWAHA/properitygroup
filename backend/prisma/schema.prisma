@@ -12,14 +12,19 @@ model User {
   name            String
   email           String           @unique
   password        String
-  role            Role             @default(CUSTOMER)
-  phone           String?
-  avatar          String?
-  status          UserStatus       @default(ACTIVE)
-  tokenVersion    Int              @default(0)
-  twoFactorSecret String?
-  twoFactorEnabled Boolean         @default(false)
-  mustChangePassword Boolean       @default(false)
+  role                 Role             @default(CUSTOMER)
+  adminLevel           String           @default("OWNER") @db.VarChar(16)
+  phone                String?
+  avatar               String?
+  status               UserStatus       @default(ACTIVE)
+  tokenVersion         Int              @default(0)
+  twoFactorSecret      String?
+  twoFactorEnabled     Boolean          @default(false)
+  twoFactorBackupCodes String?          @db.Text
+  require2faSetup      Boolean          @default(false)
+  mustChangePassword   Boolean          @default(false)
+  lastLoginIp          String?          @db.VarChar(64)
+  lastLoginUserAgent   String?          @db.VarChar(255)
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   auditLogs       AuditLog[]

@@ -14,7 +14,7 @@ import {
   ingestLsdEmail,
   importLsdAdmin,
 } from '../controllers/crmAndLeadsController.js';
-import { verifyJWT, authorizeRoles } from '../middlewares/authMiddleware.js';
+import { verifyJWT, authorizeRoles, authorizeOwner } from '../middlewares/authMiddleware.js';
 import { webhookRateLimiter } from '../middlewares/rateLimiter.js';
 
 const router = Router();
@@ -32,7 +32,7 @@ router.get('/metrics', getCrmMetrics);
 router.get('/client-file', getClientFile);
 router.post('/', createLead);
 router.post('/lsd/import', importLsdAdmin);
-router.delete('/:id', deleteLead);
+router.delete('/:id', authorizeOwner, deleteLead);
 router.patch('/:id/status', updateLeadStatus);
 router.patch('/:id/view', markLeadViewed);
 router.post('/call-logs', addCallLog);

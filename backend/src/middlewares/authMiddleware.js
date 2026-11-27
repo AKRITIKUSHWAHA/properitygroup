@@ -41,6 +41,9 @@ export const verifyJWT = async (req, res, next) => {
         name: true,
         email: true,
         role: true,
+        adminLevel: true,
+        require2faSetup: true,
+        twoFactorEnabled: true,
         status: true,
         avatar: true,
         tokenVersion: true,
@@ -63,6 +66,17 @@ export const verifyJWT = async (req, res, next) => {
       throw ApiError.forbidden('Client portal access is currently deactivated');
     }
 
+    // P42: Block admin dashboard/API access until mandatory 2FA setup is completed
+    const urlPath = req.originalUrl || '';
+    const isAuthSetupPath =
+      urlPath.includes('/auth/2fa') ||
+      urlPath.includes('/auth/me') ||
+      urlPath.includes('/auth/logout') ||
+      urlPath.includes('/auth/change-password');
+    if (user.role === 'ADMIN' && user.require2faSetup && !user.twoFactorEnabled && !isAuthSetupPath) {
+      throw ApiError.forbidden('Two-factor authentication setup is required before accessing the admin area.');
+    }
+
     touchUserPresence(user.id, user.email);
 
     req.user = user;
@@ -83,5 +97,39 @@ export const authorizeRoles = (...allowedRoles) => {
     }
     next();
   };
+};
+
+export const authorizeOwner = (req, res, next) => {
+  if (!req.user || req.user.role !== 'ADMIN' || req.user.adminLevel === 'STAFF') {
+    return next(ApiError.forbidden('Owner permission required. Staff admins cannot perform this action.'));
+  }
+  return next();
+};
+
+export const enforceAdminIpAllowlist = async (req, res, next) => {
+  try {
+    if (String(process.env.ADMIN_IP_ALLOWLIST_BYPASS || '').toLowerCase() === 'true') {
+      return next();
+    }
+    const settingEnabled = await prisma.systemSetting.findUnique({ where: { key: 'admin_ip_allowlist_enabled' } });
+    if (!settingEnabled || String(settingEnabled.value).toLowerCase() !== 'true') {
+      return next();
+    }
+    const settingList = await prisma.systemSetting.findUnique({ where: { key: 'admin_ip_allowlist' } });
+    const allowedIps = String(settingList?.value || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const emergencyIp = (process.env.ADMIN_EMERGENCY_IP || '').trim();
+    if (emergencyIp) allowedIps.push(emergencyIp);
+
+    const clientIp = (req.ip || req.socket?.remoteAddress || '').replace(/^::ffff:/, '');
+    if (allowedIps.length > 0 && !allowedIps.includes(clientIp)) {
+      return next(ApiError.forbidden(`Admin access blocked from IP ${clientIp} by IP allow-list.`));
+    }
+    return next();
+  } catch (err) {
+    return next(err);
+  }
 };
 

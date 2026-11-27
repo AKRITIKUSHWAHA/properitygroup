@@ -23,7 +23,7 @@ import {
   updatePricingRule,
   deletePricingRule,
 } from '../controllers/rateCardController.js';
-import { verifyJWT, authorizeRoles } from '../middlewares/authMiddleware.js';
+import { verifyJWT, authorizeRoles, authorizeOwner } from '../middlewares/authMiddleware.js';
 
 const router = Router();
 
@@ -32,7 +32,7 @@ router.use(authorizeRoles('ADMIN'));
 
 // Menu 11: Settings Endpoints
 router.get('/', getSettings);
-router.patch('/', updateSettings);
+router.patch('/', authorizeOwner, updateSettings);
 router.get('/email-status', getEmailStatus);
 router.get('/email-logs', listEmailLogs);
 router.post('/email-logs/:id/resend', resendEmailLog);
@@ -41,20 +41,20 @@ const uploadPdf = multer({ storage: multer.memoryStorage(), limits: { fileSize: 
 router.get('/email-templates', listEmailTemplates);
 router.post('/email-templates/test-send', testSendEmailTemplate);
 router.get('/stage-templates', listStageTemplates);
-router.patch('/stage-templates/:stageKey', updateStageTemplate);
+router.patch('/stage-templates/:stageKey', authorizeOwner, updateStageTemplate);
 router.post('/stage-templates/:stageKey/test-send', testSendStageTemplate);
 router.get('/stage-attachments', listStageAttachments);
-router.post('/stage-attachments/:serviceSlug', uploadPdf.single('file'), uploadStageAttachment);
-router.post('/purge-test-data', purgeTestData);
+router.post('/stage-attachments/:serviceSlug', authorizeOwner, uploadPdf.single('file'), uploadStageAttachment);
+router.post('/purge-test-data', authorizeOwner, purgeTestData);
 
 // Rate Cards & Pricing Rules CRUD
 router.get('/rate-cards', listRateCards);
-router.post('/rate-cards', createRateCard);
-router.patch('/rate-cards/:id', updateRateCard);
-router.delete('/rate-cards/:id', deleteRateCard);
-router.post('/pricing-rules', createPricingRule);
-router.patch('/pricing-rules/:id', updatePricingRule);
-router.delete('/pricing-rules/:id', deletePricingRule);
+router.post('/rate-cards', authorizeOwner, createRateCard);
+router.patch('/rate-cards/:id', authorizeOwner, updateRateCard);
+router.delete('/rate-cards/:id', authorizeOwner, deleteRateCard);
+router.post('/pricing-rules', authorizeOwner, createPricingRule);
+router.patch('/pricing-rules/:id', authorizeOwner, updatePricingRule);
+router.delete('/pricing-rules/:id', authorizeOwner, deletePricingRule);
 
 export default router;
 
