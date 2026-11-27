@@ -1048,14 +1048,16 @@ export const AdminTermsPage = () => {
       </div>
 
       {/* MODAL 1: Dispatch Terms Modal with Service Templates & CPR 35 Blanks */}
-      <SendTermsModal
-        isOpen={isSendTermsModalOpen}
-        onClose={() => {
-          setIsSendTermsModalOpen(false);
-          setSendTermsInitialKey(null);
-        }}
-        initialTemplateKey={sendTermsInitialKey}
-      />
+      {isSendTermsModalOpen && (
+        <SendTermsModal
+          isOpen={isSendTermsModalOpen}
+          onClose={() => {
+            setIsSendTermsModalOpen(false);
+            setSendTermsInitialKey(null);
+          }}
+          initialTemplateKey={sendTermsInitialKey}
+        />
+      )}
 
       {/* MODAL 2: Template Clauses Preview Modal */}
       {selectedTemplateToPreview && (

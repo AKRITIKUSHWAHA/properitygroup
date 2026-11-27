@@ -60,7 +60,7 @@ export const getQuotesList = async (req, res, next) => {
 export const getInvoicesList = async (req, res, next) => {
   try {
     const { status } = req.query;
-    const where = { deletedAt: null };
+    const where = {};
     if (status) where.status = status.toUpperCase();
 
     const invoices = await prisma.invoice.findMany({

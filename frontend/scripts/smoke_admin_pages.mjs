@@ -46,20 +46,30 @@ async function main() {
   );
   await prisma.$disconnect();
 
-  const backend = spawn('node', ['src/server.js'], {
-    cwd: BACKEND_DIR,
-    env: { ...process.env, PORT: '5055', NODE_ENV: 'development', ENABLE_BOOKING_REMINDER_JOB: 'false' },
-    stdio: 'ignore',
-  });
+  let backend = null;
+  let reuseBackend = false;
+  try {
+    const h = await fetch('http://127.0.0.1:5000/api/v1/health');
+    if (h.ok) reuseBackend = true;
+  } catch {
+    // start our own on 5000
+  }
+
+  if (!reuseBackend) {
+    backend = spawn('node', ['src/server.js'], {
+      cwd: BACKEND_DIR,
+      env: { ...process.env, PORT: '5000', NODE_ENV: 'development', ENABLE_BOOKING_REMINDER_JOB: 'false' },
+      stdio: 'ignore',
+    });
+  }
   const frontend = spawn('npx', ['vite', '--port', '4182', '--host', '127.0.0.1'], {
     cwd: FRONTEND_DIR,
-    env: { ...process.env, VITE_API_URL: 'http://127.0.0.1:5055/api/v1' },
     shell: true,
     stdio: 'ignore',
   });
 
   try {
-    await waitForUrl('http://127.0.0.1:5055/api/v1/health');
+    await waitForUrl('http://127.0.0.1:5000/api/v1/health');
     await waitForUrl('http://127.0.0.1:4182/login');
 
     const browser = await chromium.launch({ headless: true });
@@ -80,6 +90,10 @@ async function main() {
       console.log('PAGE_ERROR:', err.stack || err.message);
     });
     page.on('response', async (res) => {
+      if (res.status() >= 400) {
+        const body = await res.text().catch(() => '');
+        console.log('HTTP_ERR:', res.status(), res.url(), body.slice(0, 300));
+      }
       if (res.url().includes('/api/v1/survey-jobs')) {
         const body = await res.text().catch(() => '');
         apiSnapshots.push({ status: res.status(), url: res.url(), body: body.slice(0, 600) });
@@ -141,7 +155,7 @@ async function main() {
       console.log('ALL ADMIN PAGES PASSED WITH ZERO ERROR BOUNDARY OR CONSOLE ERRORS');
     }
   } finally {
-    backend.kill();
+    if (backend) backend.kill();
     frontend.kill();
   }
 }
