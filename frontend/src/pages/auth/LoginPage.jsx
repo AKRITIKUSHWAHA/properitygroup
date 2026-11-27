@@ -330,11 +330,10 @@ export const LoginPage = ({ roleProp = null, initialMode = null, initialTab = 'l
                     setErrorMessage('');
                     setSuccessMessage('');
                   }}
-                  className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                    activeTab === 'login'
-                      ? 'bg-white text-[#0B1F4D] shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                  className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${activeTab === 'login'
+                    ? 'bg-white text-[#0B1F4D] shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                    }`}
                 >
                   <LogIn className="w-3.5 h-3.5 text-[#2563EB]" />
                   <span>Sign In</span>
@@ -349,11 +348,10 @@ export const LoginPage = ({ roleProp = null, initialMode = null, initialTab = 'l
                       setRegData((prev) => ({ ...prev, email }));
                     }
                   }}
-                  className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                    activeTab === 'register'
-                      ? 'bg-white text-[#0B1F4D] shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                  className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${activeTab === 'register'
+                    ? 'bg-white text-[#0B1F4D] shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                    }`}
                 >
                   <UserPlus className="w-3.5 h-3.5 text-[#2563EB]" />
                   <span>Create Account</span>
@@ -364,11 +362,10 @@ export const LoginPage = ({ roleProp = null, initialMode = null, initialTab = 'l
             {/* Header Titles (Balanced typography, dynamic for Sign In vs Register) */}
             <div className="mb-4">
               <div
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold mb-2 tracking-wider uppercase border ${
-                  activeRoleKey === 'customer' && activeTab === 'register'
-                    ? 'bg-blue-50 text-blue-800 border-blue-200/80'
-                    : currentRoleConfig.badgeColor
-                }`}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold mb-2 tracking-wider uppercase border ${activeRoleKey === 'customer' && activeTab === 'register'
+                  ? 'bg-blue-50 text-blue-800 border-blue-200/80'
+                  : currentRoleConfig.badgeColor
+                  }`}
               >
                 <BadgeIcon className="w-3.5 h-3.5 shrink-0" />
                 <span>
@@ -422,8 +419,8 @@ export const LoginPage = ({ roleProp = null, initialMode = null, initialTab = 'l
                       activeRoleKey === 'super_admin'
                         ? 'Enter administrator email'
                         : activeRoleKey === 'surveyor'
-                        ? 'Enter surveyor email'
-                        : 'Enter customer email'
+                          ? 'Enter surveyor email'
+                          : 'Enter customer email'
                     }
                     className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 font-medium placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0B1F4D]/20 focus:border-[#0B1F4D] transition-all disabled:opacity-50"
                   />

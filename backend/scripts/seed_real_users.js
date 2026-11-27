@@ -47,6 +47,7 @@ async function main() {
     const email = String(entry.email || '').trim().toLowerCase();
     const name = String(entry.name || '').trim();
     const role = String(entry.role || '').trim().toUpperCase();
+    const adminLevel = String(entry.adminLevel || 'STAFF').trim().toUpperCase() === 'OWNER' ? 'OWNER' : 'STAFF';
 
     if (!email || !name || !['ADMIN', 'SURVEYOR'].includes(role)) {
       console.warn(`[SKIP] Invalid entry (requires name, email, role ADMIN|SURVEYOR): ${JSON.stringify(entry)}`);
@@ -65,6 +66,7 @@ async function main() {
           name,
           phone: entry.phone || existing.phone,
           role,
+          ...(role === 'ADMIN' ? { adminLevel, require2faSetup: true } : {}),
           status: 'ACTIVE',
           password: hashedPassword,
           mustChangePassword: true,
@@ -78,6 +80,7 @@ async function main() {
           email,
           phone: entry.phone || null,
           role,
+          ...(role === 'ADMIN' ? { adminLevel, require2faSetup: true } : {}),
           status: 'ACTIVE',
           password: hashedPassword,
           mustChangePassword: true,
@@ -93,7 +96,7 @@ async function main() {
           ricsNumber: entry.ricsNumber || null,
           piiPolicyNumber: entry.piiPolicyNumber || null,
           piiExpiryDate: entry.piiExpiryDate ? new Date(entry.piiExpiryDate) : null,
-          piiValidated: Boolean(entry.piiValidated),
+          piiValidated: false, // Unverified until admin ticks verification
           postcodesCovered: entry.postcodesCovered || 'SW, W, WC, EC, NW',
           rating: null,
         },
@@ -103,7 +106,7 @@ async function main() {
           ricsNumber: entry.ricsNumber || null,
           piiPolicyNumber: entry.piiPolicyNumber || null,
           piiExpiryDate: entry.piiExpiryDate ? new Date(entry.piiExpiryDate) : null,
-          piiValidated: Boolean(entry.piiValidated),
+          piiValidated: false, // Unverified until admin ticks verification
           postcodesCovered: entry.postcodesCovered || 'SW, W, WC, EC, NW',
           rating: null,
         },
@@ -115,6 +118,7 @@ async function main() {
       name,
       email,
       role,
+      ...(role === 'ADMIN' ? { adminLevel, require2faSetup: true } : {}),
       tempPassword,
       mustChangePassword: true,
     });
