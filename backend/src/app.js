@@ -12,8 +12,13 @@ const app = express();
 // Trust reverse proxy (Railway / Netlify / Nginx) so rate limiting uses real client IP
 app.set('trust proxy', 1);
 
-// Security HTTP headers with cross-origin resource policy enabled for static assets
-app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+// Security HTTP headers (HSTS enforced in production)
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+    hsts: env.NODE_ENV === 'production' ? { maxAge: 31536000, includeSubDomains: true } : false,
+  })
+);
 
 // CORS Configuration
 app.use(

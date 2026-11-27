@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { prisma } from '../config/db.js';
 import authRoutes from './authRoutes.js';
 import dashboardRoutes from './dashboardRoutes.js';
 import usersAndRolesRoutes from './usersAndRolesRoutes.js';
@@ -28,27 +29,30 @@ import { webhookRateLimiter } from '../middlewares/rateLimiter.js';
 
 const router = Router();
 
-// Master Health Check & Service Info
-router.get('/health', (req, res) => {
-  res.status(200).json({
-    status: 'healthy',
-    timestamp: new Date().toISOString(),
-    service: 'NJS Property Group API',
-    database: 'MySQL (Prisma ORM)',
-    menusCovered: [
-      '1. Dashboard (/api/v1/dashboard)',
-      '2. Users & Roles (/api/v1/users-and-roles)',
-      '3. Companies (/api/v1/companies)',
-      '4. Surveyors (/api/v1/surveyors)',
-      '5. CRM & Leads (/api/v1/crm-and-leads)',
-      '6. Survey Jobs (/api/v1/survey-jobs)',
-      '7. Messages Inbox (/api/v1/messages)',
-      '8. Quotations & Payments (/api/v1/quotations-and-payments)',
-      '9. Terms & Documents (/api/v1/terms-and-documents)',
-      '10. Reports & Analytics (/api/v1/reports-and-analytics)',
-      '11. Settings (/api/v1/settings)',
-    ],
-  });
+// Master Health Check & Service Info (includes live MySQL connectivity check)
+router.get('/health', async (req, res) => {
+  const startedAt = Date.now();
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return res.status(200).json({
+      status: 'healthy',
+      database: 'connected',
+      latencyMs: Date.now() - startedAt,
+      uptimeSeconds: Math.round(process.uptime()),
+      environment: process.env.NODE_ENV || 'development',
+      timestamp: new Date().toISOString(),
+      service: 'NJS Property Group API',
+    });
+  } catch (err) {
+    return res.status(503).json({
+      status: 'unhealthy',
+      database: 'disconnected',
+      latencyMs: Date.now() - startedAt,
+      timestamp: new Date().toISOString(),
+      service: 'NJS Property Group API',
+      error: process.env.NODE_ENV === 'production' ? 'Database check failed' : err.message,
+    });
+  }
 });
 
 // Authentication Endpoint

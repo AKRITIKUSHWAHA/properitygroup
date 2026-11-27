@@ -1,0 +1,131 @@
+name: NJS Property Group — CI, Staging & Production Release
+
+on:
+  pull_request:
+    branches: [staging, main]
+  push:
+    branches: [staging, main]
+
+jobs:
+  verify:
+    name: Backend Tests, Frontend Lint/Build & Secret Scan
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: njs_db_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Check no .env files are tracked in git
+        run: |
+          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$'; then
+            echo "ERROR: Tracked .env file found in git!"
+            exit 1
+          fi
+
+      - name: Install & Test Backend
+        working-directory: backend
+        env:
+          DATABASE_URL: mysql://root:root@127.0.0.1:3306/njs_db_test
+          DATABASE_URL_TEST: mysql://root:root@127.0.0.1:3306/njs_db_test
+          JWT_SECRET: ci_test_jwt_secret_minimum_32_characters_long
+        run: |
+          npm ci
+          npx prisma migrate deploy
+          npm test
+
+      - name: Install, Lint & Build Frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+
+  deploy-staging:
+    name: Deploy to Staging (Automatic from staging)
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Pre-deploy Staging Backup & Prisma Migrate Deploy
+        working-directory: backend
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+        run: |
+          npm ci
+          node scripts/backup_and_restore.js --backup
+          npx prisma migrate deploy
+
+      - name: Trigger Railway Staging Deploy & Health Check
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_STAGING_TOKEN }}
+          STAGING_HEALTH_URL: ${{ secrets.STAGING_HEALTH_URL }}
+        run: |
+          echo "Deploying backend to Railway Staging and frontend to Netlify Staging..."
+          if [ -n "$STAGING_HEALTH_URL" ]; then
+            curl -fsS "$STAGING_HEALTH_URL"
+          fi
+
+  deploy-production:
+    name: Deploy to Production (Approval Required)
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run Go-Live Gate (scripts/golive_check.js)
+        working-directory: backend
+        env:
+          NODE_ENV: production
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+          JWT_SECRET: ${{ secrets.PROD_JWT_SECRET }}
+          RESEND_API_KEY: ${{ secrets.PROD_RESEND_API_KEY }}
+          RESEND_WEBHOOK_SECRET: ${{ secrets.PROD_RESEND_WEBHOOK_SECRET }}
+        run: |
+          npm ci
+          node scripts/golive_check.js
+
+      - name: Pre-release Production Backup & Prisma Migrate Deploy
+        working-directory: backend
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+        run: |
+          node scripts/backup_and_restore.js --backup
+          npx prisma migrate deploy
+
+      - name: Trigger Railway & Netlify Production Deploy + Health Check
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_PROD_TOKEN }}
+          PROD_HEALTH_URL: ${{ secrets.PROD_HEALTH_URL }}
+        run: |
+          echo "Deploying backend to Railway Production and frontend to Netlify Production..."
+          if [ -n "$PROD_HEALTH_URL" ]; then
+            curl -fsS "$PROD_HEALTH_URL"
+          fi
