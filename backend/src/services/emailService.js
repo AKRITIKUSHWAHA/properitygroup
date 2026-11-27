@@ -2,6 +2,7 @@ import { prisma } from '../config/db.js';
 import { Resend } from 'resend';
 import { env } from '../config/env.js';
 import { DEFAULT_COMPANY_CONFIG } from '../config/companyConfig.js';
+import { sendViaProvider } from './emailProvider.js';
 
 const getFrontendBaseUrl = () => {
   const raw =
@@ -1389,26 +1390,27 @@ export const sendAdminReplyToClientNotificationEmail = async ({
   to,
   clientName,
   adminSenderName = 'NJS Operations Desk',
-  messageSnippet,
+  conversationId = null,
+  jobReference = null,
 }) => {
   const formattedClientName = capitalizeName(clientName);
   const formattedAdminName = capitalizeName(adminSenderName);
-  const subject = `New Message from NJS Property Group regarding your Survey`;
+  const subject = jobReference
+    ? `New Message from NJS Property Group (${jobReference})`
+    : 'New Message from NJS Property Group regarding your Survey';
+  const portalUrl = `${getFrontendBaseUrl()}/customer/messages${conversationId ? `?conversationId=${encodeURIComponent(String(conversationId))}` : ''}`;
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 12px rgba(11, 31, 77, 0.06);">
-      ${buildEmailHeader('NJS PROPERTY GROUP', 'RICS Regulated Surveying Practice • Message Update')}
+      ${buildEmailHeader('NJS PROPERTY GROUP', 'RICS Regulated Surveying Practice • Secure Message Update')}
       <div style="padding: 28px; color: #1e293b; font-size: 14px; line-height: 1.6;">
         <p style="margin-top: 0;">Dear ${escapeHtml(formattedClientName)},</p>
-        <p>You have received a new reply from <strong>${escapeHtml(formattedAdminName)}</strong> regarding your survey instruction.</p>
-
-        <div style="background: #f8fafc; border-left: 4px solid #059669; padding: 16px; border-radius: 8px; margin: 20px 0; color: #0f172a;">
-          <p style="margin: 0; white-space: pre-wrap; font-size: 14px;">"${escapeHtml(messageSnippet)}"</p>
-        </div>
+        <p>You have received a new message from <strong>${escapeHtml(formattedAdminName)}</strong>${jobReference ? ` regarding survey reference <strong>${escapeHtml(jobReference)}</strong>` : ' regarding your survey instruction'}.</p>
+        <p style="color: #475569;">For your security and privacy, please sign in to the NJS Client Portal to view and reply to this message.</p>
 
         <div style="margin-top: 24px; text-align: left;">
-          <a href="${getFrontendBaseUrl()}/customer/messages" 
+          <a href="${escapeHtml(portalUrl)}" 
              style="display: inline-block; background: #0B1F4D; color: #ffffff; font-weight: 700; text-decoration: none; padding: 12px 24px; border-radius: 10px; font-size: 13px;">
-            Open Client Messages &amp; Reply &rarr;
+            View Message in Client Portal &rarr;
           </a>
         </div>
       </div>
@@ -1416,50 +1418,39 @@ export const sendAdminReplyToClientNotificationEmail = async ({
     </div>
   `;
 
-  const resend = getResend();
-  if (resend) {
-    try {
-      const res = await resend.emails.send({
-        from: SENDER_EMAIL,
-        to: [to],
-        subject,
-        html,
-      });
-      if (res?.error) {
-        console.error('[Resend Error] Admin reply notification failed:', res.error);
-        return await handleUnconfiguredOrFailedEmail({
-          to,
-          subject,
-          html,
-          error: res.error.message || String(res.error),
-        });
-      }
-
-      return {
-        success: true,
-        emailSent: true,
-        messageId: res.id,
-        error: null,
-        provider: 'resend_live',
-        simulated: false,
-      };
-    } catch (err) {
-      console.error('[Resend Exception] sendAdminReplyToClientNotificationEmail error:', err.message);
+  try {
+    const result = await sendViaProvider({
+      from: SENDER_EMAIL,
+      to: [to],
+      subject,
+      html,
+    });
+    if (!result.success) {
       return await handleUnconfiguredOrFailedEmail({
         to,
         subject,
         html,
-        error: err.message,
+        error: result.error,
+        isUnconfigured: result.provider === 'not_configured',
       });
     }
+    return {
+      success: true,
+      emailSent: true,
+      messageId: result.messageId,
+      error: null,
+      provider: result.provider,
+      simulated: false,
+    };
+  } catch (err) {
+    console.error('[Email Provider Exception] sendAdminReplyToClientNotificationEmail error:', err.message);
+    return await handleUnconfiguredOrFailedEmail({
+      to,
+      subject,
+      html,
+      error: err.message,
+    });
   }
-
-  return await handleUnconfiguredOrFailedEmail({
-    to,
-    subject,
-    html,
-    isUnconfigured: true,
-  });
 };
 
 /**

@@ -360,7 +360,7 @@ export const getCustomerMessages = async (req, res, next) => {
  */
 export const sendCustomerMessage = async (req, res, next) => {
   try {
-    const { content, conversationId: reqConvId } = req.body;
+    const { content, conversationId: reqConvId, jobId } = req.body;
     const userId = req.user.id;
     const userRole = (req.user.role || 'CUSTOMER').toUpperCase();
 

@@ -42,6 +42,8 @@ import {
   CheckCheck,
   Search,
   MoreVertical,
+  Paperclip,
+  X,
 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
 import { useAuth } from '../../auth/AuthContext';
@@ -4359,6 +4361,8 @@ export const CustomerMessagesPage = () => {
   const urlConvId = searchParams.get('conversationId');
 
   const [inputMessage, setInputMessage] = useState('');
+  const [selectedAttachment, setSelectedAttachment] = useState(null);
+  const attachmentInputRef = useRef(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeChannelId, setActiveChannelId] = useState(() => {
     if (urlConvId && !isCustomer && !isSurveyor) return urlConvId;
@@ -4582,10 +4586,13 @@ export const CustomerMessagesPage = () => {
   // Send message with DYNAMIC BUMP-TO-TOP FLOW ("jo message kare uska upr aa jay")
   const handleSendMessage = (e) => {
     e.preventDefault();
-    if (!inputMessage.trim()) return;
+    if (!inputMessage.trim() && !selectedAttachment) return;
 
-    const textToSend = inputMessage.trim();
+    const textToSend = inputMessage.trim() || `[Attachment: ${selectedAttachment.name}]`;
+    const fileToSend = selectedAttachment;
     setInputMessage('');
+    setSelectedAttachment(null);
+    if (attachmentInputRef.current) attachmentInputRef.current.value = '';
 
     const timeNow = new Date().toLocaleTimeString('en-GB', {
       hour: '2-digit',
@@ -4632,12 +4639,23 @@ export const CustomerMessagesPage = () => {
 
     // 3. Persist to Backend API & MySQL Database
     if (activeContact) {
-      customerMessagesApi
-        .sendMessage({
+      const dispatchPayload = async () => {
+        if (fileToSend) {
+          const fd = new FormData();
+          fd.append('file', fileToSend);
+          fd.append('type', 'MESSAGE_ATTACHMENT');
+          await api.post('/documents/upload', fd).catch((err) => {
+            console.warn('Attachment upload failed:', err);
+          });
+        }
+        await customerMessagesApi.sendMessage({
           conversationId: targetId,
           recipientId: activeContact.userId,
           content: textToSend,
-        })
+        });
+      };
+
+      dispatchPayload()
         .then(() => {
           // Immediately fetch fresh DB state to get exact server IDs and sync
           fetchMsgsRef.current?.();
@@ -4657,14 +4675,6 @@ export const CustomerMessagesPage = () => {
         message: `Message dispatched to ${activeContact.name}`,
       });
     }
-  };
-
-  const handleAttach = () => {
-    addToast({
-      type: 'info',
-      title: 'Attach Media',
-      message: 'Document or photograph attached to your message.',
-    });
   };
 
   const unreadCountTotal = people.filter((p) => p.unreadCount > 0 || p.unread).length;
@@ -5016,26 +5026,63 @@ export const CustomerMessagesPage = () => {
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Bottom Chat Input Bar - Clean Text & Send */}
+          {/* Bottom Chat Input Bar - Clean Text, Attachment & Send */}
+          {selectedAttachment && (
+            <div className="px-4 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-700 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <Paperclip className="w-3.5 h-3.5 text-[#0B1F4D] shrink-0" />
+                <span className="truncate font-semibold">{selectedAttachment.name}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedAttachment(null);
+                  if (attachmentInputRef.current) attachmentInputRef.current.value = '';
+                }}
+                className="p-1 rounded-lg hover:bg-slate-200 text-slate-500 cursor-pointer"
+                title="Remove attachment"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
           <form
             onSubmit={handleSendMessage}
             className="p-3 sm:p-4 bg-white border-t border-slate-100 flex items-center gap-2 sm:gap-2.5 shrink-0"
           >
-            {/* Message Input */}
+            <input
+              ref={attachmentInputRef}
+              type="file"
+              accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) setSelectedAttachment(f);
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => attachmentInputRef.current?.click()}
+              className="h-10 w-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+              title="Attach file (PDF, DOC, JPG, PNG)"
+            >
+              <Paperclip className="w-4 h-4" />
+            </button>
+            {/* Message Input (16px on mobile to prevent iOS Safari zoom) */}
             <div className="flex-1 relative flex items-center">
               <input
                 type="text"
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
                 placeholder="Type your message here..."
-                className="w-full bg-slate-50 border border-slate-200/80 rounded-full px-4 sm:px-5 py-2.5 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B1F4D]/20 focus:border-[#0B1F4D] transition-all"
+                className="w-full bg-slate-50 border border-slate-200/80 rounded-full px-4 sm:px-5 py-2.5 text-base sm:text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B1F4D]/20 focus:border-[#0B1F4D] transition-all"
               />
             </div>
 
             {/* Direct Send Button */}
             <button
               type="submit"
-              disabled={!inputMessage.trim()}
+              disabled={!inputMessage.trim() && !selectedAttachment}
               className="h-10 px-4 rounded-full bg-[#0B1F4D] hover:bg-[#162E6E] disabled:opacity-40 disabled:hover:bg-[#0B1F4D] text-white flex items-center justify-center gap-1.5 transition-all shadow-sm hover:scale-[1.02] shrink-0 cursor-pointer text-xs font-bold"
               title="Send message"
             >

@@ -185,6 +185,12 @@ export const adminMessagesApi = {
   getThreadMessages: (convId) => api.get(`/messages/threads/${convId}`),
   sendMessage: (msgData) => api.post('/messages', msgData),
   markRead: (convId) => api.patch(`/messages/read/${convId}`),
+  getConversations: (params = {}) => api.get('/messages/admin/conversations', { params }),
+  getConversationMessages: (id) => api.get(`/messages/admin/conversations/${id}/messages`),
+  replyConversation: (id, payload) => api.post(`/messages/admin/conversations/${id}/reply`, payload),
+  assignConversation: (id, assignedToId) => api.patch(`/messages/admin/conversations/${id}/assign`, { assignedToId }),
+  updateConversationStatus: (id, status) => api.patch(`/messages/admin/conversations/${id}/status`, { status }),
+  runReminders: (hours) => api.post('/messages/admin/reminders/run', { hours }),
 };
 
 // Menu 8: Quotations & Payments

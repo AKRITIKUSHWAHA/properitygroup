@@ -1,6 +1,6 @@
 import { prisma } from '../config/db.js';
 import { env } from '../config/env.js';
-import { getResend } from './emailService.js';
+import { sendViaProvider } from './emailProvider.js';
 
 export const ADMIN_ALLOWED_EVENTS = [
   'QUOTE_REQUEST',
@@ -95,21 +95,9 @@ const EVENT_CONFIG = {
 };
 
 const defaultSendEmail = async ({ to, subject, html }) => {
-  const resend = getResend();
-  if (!resend) {
-    return { emailSent: false, error: 'RESEND_API_KEY not configured' };
-  }
   const from = process.env.EMAIL_FROM || 'NJS Property Group <info@njspropertygroup.com>';
-  const response = await resend.emails.send({
-    from,
-    to: [to],
-    subject,
-    html,
-  });
-  if (response?.error) {
-    return { emailSent: false, error: response.error.message || String(response.error) };
-  }
-  return { emailSent: true, error: null };
+  const result = await sendViaProvider({ from, to: [to], subject, html });
+  return { emailSent: result.success, error: result.error };
 };
 
 /**

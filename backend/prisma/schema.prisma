@@ -35,6 +35,8 @@ model User {
   submittedReports  ReportVersion[] @relation("SubmittedReports")
   reviewedReports   ReportVersion[] @relation("ReviewedReports")
   deletedQuotes     Quote[]         @relation("DeletedQuotes")
+  customerConversations Conversation[] @relation("CustomerConversations")
+  assignedConversations Conversation[] @relation("AssignedConversations")
 
   @@map("users")
 }
@@ -183,6 +185,7 @@ model Job {
   terms                   Term[]
   documents               Document[]
   reportVersions          ReportVersion[]
+  conversations           Conversation[]
 
   @@index([clientId], map: "jobs_clientId_fkey")
   @@index([companyId], map: "jobs_companyId_fkey")
@@ -295,22 +298,60 @@ model Payment {
   @@map("payments")
 }
 
-model Message {
-  id             Int      @id @default(autoincrement())
-  conversationId String
+enum ConversationStatus {
+  OPEN
+  AWAITING_ADMIN
+  AWAITING_CUSTOMER
+  CLOSED
+}
+
+model Conversation {
+  id             Int                @id @default(autoincrement())
+  legacyKey      String?            @unique
+  customerId     Int
   jobId          Int?
-  senderId       Int?
-  senderName     String
-  role           String   @default("admin")
-  content        String   @db.Text
-  readByAdmin    Boolean  @default(false)
-  readByCustomer Boolean  @default(false)
-  createdAt      DateTime @default(now())
-  job            Job?     @relation(fields: [jobId], references: [id])
-  sender         User?    @relation(fields: [senderId], references: [id])
+  subject        String             @default("General Enquiry")
+  assignedToId   Int?
+  status         ConversationStatus @default(OPEN)
+  lastMessageAt  DateTime           @default(now())
+  lastReminderAt DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  customer       User               @relation("CustomerConversations", fields: [customerId], references: [id], onDelete: Cascade)
+  job            Job?               @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  assignedTo     User?              @relation("AssignedConversations", fields: [assignedToId], references: [id], onDelete: SetNull)
+  messages       Message[]
+
+  @@index([customerId])
+  @@index([jobId])
+  @@index([assignedToId])
+  @@index([status])
+  @@index([lastMessageAt])
+  @@map("conversations")
+}
+
+model Message {
+  id                   Int           @id @default(autoincrement())
+  conversationId       String
+  conversationRefId    Int?
+  jobId                Int?
+  senderId             Int?
+  senderName           String
+  role                 String        @default("admin")
+  content              String        @db.Text
+  attachmentDocumentId Int?
+  readByAdmin          Boolean       @default(false)
+  readByCustomer       Boolean       @default(false)
+  createdAt            DateTime      @default(now())
+  conversation         Conversation? @relation(fields: [conversationRefId], references: [id], onDelete: SetNull)
+  job                  Job?          @relation(fields: [jobId], references: [id])
+  sender               User?         @relation(fields: [senderId], references: [id])
+  attachmentDocument   Document?     @relation("MessageAttachments", fields: [attachmentDocumentId], references: [id], onDelete: SetNull)
 
   @@index([jobId], map: "messages_jobId_fkey")
   @@index([senderId], map: "messages_senderId_fkey")
+  @@index([conversationRefId])
+  @@index([attachmentDocumentId])
   @@map("messages")
 }
 
@@ -486,6 +527,7 @@ model Document {
   uploadedBy        User?        @relation("UploadedDocuments", fields: [uploadedById], references: [id], onDelete: SetNull)
   payments          Payment[]
   reportVersions    ReportVersion[]
+  messageAttachments Message[]     @relation("MessageAttachments")
 
   @@index([jobId])
   @@index([uploadedById])

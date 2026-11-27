@@ -70,6 +70,12 @@ export const customerMessagesApi = {
   },
   sendMessage: (payload) =>
     api.post('/messages', typeof payload === 'string' ? { content: payload } : payload),
+  getConversations: (params = {}) => api.get('/customer/messages/conversations', { params }),
+  createConversation: (payload) => api.post('/customer/messages/conversations', payload),
+  getConversationMessages: (conversationId) => api.get(`/customer/messages/conversations/${conversationId}/messages`),
+  sendConversationMessage: (conversationId, payload) =>
+    api.post(`/customer/messages/conversations/${conversationId}/messages`, payload),
+  getUnreadCount: () => api.get('/customer/messages/unread-count'),
 };
 
 // Menu 11: Leave a Review

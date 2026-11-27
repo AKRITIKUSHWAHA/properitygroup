@@ -67,8 +67,16 @@ export const canUserDownloadDocument = (user, doc) => {
   }
 
   if (user.role === 'CUSTOMER') {
-    if (!doc.job || doc.job.clientId !== user.id) return false;
     if (!doc.visibleToCustomer) return false;
+    if (doc.type === 'MESSAGE_ATTACHMENT') {
+      if (doc.uploadedById === user.id) return true;
+      if (doc.job && doc.job.clientId === user.id) return true;
+      if (Array.isArray(doc.messageAttachments)) {
+        return doc.messageAttachments.some((m) => m.conversation?.customerId === user.id);
+      }
+      return false;
+    }
+    if (!doc.job || doc.job.clientId !== user.id) return false;
     if (doc.type === 'REPORT_DRAFT') return false;
     if (doc.type === 'REPORT_FINAL') {
       return Boolean(doc.job.qaApprovedAt && doc.job.stage === 'COMPLETE');
@@ -101,6 +109,13 @@ export const downloadDocument = async (req, res, next) => {
             surveyorId: true,
             stage: true,
             qaApprovedAt: true,
+          },
+        },
+        messageAttachments: {
+          select: {
+            conversation: {
+              select: { customerId: true },
+            },
           },
         },
       },

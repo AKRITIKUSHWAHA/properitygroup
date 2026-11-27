@@ -25,7 +25,7 @@ export async function getCompanyConfig() {
   try {
     const rows = await prisma.systemSetting.findMany({
       where: {
-        settingKey: {
+        key: {
           in: [
             'practice_name',
             'operations_email',
@@ -41,7 +41,7 @@ export async function getCompanyConfig() {
     });
     const map = {};
     for (const r of rows) {
-      if (r.settingValue) map[r.settingKey] = r.settingValue;
+      if (r.value) map[r.key] = r.value;
     }
     return {
       ...DEFAULT_COMPANY_CONFIG,
