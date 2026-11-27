@@ -47,14 +47,14 @@ import { PageHeader } from '../../components/PageHeader';
 import { useAuth } from '../../auth/AuthContext';
 import { useToast } from '../../components/ToastContext';
 import { Modal } from '../../components/common/Modal';
-import { useJobs, SURVEYORS } from '../../mock/jobs';
+import { useJobs, SURVEYORS } from '../../data/jobs';
 import { SurveyProgressTracker, computeRICSStage } from '../../components/customer/SurveyProgressTracker';
 import { downloadTermsPDF, downloadInvoicePDF, downloadReportPDF } from '../../utils/pdfGenerator';
 import { downloadProtectedFile } from '../../api/apiClient';
-import { useMessages } from '../../mock/messages';
-import { useTerms, TERMS_TEMPLATES, getTemplateForService } from '../../mock/terms';
-import { useQuotes } from '../../mock/quotes';
-import { useLeads } from '../../mock/leads';
+import { useMessages } from '../../data/messages';
+import { useTerms, TERMS_TEMPLATES, getTemplateForService } from '../../data/terms';
+import { useQuotes } from '../../data/quotes';
+import { useLeads } from '../../data/leads';
 import {
   customerDashboardApi,
   customerQuotationsApi,
@@ -286,7 +286,7 @@ export const CustomerTermsPage = () => {
     userQuote?.surveyType ||
     userLead?.enquiry ||
     userLead?.surveyType ||
-    'Homebuyer Survey – Level 2';
+    'Homebuyer Survey â€“ Level 2';
   const surveyorName = (currentJob?.surveyor && currentJob?.surveyor !== 'Pending Allocation') ? currentJob.surveyor : 'Assigned Chartered Surveyor';
   const appointmentSlot = currentJob?.date
     ? `${currentJob.date}, ${currentJob.timeSlot || '10:00 - 13:00'}`
@@ -699,7 +699,7 @@ export const CustomerTermsPage = () => {
             {
               id: Date.now(),
               time: nowString,
-              text: `Client ${user?.name || 'Customer'} digitally executed Terms of Engagement & notified bank transfer of £${grossTotal.toFixed(2)} (Awaiting NJS Admin reconciliation).`,
+              text: `Client ${user?.name || 'Customer'} digitally executed Terms of Engagement & notified bank transfer of Â£${grossTotal.toFixed(2)} (Awaiting NJS Admin reconciliation).`,
             },
             ...(currentJob.activityLog || []),
           ],
@@ -771,7 +771,7 @@ export const CustomerTermsPage = () => {
       addToast({
         type: 'info',
         title: 'Bank Transfer Claim Submitted',
-        message: `Notification logged for £${grossTotal.toFixed(2)}. Status: Payment Claimed — Awaiting NJS Admin Verification.`,
+        message: `Notification logged for Â£${grossTotal.toFixed(2)}. Status: Payment Claimed â€” Awaiting NJS Admin Verification.`,
       });
     }, 1000);
   };
@@ -816,7 +816,7 @@ export const CustomerTermsPage = () => {
       clientName: user?.name || currentJob?.customer || typedName,
       property: propertyAddress,
       surveyType: surveyType,
-      agreedFee: `£${grossTotal.toFixed(2)} (inc. 20% VAT)`,
+      agreedFee: `Â£${grossTotal.toFixed(2)} (inc. 20% VAT)`,
       signedDate: currentAgreement?.signedDate || new Date().toLocaleDateString('en-GB'),
       signedTime: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
       signatureType: finalSigType,
@@ -916,7 +916,7 @@ export const CustomerTermsPage = () => {
               <div>
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 text-white text-[10px] font-bold uppercase tracking-wider mb-1">
                   <CheckCircle className="w-3.5 h-3.5" />
-                  RICS Mandated Contract • Digitally Executed
+                  RICS Mandated Contract â€¢ Digitally Executed
                 </div>
                 <h3 className="text-xl font-black tracking-tight">Terms of Engagement Signed</h3>
               </div>
@@ -946,8 +946,8 @@ export const CustomerTermsPage = () => {
 
               <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200">
                 <span className="text-slate-400 block text-[10px] font-bold uppercase">Agreed Fee Status</span>
-                <strong className="text-emerald-700 font-extrabold text-sm block">£{grossTotal.toFixed(2)}</strong>
-                <span className="text-[10px] font-semibold text-emerald-600 block">Advance Settlement Cleared ✓</span>
+                <strong className="text-emerald-700 font-extrabold text-sm block">Â£{grossTotal.toFixed(2)}</strong>
+                <span className="text-[10px] font-semibold text-emerald-600 block">Advance Settlement Cleared âœ“</span>
               </div>
 
               <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200">
@@ -980,7 +980,7 @@ export const CustomerTermsPage = () => {
                   </div>
                 )}
                 <div className="text-[11px] text-slate-500 font-mono">
-                  Signer IP: {currentAgreement?.signerIp || '86.142.19.42 (London, UK)'} • Cryptographic Checksum Verified
+                  Signer IP: {currentAgreement?.signerIp || '86.142.19.42 (London, UK)'} â€¢ Cryptographic Checksum Verified
                 </div>
               </div>
 
@@ -1017,7 +1017,7 @@ export const CustomerTermsPage = () => {
               {showClausesAccordion && (
                 <div className="p-5 bg-white text-xs text-slate-600 space-y-3.5 border-t border-slate-200">
                   <div className="text-[11px] text-slate-400 font-mono">
-                    Template: {activeTemplate.name} • Version: {activeTemplate.version} ({activeTemplate.year})
+                    Template: {activeTemplate.name} â€¢ Version: {activeTemplate.version} ({activeTemplate.year})
                   </div>
                   {(activeTemplate.clauses || activeTemplate.keyClauses || []).map((clause, idx) => (
                     <div key={idx} className="space-y-1">
@@ -1028,7 +1028,7 @@ export const CustomerTermsPage = () => {
                     </div>
                   ))}
                   <div className="pt-2 text-[10px] text-slate-400 border-t border-slate-100">
-                    Governing Body: {activeTemplate.governingBody} • Professional Indemnity Cap: {activeTemplate.piiCap}
+                    Governing Body: {activeTemplate.governingBody} â€¢ Professional Indemnity Cap: {activeTemplate.piiCap}
                   </div>
                 </div>
               )}
@@ -1103,7 +1103,7 @@ export const CustomerTermsPage = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#2563EB] bg-blue-50 px-2 py-0.5 rounded-md">
-                  Private Client Instruction • Ref #{jobNo}
+                  Private Client Instruction â€¢ Ref #{jobNo}
                 </span>
                 <h3 className="text-lg font-black text-[#0B1F4D] mt-1">
                   {propertyAddress}
@@ -1111,8 +1111,8 @@ export const CustomerTermsPage = () => {
               </div>
               <div className="text-right sm:text-right">
                 <span className="text-xs text-slate-500 block">Agreed Survey Fee</span>
-                <span className="text-xl font-black text-[#0B1F4D]">£{grossTotal.toFixed(2)}</span>
-                <span className="text-[10px] text-slate-400 block">(£{baseFee.toFixed(2)} + 20% UK VAT)</span>
+                <span className="text-xl font-black text-[#0B1F4D]">Â£{grossTotal.toFixed(2)}</span>
+                <span className="text-[10px] text-slate-400 block">(Â£{baseFee.toFixed(2)} + 20% UK VAT)</span>
               </div>
             </div>
 
@@ -1167,7 +1167,7 @@ export const CustomerTermsPage = () => {
                 Fees, Cancellation & Refunds
               </p>
               <p>
-                The total fixed fee of £{grossTotal.toFixed(2)} (inclusive of 20% VAT) is payable upon execution of these terms. Under the Consumer Contracts Regulations 2013, you hold a 14-day statutory right of cancellation.
+                The total fixed fee of Â£{grossTotal.toFixed(2)} (inclusive of 20% VAT) is payable upon execution of these terms. Under the Consumer Contracts Regulations 2013, you hold a 14-day statutory right of cancellation.
               </p>
               <p className="font-bold text-slate-900">
                 Professional Indemnity Cover
@@ -1272,7 +1272,7 @@ export const CustomerTermsPage = () => {
                   />
                   {!hasDrawn && (
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-slate-300 text-xs italic">
-                      Sign here ✍️
+                      Sign here âœï¸
                     </div>
                   )}
                 </div>
@@ -1361,11 +1361,11 @@ export const CustomerTermsPage = () => {
                 <div className="flex items-center justify-between p-3.5 bg-white rounded-xl border border-slate-200 text-xs">
                   <div>
                     <span className="text-[10px] text-slate-400 uppercase font-bold block">Fee Breakdown</span>
-                    <span className="text-slate-700 font-medium">Net: £{baseFee.toFixed(2)} + 20% VAT: £{vatAmount.toFixed(2)}</span>
+                    <span className="text-slate-700 font-medium">Net: Â£{baseFee.toFixed(2)} + 20% VAT: Â£{vatAmount.toFixed(2)}</span>
                   </div>
                   <div className="text-right">
                     <span className="text-[10px] text-slate-400 uppercase font-bold block">Total Amount Due</span>
-                    <strong className="text-emerald-700 font-extrabold text-base">£{grossTotal.toFixed(2)}</strong>
+                    <strong className="text-emerald-700 font-extrabold text-base">Â£{grossTotal.toFixed(2)}</strong>
                   </div>
                 </div>
 
@@ -1388,7 +1388,7 @@ export const CustomerTermsPage = () => {
 
                 {/* Important Compliance Callout */}
                 <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-[11px] text-amber-900 leading-relaxed font-medium">
-                  <strong>Notice:</strong> Marking "I have made a bank transfer" notifies NJS Admin to verify receipt of funds. Status will be marked as <strong>"Payment Claimed — Awaiting NJS Admin Verification"</strong>. To prevent unverified bookings, your invoice is NOT automatically marked as Paid.
+                  <strong>Notice:</strong> Marking "I have made a bank transfer" notifies NJS Admin to verify receipt of funds. Status will be marked as <strong>"Payment Claimed â€” Awaiting NJS Admin Verification"</strong>. To prevent unverified bookings, your invoice is NOT automatically marked as Paid.
                 </div>
 
                 {/* Submit Claim Button */}
@@ -1424,7 +1424,7 @@ export const CustomerTermsPage = () => {
               <div className="space-y-2">
                 <div className="flex justify-between text-slate-600">
                   <span>{surveyType}:</span>
-                  <span>£{baseFee.toFixed(2)}</span>
+                  <span>Â£{baseFee.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-slate-600">
                   <span>Direct Telephone Debrief:</span>
@@ -1432,22 +1432,22 @@ export const CustomerTermsPage = () => {
                 </div>
                 <div className="flex justify-between font-bold text-slate-800 pt-1 border-t border-slate-200">
                   <span>Subtotal ex VAT:</span>
-                  <span>£{baseFee.toFixed(2)}</span>
+                  <span>Â£{baseFee.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-slate-600">
                   <span>UK VAT (20%):</span>
-                  <span>£{vatAmount.toFixed(2)}</span>
+                  <span>Â£{vatAmount.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-sm font-black text-[#0B1F4D] pt-2 border-t border-slate-300">
                   <span>Gross Total Due:</span>
-                  <span className="text-emerald-700">£{grossTotal.toFixed(2)}</span>
+                  <span className="text-emerald-700">Â£{grossTotal.toFixed(2)}</span>
                 </div>
               </div>
 
               <div className="pt-3 border-t border-slate-200/80 text-[10px] text-slate-400 space-y-1">
-                <div>• Merchant: NJS Property Group Ltd</div>
-                <div>• 256-bit SSL Encrypted Payment</div>
-                <div>• Official VAT receipt dispatched to {user?.email || 'customer@demo.com'}</div>
+                <div>â€¢ Merchant: NJS Property Group Ltd</div>
+                <div>â€¢ 256-bit SSL Encrypted Payment</div>
+                <div>â€¢ Official VAT receipt dispatched to {user?.email || 'customer@demo.com'}</div>
               </div>
             </div>
           </div>
@@ -1464,13 +1464,13 @@ export const CustomerTermsPage = () => {
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-[11px] font-bold border border-amber-300">
               <Clock className="w-3.5 h-3.5 text-amber-600 animate-pulse" />
-              <span>Payment Claimed — Awaiting NJS Admin Verification</span>
+              <span>Payment Claimed â€” Awaiting NJS Admin Verification</span>
             </div>
             <h3 className="text-2xl font-black text-[#0B1F4D]">
-              Terms Signed • Transfer Notification Logged
+              Terms Signed â€¢ Transfer Notification Logged
             </h3>
             <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-              Your Terms of Engagement are legally executed. Our accounts desk will verify your payment of £{grossTotal.toFixed(2)} to our NJS client account (Sort Code: 23-05-80, Account: 46452283) and confirm your inspection appointment.
+              Your Terms of Engagement are legally executed. Our accounts desk will verify your payment of Â£{grossTotal.toFixed(2)} to our NJS client account (Sort Code: 23-05-80, Account: 46452283) and confirm your inspection appointment.
             </p>
           </div>
 
@@ -1678,7 +1678,7 @@ export const CustomerBookingsPage = () => {
             <div className="flex flex-col sm:flex-row md:flex-col items-start md:items-end justify-between gap-3 shrink-0 pt-3 md:pt-0 border-t md:border-t-0 border-slate-100">
               <div className="text-left md:text-right">
                 <span className="text-xs text-slate-400 block font-mono">Date & Slot</span>
-                <span className="text-xs font-bold text-slate-800 block">{b.date} • {b.timeSlot}</span>
+                <span className="text-xs font-bold text-slate-800 block">{b.date} â€¢ {b.timeSlot}</span>
                 <span className="text-xs font-semibold text-slate-600">Surveyor: {b.surveyor || 'Pending Allocation'}</span>
               </div>
 
@@ -1765,8 +1765,8 @@ export const CustomerBookingsPage = () => {
                 onChange={(e) => setSelectedSlot(e.target.value)}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-[#2563EB]/40 focus:bg-white"
               >
-                <option value="10:00 - 13:00 (Morning Inspection)">Morning: 10:00 – 13:00</option>
-                <option value="13:00 - 16:00 (Afternoon Inspection)">Afternoon: 13:00 – 16:00</option>
+                <option value="10:00 - 13:00 (Morning Inspection)">Morning: 10:00 â€“ 13:00</option>
+                <option value="13:00 - 16:00 (Afternoon Inspection)">Afternoon: 13:00 â€“ 16:00</option>
                 <option value="Full Day Flexible Access">Full Day Flexible Access</option>
               </select>
             </div>
@@ -1870,9 +1870,9 @@ export const CustomerQuotationsPage = () => {
       property: `${j.property || ''}${j.location ? `, ${j.location}` : ''}`,
       surveyType: j.surveyType,
       hasFee,
-      net: hasFee ? `£${net.toFixed(2)}` : 'Pending Estimation',
-      vat: hasFee ? `£${vat.toFixed(2)}` : '—',
-      total: hasFee ? `£${total.toFixed(2)}` : 'Pending Quotation',
+      net: hasFee ? `Â£${net.toFixed(2)}` : 'Pending Estimation',
+      vat: hasFee ? `Â£${vat.toFixed(2)}` : 'â€”',
+      total: hasFee ? `Â£${total.toFixed(2)}` : 'Pending Quotation',
       date: j.date || new Date().toLocaleDateString('en-GB'),
       status: j.termsStatus === 'Signed'
         ? 'Terms Signed & Active'
@@ -1918,9 +1918,9 @@ export const CustomerQuotationsPage = () => {
         property: `${q.property || ''}${q.location ? `, ${q.location}` : ''}`,
         surveyType: q.surveyType || 'RICS Level 2 Home Survey',
         hasFee,
-        net: hasFee ? `£${net.toFixed(2)}` : 'Pending Estimation',
-        vat: hasFee ? `£${vat.toFixed(2)}` : '—',
-        total: hasFee ? `£${total.toFixed(2)}` : 'Pending Quotation',
+        net: hasFee ? `Â£${net.toFixed(2)}` : 'Pending Estimation',
+        vat: hasFee ? `Â£${vat.toFixed(2)}` : 'â€”',
+        total: hasFee ? `Â£${total.toFixed(2)}` : 'Pending Quotation',
         date: q.date || new Date().toLocaleDateString('en-GB'),
         status: q.termsStatus === 'Signed'
           ? 'Terms Signed & Active'
@@ -1971,9 +1971,9 @@ export const CustomerQuotationsPage = () => {
         property: `${l.property || ''}${l.location ? `, ${l.location}` : ''}`,
         surveyType: l.enquiry || 'RICS Level 2 Home Survey (Homebuyer)',
         hasFee,
-        net: hasFee ? `£${net.toFixed(2)}` : 'Pending Estimation',
-        vat: hasFee ? `£${vat.toFixed(2)}` : '—',
-        total: hasFee ? `£${total.toFixed(2)}` : 'Pending Quotation',
+        net: hasFee ? `Â£${net.toFixed(2)}` : 'Pending Estimation',
+        vat: hasFee ? `Â£${vat.toFixed(2)}` : 'â€”',
+        total: hasFee ? `Â£${total.toFixed(2)}` : 'Pending Quotation',
         date: l.created || new Date().toLocaleDateString('en-GB'),
         status: isAccepted ? 'Quotation Accepted' : hasFee ? 'Open Proposal' : 'Under Review by NJS Practice',
         isAccepted,
@@ -2017,9 +2017,9 @@ export const CustomerQuotationsPage = () => {
         inclusions.serviceName ||
         'RICS Level 2 Home Survey',
       hasFee,
-      net: hasFee ? `£${fee.toFixed(2)}` : 'Pending Estimation',
-      vat: hasFee ? `£${vat.toFixed(2)}` : '—',
-      total: hasFee ? `£${total.toFixed(2)}` : 'Pending Quotation',
+      net: hasFee ? `Â£${fee.toFixed(2)}` : 'Pending Estimation',
+      vat: hasFee ? `Â£${vat.toFixed(2)}` : 'â€”',
+      total: hasFee ? `Â£${total.toFixed(2)}` : 'Pending Quotation',
       date: q.date || (q.createdAt ? new Date(q.createdAt).toLocaleDateString('en-GB') : new Date().toLocaleDateString('en-GB')),
       status: isAccepted ? 'Quotation Accepted' : hasFee ? 'Open Proposal' : 'Under Review by NJS Practice',
       isAccepted,
@@ -2042,9 +2042,9 @@ export const CustomerQuotationsPage = () => {
           jobId: urlQuoteRef || `JOB-2026-${Date.now().toString().slice(-4)}`,
           property: urlProp || 'Subject Property',
           surveyType: urlSurvey || 'RICS Level 3 Building Survey',
-          net: urlFee ? `£${(parseFloat(urlFee) / 1.2).toFixed(2)}` : '£850.00',
-          vat: urlFee ? `£${(parseFloat(urlFee) - parseFloat(urlFee) / 1.2).toFixed(2)}` : '£170.00',
-          total: urlFee ? `£${parseFloat(urlFee).toFixed(2)}` : '£1020.00',
+          net: urlFee ? `Â£${(parseFloat(urlFee) / 1.2).toFixed(2)}` : 'Â£850.00',
+          vat: urlFee ? `Â£${(parseFloat(urlFee) - parseFloat(urlFee) / 1.2).toFixed(2)}` : 'Â£170.00',
+          total: urlFee ? `Â£${parseFloat(urlFee).toFixed(2)}` : 'Â£1020.00',
           date: new Date().toLocaleDateString('en-GB'),
           status: 'Open Proposal',
           isAccepted: false,
@@ -2227,7 +2227,7 @@ export const CustomerQuotationsPage = () => {
                   <h4 className="text-base font-bold text-slate-900">{q.property}</h4>
                   <p className="text-xs text-[#2563EB] font-semibold mt-0.5">{q.surveyType}</p>
                   <div className="text-xs text-slate-400 mt-2">
-                    Valid: <strong>{q.validUntil}</strong> • Issued on {q.date}
+                    Valid: <strong>{q.validUntil}</strong> â€¢ Issued on {q.date}
                   </div>
                 </div>
 
@@ -2602,16 +2602,16 @@ export const CustomerInvoicesPage = () => {
           invNo: inv.invoiceNumber || `INV-2026-${String(inv.id).padStart(3, '0')}`,
           jobRef: inv.job?.reference || (inv.jobId ? `JOB-2026-${inv.jobId}` : `INV-${inv.id}`),
           property: inv.job?.propertyAddress || user?.address || 'Subject Property',
-          service: inv.job?.serviceType || 'Homebuyer Survey – Level 2',
+          service: inv.job?.serviceType || 'Homebuyer Survey â€“ Level 2',
           date: inv.paidAt
             ? new Date(inv.paidAt).toLocaleDateString('en-GB')
             : (inv.createdAt ? new Date(inv.createdAt).toLocaleDateString('en-GB') : '24/11/2026'),
           netAmount: net,
           vatAmount: vat,
           grossTotal: total,
-          net: net > 0 ? `£${net.toFixed(2)}` : 'Not available',
-          vat: vat > 0 ? `£${vat.toFixed(2)}` : '£0.00',
-          total: total > 0 ? `£${total.toFixed(2)}` : 'Pending Quote',
+          net: net > 0 ? `Â£${net.toFixed(2)}` : 'Not available',
+          vat: vat > 0 ? `Â£${vat.toFixed(2)}` : 'Â£0.00',
+          total: total > 0 ? `Â£${total.toFixed(2)}` : 'Pending Quote',
           status: isPaid ? 'Paid' : inv.status === 'CLAIMED' ? 'Claimed' : 'Unpaid',
           isPaid,
           isClaimed: inv.status === 'CLAIMED',
@@ -2661,14 +2661,14 @@ export const CustomerInvoicesPage = () => {
         invNo: `INV-2026-${String(j.id || j.jobNo || idx + 1).replace(/[^0-9]/g, '') || '001'}`,
         jobRef: j.id || j.jobNo || `JOB-${idx + 1}`,
         property: `${j.property || j.propertyAddress || 'Subject Property'}${j.location ? `, ${j.location}` : ''}`,
-        service: j.surveyType || 'Homebuyer Survey – Level 2',
+        service: j.surveyType || 'Homebuyer Survey â€“ Level 2',
         date: j.date || '24/11/2026',
         netAmount: net,
         vatAmount: vat,
         grossTotal: total,
-        net: net > 0 ? `£${net.toFixed(2)}` : 'Not available',
-        vat: vat > 0 ? `£${vat.toFixed(2)}` : '£0.00',
-        total: total > 0 ? `£${total.toFixed(2)}` : 'Pending Quote',
+        net: net > 0 ? `Â£${net.toFixed(2)}` : 'Not available',
+        vat: vat > 0 ? `Â£${vat.toFixed(2)}` : 'Â£0.00',
+        total: total > 0 ? `Â£${total.toFixed(2)}` : 'Pending Quote',
         status: isPaid ? 'Paid' : isClaimed ? 'Payment Claimed' : 'Unpaid',
         isPaid,
         isClaimed,
@@ -2747,7 +2747,7 @@ export const CustomerInvoicesPage = () => {
           {
             id: Date.now(),
             time: `${new Date().toLocaleDateString('en-GB')}, ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`,
-            text: `Customer ${user?.name || 'Client'} marked bank transfer of £${settlingInvoice.grossTotal.toFixed(2)} for invoice ${settlingInvoice.invNo} (Ref: ${transferProofRef || 'N/A'}). Status: Payment Claimed — Awaiting NJS Admin Verification.`,
+            text: `Customer ${user?.name || 'Client'} marked bank transfer of Â£${settlingInvoice.grossTotal.toFixed(2)} for invoice ${settlingInvoice.invNo} (Ref: ${transferProofRef || 'N/A'}). Status: Payment Claimed â€” Awaiting NJS Admin Verification.`,
           },
         ],
       });
@@ -2761,7 +2761,7 @@ export const CustomerInvoicesPage = () => {
       addToast({
         type: 'info',
         title: 'Bank Transfer Claim Submitted',
-        message: `Status updated to: Payment Claimed — Awaiting NJS Admin Verification for ${settlingInvoice.total}. NJS accounts desk will reconcile funds.`,
+        message: `Status updated to: Payment Claimed â€” Awaiting NJS Admin Verification for ${settlingInvoice.total}. NJS accounts desk will reconcile funds.`,
       });
     }, 800);
   };
@@ -2782,7 +2782,7 @@ export const CustomerInvoicesPage = () => {
           </div>
           <div>
             <div className="text-xs font-semibold text-slate-500">Total Invoiced</div>
-            <div className="text-lg font-black text-slate-900 font-mono">£{totalInvoiced.toFixed(2)}</div>
+            <div className="text-lg font-black text-slate-900 font-mono">Â£{totalInvoiced.toFixed(2)}</div>
           </div>
         </div>
 
@@ -2792,7 +2792,7 @@ export const CustomerInvoicesPage = () => {
           </div>
           <div>
             <div className="text-xs font-semibold text-slate-500">Settled & Cleared</div>
-            <div className="text-lg font-black text-emerald-700 font-mono">£{totalSettled.toFixed(2)}</div>
+            <div className="text-lg font-black text-emerald-700 font-mono">Â£{totalSettled.toFixed(2)}</div>
           </div>
         </div>
 
@@ -2802,7 +2802,7 @@ export const CustomerInvoicesPage = () => {
           </div>
           <div>
             <div className="text-xs font-semibold text-slate-500">Outstanding Balance</div>
-            <div className="text-lg font-black text-slate-900 font-mono">£{balanceDue.toFixed(2)}</div>
+            <div className="text-lg font-black text-slate-900 font-mono">Â£{balanceDue.toFixed(2)}</div>
           </div>
         </div>
 
@@ -2856,12 +2856,12 @@ export const CustomerInvoicesPage = () => {
                     {inv.isPaid ? (
                       <>
                         <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                        <span>Paid &amp; Settled ✓</span>
+                        <span>Paid &amp; Settled âœ“</span>
                       </>
                     ) : inv.isClaimed ? (
                       <>
                         <Clock className="w-3 h-3 text-amber-600 animate-pulse" />
-                        <span>Payment Claimed — Awaiting NJS Admin Verification</span>
+                        <span>Payment Claimed â€” Awaiting NJS Admin Verification</span>
                       </>
                     ) : (
                       <>
@@ -2887,7 +2887,7 @@ export const CustomerInvoicesPage = () => {
                   ) : inv.isClaimed ? (
                     <span className="text-amber-700 font-semibold flex items-center gap-1">
                       <Clock className="w-3.5 h-3.5" />
-                      <span>Bank transfer notification submitted — awaiting NJS accounts verification</span>
+                      <span>Bank transfer notification submitted â€” awaiting NJS accounts verification</span>
                     </span>
                   ) : (
                     <span className="text-rose-600 font-bold">
@@ -2974,7 +2974,7 @@ export const CustomerInvoicesPage = () => {
           footer={
             <div className="flex items-center justify-between w-full">
               <span className="text-[11px] text-slate-500 font-medium">
-                Official NJS Practice Client Account • Beneficiary: NJS PROPERTY GROUP LTD
+                Official NJS Practice Client Account â€¢ Beneficiary: NJS PROPERTY GROUP LTD
               </span>
               <button
                 type="button"
@@ -3072,7 +3072,7 @@ export const CustomerInvoicesPage = () => {
 
               {/* Status Compliance Notice */}
               <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-[11px] text-amber-900 leading-relaxed font-medium">
-                <strong>Notice:</strong> Clicking "I have made a bank transfer" notifies NJS Admin to verify receipt of funds. Status will be marked as <strong>"Payment Claimed — Awaiting NJS Admin Verification"</strong>. To prevent unverified bookings, your invoice is NOT automatically marked as Paid until verified by our accounts team.
+                <strong>Notice:</strong> Clicking "I have made a bank transfer" notifies NJS Admin to verify receipt of funds. Status will be marked as <strong>"Payment Claimed â€” Awaiting NJS Admin Verification"</strong>. To prevent unverified bookings, your invoice is NOT automatically marked as Paid until verified by our accounts team.
               </div>
 
               {/* Submit Claim Button with Exact User Text */}
@@ -3105,7 +3105,7 @@ export const CustomerInvoicesPage = () => {
           isOpen={Boolean(viewingReceipt)}
           onClose={() => setViewingReceipt(null)}
           title="Official VAT Invoice Receipt"
-          subtitle={`HMRC VAT Compliance Record • ${viewingReceipt.invNo}`}
+          subtitle={`HMRC VAT Compliance Record â€¢ ${viewingReceipt.invNo}`}
           maxWidth="max-w-xl"
           footer={
             <div className="flex items-center justify-between w-full">
@@ -3195,7 +3195,7 @@ export const CustomerInvoicesPage = () => {
                   Authorised Client Signatory: <strong className="text-slate-900">{user?.name}</strong>
                 </span>
                 <span className="text-[10px] text-emerald-700 font-medium block">
-                  ✔ Certified compliant under UK Electronic Communications Act 2000
+                  âœ” Certified compliant under UK Electronic Communications Act 2000
                 </span>
               </div>
               <div>
@@ -3364,10 +3364,10 @@ export const CustomerReportsPage = () => {
                 </div>
                 <h4 className="text-base font-bold text-slate-900">{r.property}</h4>
                 <div className="text-xs text-slate-500 font-mono">
-                  {r.title} • {r.size} • Uploaded {r.date}
+                  {r.title} â€¢ {r.size} â€¢ Uploaded {r.date}
                 </div>
                 <div className="text-xs text-slate-700 font-medium pt-1">
-                  Surveyor: <strong>{r.surveyor}</strong> • {r.conditionRating}
+                  Surveyor: <strong>{r.surveyor}</strong> â€¢ {r.conditionRating}
                 </div>
               </div>
             </div>
@@ -3455,7 +3455,7 @@ export const CustomerReportsPage = () => {
             </div>
 
             <div className="text-xs font-bold text-slate-700">
-              {promptRating === 5 ? 'Excellent ★★★★★' : `${promptRating} Stars Selected`}
+              {promptRating === 5 ? 'Excellent â˜…â˜…â˜…â˜…â˜…' : `${promptRating} Stars Selected`}
             </div>
 
             <textarea
@@ -3486,7 +3486,7 @@ export const CustomerReportsPage = () => {
                       {
                         id: Date.now(),
                         time: new Date().toLocaleDateString('en-GB') + ', ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
-                        text: `⭐ Customer submitted ${promptRating}-star verified Trustpilot review: "${promptFeedback || 'Excellent turnaround and thorough inspection.'}"`,
+                        text: `â­ Customer submitted ${promptRating}-star verified Trustpilot review: "${promptFeedback || 'Excellent turnaround and thorough inspection.'}"`,
                       },
                       ...(reviewPromptJob.activityLog || []),
                     ],
@@ -3816,7 +3816,7 @@ export const CustomerTrackSurveyPage = () => {
                     ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                     : 'bg-blue-100 text-blue-800 border border-blue-200'
                 }`}>
-                  {currentStep === 10 ? 'Completed ✓' : (myJob?.status || 'Active')}
+                  {currentStep === 10 ? 'Completed âœ“' : (myJob?.status || 'Active')}
                 </span>
               </div>
             </div>
@@ -3837,7 +3837,7 @@ export const CustomerTrackSurveyPage = () => {
                 const isDone = j.status === 'Completed' || (j.timelineStep || 0) >= 10 || String(j.stage || '').toUpperCase() === 'COMPLETE';
                 return (
                   <option key={j.id} value={j.id}>
-                    {isDone ? '✓ Completed: ' : idx === 0 ? '★ Active: ' : '📋 History: '} {j.surveyType} — {j.property || j.location} ({j.id}){isDone ? ' [Report Delivered]' : ''}
+                    {isDone ? 'âœ“ Completed: ' : idx === 0 ? 'â˜… Active: ' : 'ðŸ“‹ History: '} {j.surveyType} â€” {j.property || j.location} ({j.id}){isDone ? ' [Report Delivered]' : ''}
                   </option>
                 );
               })}
@@ -3856,7 +3856,7 @@ export const CustomerTrackSurveyPage = () => {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-blue-900 bg-blue-100 px-2 py-0.5 rounded-md border border-blue-200">
-                  Stage 2 Ready • Action Required
+                  Stage 2 Ready â€¢ Action Required
                 </span>
                 <span className="text-xs font-bold text-slate-700">Formal Proposal Issued</span>
               </div>
@@ -4092,7 +4092,7 @@ export const CustomerAppointmentDetailsPage = () => {
               <div className="text-lg font-black text-[#0B1F4D]">{currentJob.date || 'Confirmed Schedule'}</div>
               <div className="text-slate-700 font-bold flex items-center gap-1.5">
                 <Clock className="w-4 h-4 text-[#2563EB]" />
-                <span>{currentJob.timeSlot || '10:00 AM – 13:00 PM'}</span>
+                <span>{currentJob.timeSlot || '10:00 AM â€“ 13:00 PM'}</span>
               </div>
               <p className="text-[11px] text-slate-500 pt-1">
                 The surveyor conducts a meticulous 2 to 3 hour inspection including loft voids, subfloors, and grounds.
@@ -4931,8 +4931,8 @@ export const CustomerMessagesPage = () => {
                 </div>
                 <p className="text-[11px] text-slate-400 font-medium truncate">
                   {activeContact?.online
-                    ? `Online • Active Direct Channel`
-                    : `Offline • Last seen, ${activeContact?.lastSeen || activeContact?.time || 'recently'}`}
+                    ? `Online â€¢ Active Direct Channel`
+                    : `Offline â€¢ Last seen, ${activeContact?.lastSeen || activeContact?.time || 'recently'}`}
                 </p>
               </div>
             </div>
@@ -5093,7 +5093,7 @@ export const CustomerReviewPage = () => {
           {
             id: Date.now(),
             time: new Date().toLocaleDateString('en-GB') + ', ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
-            text: `⭐ Customer submitted ${rating}-star verified Trustpilot review: "${reviewText || 'Excellent service and clear survey report.'}"`,
+            text: `â­ Customer submitted ${rating}-star verified Trustpilot review: "${reviewText || 'Excellent service and clear survey report.'}"`,
           },
           ...(completedJob.activityLog || []),
         ],
@@ -5164,7 +5164,7 @@ export const CustomerReviewPage = () => {
               "{reviewText || completedJob?.reviewFeedback || 'Excellent survey turnaround and clear advice.'}"
             </p>
             <div className="text-[10px] text-slate-500 font-medium pt-1 border-t border-slate-200/60">
-              Surveyor: <strong>{completedJob?.surveyor || 'Assigned Surveyor'}</strong> • {completedJob?.surveyType || 'RICS Level 2 Home Survey'}
+              Surveyor: <strong>{completedJob?.surveyor || 'Assigned Surveyor'}</strong> â€¢ {completedJob?.surveyType || 'RICS Level 2 Home Survey'}
             </div>
           </div>
 
@@ -5192,7 +5192,7 @@ export const CustomerReviewPage = () => {
         <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-8 space-y-6 text-center">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
             <Star className="w-4 h-4 fill-emerald-600 text-emerald-600" />
-            <span>Trustpilot Verified Partner • Rated 4.9 / 5.0</span>
+            <span>Trustpilot Verified Partner â€¢ Rated 4.9 / 5.0</span>
           </div>
 
           <div>
@@ -5221,7 +5221,7 @@ export const CustomerReviewPage = () => {
           </div>
 
           <div className="text-xs text-slate-600 font-bold">
-            {rating === 5 ? 'Excellent ★★★★★' : `${rating} Stars Selected`}
+            {rating === 5 ? 'Excellent â˜…â˜…â˜…â˜…â˜…' : `${rating} Stars Selected`}
           </div>
 
           <textarea
@@ -5346,7 +5346,7 @@ export const CustomerPreviousSurveysPage = () => {
                 </span>
                 <h4 className="text-sm font-bold text-slate-900 mt-1">{s.propertyAddress || s.property}</h4>
                 <p className="text-xs text-slate-500">
-                  {s.serviceType || s.type} • Surveyor: {s.surveyor?.name || s.surveyor || 'Chartered Surveyor'} • Completed {s.inspectionDate ? new Date(s.inspectionDate).toLocaleDateString('en-GB') : s.date}
+                  {s.serviceType || s.type} â€¢ Surveyor: {s.surveyor?.name || s.surveyor || 'Chartered Surveyor'} â€¢ Completed {s.inspectionDate ? new Date(s.inspectionDate).toLocaleDateString('en-GB') : s.date}
                 </p>
               </div>
 
@@ -5660,9 +5660,9 @@ export const CustomerSupportPage = () => {
                     onChange={(e) => setPriority(e.target.value)}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0B1F4D]"
                   >
-                    <option value="Normal">Normal — Standard response</option>
-                    <option value="High">High — Survey inspection in &lt; 48h</option>
-                    <option value="Urgent">Urgent — Impending exchange deadline</option>
+                    <option value="Normal">Normal â€” Standard response</option>
+                    <option value="High">High â€” Survey inspection in &lt; 48h</option>
+                    <option value="Urgent">Urgent â€” Impending exchange deadline</option>
                   </select>
                 </div>
               </div>
@@ -5786,7 +5786,7 @@ export const CustomerSupportPage = () => {
                 >
                   {phone}
                 </a>
-                <span className="text-[11px] text-slate-500 block mt-0.5">Monday – Friday: 08:30 – 18:00</span>
+                <span className="text-[11px] text-slate-500 block mt-0.5">Monday â€“ Friday: 08:30 â€“ 18:00</span>
               </div>
 
               <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
@@ -5825,7 +5825,7 @@ export const CustomerSupportPage = () => {
               <div>
                 <p className="font-bold text-slate-800">When will my report arrive?</p>
                 <p className="mt-0.5 text-slate-500">
-                  Level 2 &amp; Level 3 reports are typically delivered via your portal within 3–5 business days following physical on-site inspection.
+                  Level 2 &amp; Level 3 reports are typically delivered via your portal within 3â€“5 business days following physical on-site inspection.
                 </p>
               </div>
 

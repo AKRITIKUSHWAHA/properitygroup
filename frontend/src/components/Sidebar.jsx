@@ -33,8 +33,8 @@ import {
   Handshake,
 } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
-import { ROLE_NAVIGATION } from '../mock/navigation';
-import { useRolePermissions } from '../mock/permissions';
+import { ROLE_NAVIGATION } from '../data/navigation';
+import { useRolePermissions } from '../data/permissions';
 import { customerMessagesApi, customerQuotationsApi } from '../api/customerApi';
 
 // Icon map for dynamically rendering Lucide icons by string name

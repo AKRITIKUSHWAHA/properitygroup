@@ -16,8 +16,8 @@ import {
   Search,
 } from 'lucide-react';
 import { Modal } from '../common/Modal';
-import { SURVEYORS, useJobs, normalizeToUKDate } from '../../mock/jobs';
-import { useLeads } from '../../mock/leads';
+import { SURVEYORS, useJobs, normalizeToUKDate } from '../../data/jobs';
+import { useLeads } from '../../data/leads';
 import { adminSurveyorsApi, adminCrmAndLeadsApi } from '../../api/adminApi';
 
 export const NewBookingModal = ({ isOpen, onClose, onSubmit, surveyors = [], initialDate = '' }) => {
@@ -305,11 +305,11 @@ export const NewBookingModal = ({ isOpen, onClose, onSubmit, surveyors = [], ini
       canBook: canBook,
       timelineStep: canBook ? 6 : 3,
       propertyDetails: {
-        value: '£750,000',
+        value: 'Â£750,000',
         bedrooms: '3 Bedrooms, 2 Bathrooms',
         tenure: 'Freehold',
         listedBuilding: 'None',
-        accessDetails: [formData.accessType, formData.keyRef, formData.conciergeCode ? `Concierge/Code: ${formData.conciergeCode}` : ''].filter(Boolean).join(' • '),
+        accessDetails: [formData.accessType, formData.keyRef, formData.conciergeCode ? `Concierge/Code: ${formData.conciergeCode}` : ''].filter(Boolean).join(' â€¢ '),
         yearBuilt: 'c. 1950',
         propertyType: 'Residential Property',
       },
@@ -396,7 +396,7 @@ export const NewBookingModal = ({ isOpen, onClose, onSubmit, surveyors = [], ini
               <option value="">-- Choose from Leads ({availableLeads.length}) --</option>
               {availableLeads.map((l) => (
                 <option key={l.id} value={l.id}>
-                  {l.name} {l.property ? `• ${l.property.slice(0, 25)}` : ''} ({l.id})
+                  {l.name} {l.property ? `â€¢ ${l.property.slice(0, 25)}` : ''} ({l.id})
                 </option>
               ))}
             </select>
@@ -492,14 +492,14 @@ export const NewBookingModal = ({ isOpen, onClose, onSubmit, surveyors = [], ini
                         </div>
                         {lead.property && (
                           <div className="text-[11px] text-slate-600 truncate mt-0.5">
-                            📍 {lead.property}{lead.location ? `, ${lead.location}` : ''}
+                            ðŸ“ {lead.property}{lead.location ? `, ${lead.location}` : ''}
                           </div>
                         )}
                         <div className="text-[10px] text-slate-400 truncate mt-0.5 flex items-center gap-2">
                           {lead.email && <span>{lead.email}</span>}
-                          {lead.phone && <span>• {lead.phone}</span>}
+                          {lead.phone && <span>â€¢ {lead.phone}</span>}
                           {lead.surveyType && (
-                            <span className="text-blue-600 font-medium">• {lead.surveyType}</span>
+                            <span className="text-blue-600 font-medium">â€¢ {lead.surveyType}</span>
                           )}
                         </div>
                       </div>
@@ -629,7 +629,7 @@ export const NewBookingModal = ({ isOpen, onClose, onSubmit, surveyors = [], ini
           <div className="p-3.5 bg-amber-50 border border-amber-300 rounded-2xl flex items-start gap-2.5 text-xs text-amber-950 animate-in fade-in">
             <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <div>
-              <span className="font-extrabold text-amber-900">⚠️ Surveyor Double-Booking Detected:</span>
+              <span className="font-extrabold text-amber-900">âš ï¸ Surveyor Double-Booking Detected:</span>
               <p className="mt-0.5 leading-relaxed">
                 <strong>{selectedSurveyor.name}</strong> already has job <strong>{conflictJob.jobNo}</strong> scheduled on <strong>{formData.date}</strong> at <strong>{conflictJob.timeSlot}</strong> for <em>{conflictJob.property}</em>. Please select an alternate slot or reassign to avoid surveyor overlap.
               </p>

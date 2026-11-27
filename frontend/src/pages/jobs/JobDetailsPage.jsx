@@ -33,19 +33,19 @@ import {
   ExternalLink,
   Calendar,
 } from 'lucide-react';
-import { useJobs } from '../../mock/jobs';
-import { useQuotes } from '../../mock/quotes';
+import { useJobs } from '../../data/jobs';
+import { useQuotes } from '../../data/quotes';
 import { api } from '../../api/apiClient';
 import { StatusPill } from '../../components/common/StatusPill';
 import { Modal } from '../../components/common/Modal';
 import { useToast } from '../../components/ToastContext';
 import { ClientProfileModal } from '../../components/crm/ClientProfileModal';
-import { useClientProfiles } from '../../mock/clientProfiles';
-import { useEmailAutomations } from '../../mock/emailAutomations';
+import { useClientProfiles } from '../../data/clientProfiles';
+import { useEmailAutomations } from '../../data/emailAutomations';
 import { RecordBacsPaymentModal } from '../../components/crm/RecordBacsPaymentModal';
 import { RescheduleModal } from '../../components/crm/RescheduleModal';
 import { SendTermsModal } from '../../components/crm/SendTermsModal';
-import { useMessages } from '../../mock/messages';
+import { useMessages } from '../../data/messages';
 import { downloadTermsPDF, downloadInvoicePDF, downloadReportPDF } from '../../utils/pdfGenerator';
 import { downloadProtectedFile } from '../../api/apiClient';
 import {
@@ -329,7 +329,7 @@ export const JobDetailsPage = () => {
         {
           id: Date.now(),
           time: new Date().toLocaleDateString('en-GB'),
-          text: `Offline BACS payment of £${bacsData.amount.toFixed(2)} recorded (Ref: ${bacsData.reference}). Official HMRC VAT receipt generated.`,
+          text: `Offline BACS payment of Â£${bacsData.amount.toFixed(2)} recorded (Ref: ${bacsData.reference}). Official HMRC VAT receipt generated.`,
         },
         ...(job.activityLog || []),
       ],
@@ -379,7 +379,7 @@ export const JobDetailsPage = () => {
         surveyDate: job.date || '27/10/2026',
         surveyorName: job.surveyor || 'Assigned Surveyor',
         surveyType: job.surveyType,
-        valuation: job.propertyDetails?.value || '£1,450,000',
+        valuation: job.propertyDetails?.value || 'Â£1,450,000',
       });
     } else if (docNameLower.includes('terms') || docNameLower.includes('signed') || docTypeLower.includes('legal')) {
       downloadTermsPDF({
@@ -387,7 +387,7 @@ export const JobDetailsPage = () => {
         clientName: job.customer,
         property: `${job.property}, ${job.location}`,
         surveyType: job.surveyType,
-        agreedFee: `£${totalAmount.toFixed(2)} (inc. 20% VAT)`,
+        agreedFee: `Â£${totalAmount.toFixed(2)} (inc. 20% VAT)`,
         signatureType: 'drawn',
         signatureValue: 'Verified Digital Signature',
         surveyorName: job.surveyor || 'Assigned Surveyor',
@@ -494,7 +494,7 @@ export const JobDetailsPage = () => {
 
     if (emailResult && emailResult.wasSent && emailResult.emailRecord) {
       updatedEmails = [emailResult.emailRecord, ...updatedEmails];
-      emailActivityText = ` • Auto-email sent: "${emailResult.emailRecord.subject}"`;
+      emailActivityText = ` â€¢ Auto-email sent: "${emailResult.emailRecord.subject}"`;
     }
 
     const newActivity = {
@@ -513,7 +513,7 @@ export const JobDetailsPage = () => {
       extraActivity = {
         id: Date.now() + 1,
         time: new Date().toLocaleDateString('en-GB') + ', ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
-        text: `⭐ Automated Trustpilot review invitation triggered for ${job.customerEmail || 'customer@demo.com'} (Stage 6/6 Final Report Release).`,
+        text: `â­ Automated Trustpilot review invitation triggered for ${job.customerEmail || 'customer@demo.com'} (Stage 6/6 Final Report Release).`,
       };
     }
 
@@ -811,16 +811,16 @@ export const JobDetailsPage = () => {
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-xs text-slate-500 flex-wrap">
             <span>NJS Property Group</span>
-            <span>›</span>
+            <span>â€º</span>
             <span>Admin CRM</span>
-            <span>›</span>
+            <span>â€º</span>
             <button
               onClick={() => navigate(backPath)}
               className="text-[#2563EB] hover:underline font-bold cursor-pointer"
             >
               Survey Jobs
             </button>
-            <span>›</span>
+            <span>â€º</span>
             <span className="font-bold text-[#0B1F4D] font-mono">{job.jobNo}</span>
           </div>
           <h2 className="text-xl font-extrabold text-[#0B1F4D] tracking-tight">
@@ -844,7 +844,7 @@ export const JobDetailsPage = () => {
             <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
               SurveyBooker Pipeline
             </span>
-            <span className="text-xs text-slate-300">•</span>
+            <span className="text-xs text-slate-300">â€¢</span>
             <span className="text-xs font-mono text-slate-300">ID: {job.jobNo}</span>
           </div>
           <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/30">
@@ -967,7 +967,7 @@ export const JobDetailsPage = () => {
                 title="View / Re-verify BACS payment receipt"
               >
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>BACS Payment Verified ✓</span>
+                <span>BACS Payment Verified âœ“</span>
               </button>
             )}
 
@@ -1094,7 +1094,7 @@ export const JobDetailsPage = () => {
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-slate-700 leading-relaxed m-0">
-                Client has settled the advance survey fee (£{job?.quote?.baseFee || 650}.00). Please liaise with the vendor or selling agent to confirm on-site inspection timing.
+                Client has settled the advance survey fee (Â£{job?.quote?.baseFee || 650}.00). Please liaise with the vendor or selling agent to confirm on-site inspection timing.
               </p>
               <div className="flex items-center gap-3 pt-2">
                 <button
@@ -1313,7 +1313,7 @@ export const JobDetailsPage = () => {
                       <span>Trustpilot Review Automation</span>
                       {job.reviewSubmitted ? (
                         <span className="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded-full font-bold">
-                          Verified Review Received ★★★★★
+                          Verified Review Received â˜…â˜…â˜…â˜…â˜…
                         </span>
                       ) : (
                         <span className="text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-300 px-2 py-0.5 rounded-full font-bold">
@@ -1344,7 +1344,7 @@ export const JobDetailsPage = () => {
                             {
                               id: Date.now(),
                               time: new Date().toLocaleDateString('en-GB') + ', ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
-                              text: `⭐ Trustpilot review reminder email re-sent to ${job.customerEmail || 'customer@demo.com'}.`,
+                              text: `â­ Trustpilot review reminder email re-sent to ${job.customerEmail || 'customer@demo.com'}.`,
                             },
                             ...(job.activityLog || []),
                           ],
@@ -1409,7 +1409,7 @@ export const JobDetailsPage = () => {
                   <div className="font-bold text-slate-900 flex items-center gap-1.5">
                     <span>Trustpilot Review Automation</span>
                     <span className="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded-full font-bold">
-                      Verified Review Received ★★★★★
+                      Verified Review Received â˜…â˜…â˜…â˜…â˜…
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-600 mt-0.5">
@@ -1510,7 +1510,7 @@ export const JobDetailsPage = () => {
               <div className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl">
                 <span className="text-slate-500 font-medium">Estimated Value:</span>
                 <span className="font-extrabold text-[#0B1F4D] font-mono text-sm">
-                  {job.propertyDetails?.value || '£750,000'}
+                  {job.propertyDetails?.value || 'Â£750,000'}
                 </span>
               </div>
 
@@ -1557,7 +1557,7 @@ export const JobDetailsPage = () => {
                 Quotation Breakdown
               </h3>
               <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                GBP (£) UK
+                GBP (Â£) UK
               </span>
             </div>
 
@@ -1565,7 +1565,7 @@ export const JobDetailsPage = () => {
               <div className="flex items-center justify-between text-slate-600">
                 <span>Base Survey Fee ({job.surveyType}):</span>
                 <span className="font-bold text-slate-900 font-mono">
-                  £{(job.quote?.baseFee || 650).toFixed(2)}
+                  Â£{(job.quote?.baseFee || 650).toFixed(2)}
                 </span>
               </div>
 
@@ -1573,14 +1573,14 @@ export const JobDetailsPage = () => {
                 <div key={i} className="flex items-center justify-between text-slate-600 pl-2 border-l-2 border-blue-200">
                   <span className="text-[11px] truncate">{extra.name}:</span>
                   <span className="font-mono text-slate-800 font-semibold">
-                    +£{extra.amount.toFixed(2)}
+                    +Â£{extra.amount.toFixed(2)}
                   </span>
                 </div>
               ))}
 
               <div className="flex items-center justify-between text-emerald-700 font-medium pt-1 border-t border-slate-100">
                 <span>Promotional Discount:</span>
-                <span className="font-mono font-bold">-£{(job.quote?.discount || 0).toFixed(2)}</span>
+                <span className="font-mono font-bold">-Â£{(job.quote?.discount || 0).toFixed(2)}</span>
               </div>
 
               {(() => {
@@ -1596,14 +1596,14 @@ export const JobDetailsPage = () => {
                     <div className="flex items-center justify-between text-slate-500 pt-1">
                       <span>Subtotal (Net):</span>
                       <span className="font-mono font-bold text-slate-800">
-                        £{net.toFixed(2)}
+                        Â£{net.toFixed(2)}
                       </span>
                     </div>
 
                     <div className="flex items-center justify-between text-slate-500">
                       <span>UK Standard VAT (20%):</span>
                       <span className="font-mono font-bold text-slate-800">
-                        £{tax.toFixed(2)}
+                        Â£{tax.toFixed(2)}
                       </span>
                     </div>
 
@@ -1616,7 +1616,7 @@ export const JobDetailsPage = () => {
                         <span className="text-[10px] text-slate-400">Inclusive of VAT</span>
                       </div>
                       <div className="text-lg font-black text-emerald-700 font-mono">
-                        £{gross.toFixed(2)}
+                        Â£{gross.toFixed(2)}
                       </div>
                     </div>
                   </>
@@ -1891,7 +1891,7 @@ export const JobDetailsPage = () => {
                     <h5 className="text-xs font-bold text-slate-900 line-clamp-2 leading-tight">
                       {doc.name}
                     </h5>
-                    <div className="text-[10px] text-slate-400 mt-1">{doc.size} • {doc.date}</div>
+                    <div className="text-[10px] text-slate-400 mt-1">{doc.size} â€¢ {doc.date}</div>
                   </div>
 
                   <div className="mt-4 pt-2 border-t border-slate-200/60 flex items-center justify-between text-xs font-semibold text-[#2563EB]">
@@ -2128,7 +2128,7 @@ export const JobDetailsPage = () => {
                   <div className="font-bold text-slate-900 flex items-center gap-1.5">
                     <span>Trustpilot Review Automation</span>
                     <span className="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded-full font-bold">
-                      Verified Review Received ★★★★★
+                      Verified Review Received â˜…â˜…â˜…â˜…â˜…
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-600 mt-0.5">
@@ -2160,7 +2160,7 @@ export const JobDetailsPage = () => {
       >
         <div className="space-y-4 text-xs">
           <div>
-            <label className="font-bold text-slate-700 block mb-1">Base Survey Fee (£)</label>
+            <label className="font-bold text-slate-700 block mb-1">Base Survey Fee (Â£)</label>
             <input
               type="number"
               value={quoteForm.baseFee}
@@ -2172,7 +2172,7 @@ export const JobDetailsPage = () => {
           <div className="space-y-2 pt-2 border-t border-slate-100">
             <span className="font-bold text-slate-700 block">Optional Valuation &amp; Defect Extras:</span>
             <label className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
-              <span>Drone Roof &amp; Flashing Inspection (+£120.00)</span>
+              <span>Drone Roof &amp; Flashing Inspection (+Â£120.00)</span>
               <input
                 type="checkbox"
                 checked={quoteForm.droneExtra}
@@ -2181,7 +2181,7 @@ export const JobDetailsPage = () => {
               />
             </label>
             <label className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
-              <span>Same-Day Verbal Debrief by Surveyor (+£50.00)</span>
+              <span>Same-Day Verbal Debrief by Surveyor (+Â£50.00)</span>
               <input
                 type="checkbox"
                 checked={quoteForm.debriefExtra}
@@ -2190,7 +2190,7 @@ export const JobDetailsPage = () => {
               />
             </label>
             <label className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
-              <span>Thermal Imaging Defect Assessment (+£150.00)</span>
+              <span>Thermal Imaging Defect Assessment (+Â£150.00)</span>
               <input
                 type="checkbox"
                 checked={quoteForm.thermalExtra}
@@ -2201,7 +2201,7 @@ export const JobDetailsPage = () => {
           </div>
 
           <div className="pt-2 border-t border-slate-100">
-            <label className="font-bold text-slate-700 block mb-1">Promotional Discount (£)</label>
+            <label className="font-bold text-slate-700 block mb-1">Promotional Discount (Â£)</label>
             <input
               type="number"
               value={quoteForm.discount}
@@ -2214,7 +2214,7 @@ export const JobDetailsPage = () => {
           <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl flex items-center justify-between">
             <span className="font-bold text-[#0B1F4D]">Total Fee (Inc. 20% VAT):</span>
             <span className="font-black text-sm text-blue-700 font-mono">
-              £{totalAmount.toFixed(2)}
+              Â£{totalAmount.toFixed(2)}
             </span>
           </div>
 
@@ -2258,7 +2258,7 @@ export const JobDetailsPage = () => {
                 addToast({
                   type: 'success',
                   title: 'Quotation Updated',
-                  message: `New total £${totalAmount.toFixed(2)} (inc. 20% VAT) confirmed across system.`,
+                  message: `New total Â£${totalAmount.toFixed(2)} (inc. 20% VAT) confirmed across system.`,
                 });
               }}
               className="px-5 py-2 bg-[#0B1F4D] text-white rounded-xl font-bold cursor-pointer hover:bg-[#162E6E] transition-all"
@@ -2285,7 +2285,7 @@ export const JobDetailsPage = () => {
           isOpen={!!viewingEmail}
           onClose={() => setViewingEmail(null)}
           title={viewingEmail.subject}
-          subtitle={`Dispatched to ${viewingEmail.to} • ${viewingEmail.date}`}
+          subtitle={`Dispatched to ${viewingEmail.to} â€¢ ${viewingEmail.date}`}
           maxWidth="max-w-2xl"
           footer={
             <div className="flex items-center justify-between w-full">

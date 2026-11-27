@@ -24,7 +24,7 @@ import { Table } from '../../components/common/Table';
 import { Modal } from '../../components/common/Modal';
 import { useToast } from '../../components/ToastContext';
 import { adminQuotationsAndPaymentsApi } from '../../api/adminApi';
-import { useQuotes } from '../../mock/quotes';
+import { useQuotes } from '../../data/quotes';
 import { ClientProfileModal } from '../../components/crm/ClientProfileModal';
 import { RecordBacsPaymentModal } from '../../components/crm/RecordBacsPaymentModal';
 import { downloadInvoicePDF } from '../../utils/pdfGenerator';
@@ -612,7 +612,7 @@ export const AdminQuotesPage = () => {
       addToast({
         type: 'success',
         title: 'Quotation Price Updated',
-        message: `Quote ${editingQuote.refNo || editingQuote.id} price updated to £${editTotalIncVat.toFixed(2)} (inc. 20% VAT).`,
+        message: `Quote ${editingQuote.refNo || editingQuote.id} price updated to Â£${editTotalIncVat.toFixed(2)} (inc. 20% VAT).`,
       });
 
       setIsEditModalOpen(false);
@@ -635,7 +635,7 @@ export const AdminQuotesPage = () => {
       addToast({
         type: 'success',
         title: 'Quotation Price Updated',
-        message: `Quote ${editingQuote.refNo || editingQuote.id} updated to £${editTotalIncVat.toFixed(2)}.`,
+        message: `Quote ${editingQuote.refNo || editingQuote.id} updated to Â£${editTotalIncVat.toFixed(2)}.`,
       });
       setIsEditModalOpen(false);
       setEditingQuote(null);
@@ -675,7 +675,7 @@ export const AdminQuotesPage = () => {
     addToast({
       type: 'info',
       title: 'Rate Card Fee Applied',
-      message: `Computed £${base.toFixed(2)} based on ${calcBeds}, ${calcEra}, and ${calcType}.`,
+      message: `Computed Â£${base.toFixed(2)} based on ${calcBeds}, ${calcEra}, and ${calcType}.`,
     });
   };
 
@@ -860,7 +860,7 @@ export const AdminQuotesPage = () => {
     addToast({
       type: 'success',
       title: 'Quotation Generated',
-      message: `${newId} for £${formTotalIncVat.toFixed(2)} issued to ${newQuote.client}.`,
+      message: `${newId} for Â£${formTotalIncVat.toFixed(2)} issued to ${newQuote.client}.`,
     });
   };
 
@@ -980,12 +980,12 @@ export const AdminQuotesPage = () => {
   const renderStatusBadge = (status, row) => {
     switch (status) {
       case 'Claimed':
-      case 'Claimed — Verification Pending':
+      case 'Claimed â€” Verification Pending':
       case 'BACS_CLAIMED':
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs">
             <Clock className="w-3 h-3 text-amber-600 animate-pulse" />
-            <span>Claimed — Verification Pending</span>
+            <span>Claimed â€” Verification Pending</span>
           </span>
         );
       case 'Paid':
@@ -1107,10 +1107,10 @@ export const AdminQuotesPage = () => {
       render: (val, row) => (
         <div className="font-mono min-w-0">
           <div className="font-black text-xs sm:text-sm text-[#0B1F4D]">
-            £{Number(val || 0).toFixed(2)}
+            Â£{Number(val || 0).toFixed(2)}
           </div>
           <div className="text-[10px] text-slate-500 truncate">
-            Net £{Number(row.amountExVat || 0).toFixed(2)} + £{Number(row.vatAmount || 0).toFixed(2)} VAT
+            Net Â£{Number(row.amountExVat || 0).toFixed(2)} + Â£{Number(row.vatAmount || 0).toFixed(2)} VAT
           </div>
         </div>
       ),
@@ -1195,7 +1195,7 @@ export const AdminQuotesPage = () => {
           </div>
           <div className="mt-1 flex items-baseline gap-1.5">
             <span className="text-xl sm:text-2xl font-bold tracking-tight text-emerald-700">
-              £{totalSettledRevenue.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              Â£{totalSettledRevenue.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
           </div>
           <p className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">
@@ -1215,7 +1215,7 @@ export const AdminQuotesPage = () => {
           </div>
           <div className="mt-1 flex items-baseline gap-1.5">
             <span className="text-xl sm:text-2xl font-bold tracking-tight text-amber-700">
-              £{totalOutstanding.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              Â£{totalOutstanding.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
           </div>
           <p className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">
@@ -1235,7 +1235,7 @@ export const AdminQuotesPage = () => {
           </div>
           <div className="mt-1 flex items-baseline gap-1.5">
             <span className="text-xl sm:text-2xl font-bold tracking-tight text-[#0B1F4D]">
-              £{averageQuoteFee.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              Â£{averageQuoteFee.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
           </div>
           <p className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">
@@ -1327,7 +1327,7 @@ export const AdminQuotesPage = () => {
               className="px-5 py-2 rounded-xl bg-[#0B1F4D] text-white text-xs font-bold hover:bg-[#162E6E] shadow-sm flex items-center gap-1.5 cursor-pointer"
             >
               <Send className="w-3.5 h-3.5" />
-              Issue Quotation (£{formTotalIncVat.toFixed(2)})
+              Issue Quotation (Â£{formTotalIncVat.toFixed(2)})
             </button>
           </>
         }
@@ -1480,7 +1480,7 @@ export const AdminQuotesPage = () => {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block font-semibold text-slate-700 mb-1">
-                Base Fee (£ ex VAT) *
+                Base Fee (Â£ ex VAT) *
               </label>
               <input
                 type="number"
@@ -1495,7 +1495,7 @@ export const AdminQuotesPage = () => {
 
             <div>
               <label className="block font-semibold text-slate-700 mb-1">
-                Discount (£ ex VAT)
+                Discount (Â£ ex VAT)
               </label>
               <input
                 type="number"
@@ -1532,7 +1532,7 @@ export const AdminQuotesPage = () => {
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <label className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white cursor-pointer transition-colors">
-                <span className="font-medium text-slate-700">Drone Roof &amp; Flashing (+£120.00)</span>
+                <span className="font-medium text-slate-700">Drone Roof &amp; Flashing (+Â£120.00)</span>
                 <input
                   type="checkbox"
                   name="droneExtra"
@@ -1543,7 +1543,7 @@ export const AdminQuotesPage = () => {
               </label>
 
               <label className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white cursor-pointer transition-colors">
-                <span className="font-medium text-slate-700">Same-Day Verbal Debrief (+£50.00)</span>
+                <span className="font-medium text-slate-700">Same-Day Verbal Debrief (+Â£50.00)</span>
                 <input
                   type="checkbox"
                   name="debriefExtra"
@@ -1554,7 +1554,7 @@ export const AdminQuotesPage = () => {
               </label>
 
               <label className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white cursor-pointer transition-colors">
-                <span className="font-medium text-slate-700">Thermal Imaging Scan (+£150.00)</span>
+                <span className="font-medium text-slate-700">Thermal Imaging Scan (+Â£150.00)</span>
                 <input
                   type="checkbox"
                   name="thermalExtra"
@@ -1565,7 +1565,7 @@ export const AdminQuotesPage = () => {
               </label>
 
               <label className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white cursor-pointer transition-colors">
-                <span className="font-medium text-slate-700">Weekend Site Inspection (+£80.00)</span>
+                <span className="font-medium text-slate-700">Weekend Site Inspection (+Â£80.00)</span>
                 <input
                   type="checkbox"
                   name="weekendExtra"
@@ -1581,31 +1581,31 @@ export const AdminQuotesPage = () => {
           <div className="p-4 rounded-2xl bg-[#0B1F4D]/5 border border-[#0B1F4D]/15 space-y-1.5 font-mono">
             <div className="flex justify-between text-slate-600">
               <span>Base Survey Fee:</span>
-              <span>£{(parseFloat(formData.baseFee) || 0).toFixed(2)}</span>
+              <span>Â£{(parseFloat(formData.baseFee) || 0).toFixed(2)}</span>
             </div>
             {formExtrasTotal > 0 && (
               <div className="flex justify-between text-blue-600">
                 <span>Selected Extras:</span>
-                <span>+£{formExtrasTotal.toFixed(2)}</span>
+                <span>+Â£{formExtrasTotal.toFixed(2)}</span>
               </div>
             )}
             {parseFloat(formData.discount) > 0 && (
               <div className="flex justify-between text-emerald-600">
                 <span>Promotional Discount:</span>
-                <span>-£{(parseFloat(formData.discount) || 0).toFixed(2)}</span>
+                <span>-Â£{(parseFloat(formData.discount) || 0).toFixed(2)}</span>
               </div>
             )}
             <div className="flex justify-between font-bold text-slate-800 pt-1 border-t border-slate-200/80">
               <span>Amount ex VAT (Net Subtotal):</span>
-              <span>£{formSubtotalExVat.toFixed(2)}</span>
+              <span>Â£{formSubtotalExVat.toFixed(2)}</span>
             </div>
             <div className="flex justify-between text-slate-600">
               <span>UK VAT (20%):</span>
-              <span>£{formVat20.toFixed(2)}</span>
+              <span>Â£{formVat20.toFixed(2)}</span>
             </div>
             <div className="flex justify-between text-base font-black text-[#0B1F4D] pt-1.5 border-t border-slate-300">
               <span>Live Quotation Total:</span>
-              <span className="text-emerald-700">£{formTotalIncVat.toFixed(2)}</span>
+              <span className="text-emerald-700">Â£{formTotalIncVat.toFixed(2)}</span>
             </div>
           </div>
         </form>
@@ -1642,7 +1642,7 @@ export const AdminQuotesPage = () => {
                   className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-900 text-xs font-bold transition-colors cursor-pointer"
                 >
                   <Pencil className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Edit Fee (£{selectedQuoteDetail.totalAmount?.toFixed(2)})</span>
+                  <span>Edit Fee (Â£{selectedQuoteDetail.totalAmount?.toFixed(2)})</span>
                 </button>
 
                 <button
@@ -1671,29 +1671,29 @@ export const AdminQuotesPage = () => {
             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2 font-mono">
               <div className="flex justify-between text-slate-600">
                 <span>Base Survey Fee ({selectedQuoteDetail.surveyType}):</span>
-                <span>£{selectedQuoteDetail.baseFee.toFixed(2)}</span>
+                <span>Â£{selectedQuoteDetail.baseFee.toFixed(2)}</span>
               </div>
               {selectedQuoteDetail.extras.map((extra, idx) => (
                 <div key={idx} className="flex justify-between text-slate-500 pl-2">
                   <span>+ {extra.name}:</span>
-                  <span>£{extra.amount.toFixed(2)}</span>
+                  <span>Â£{extra.amount.toFixed(2)}</span>
                 </div>
               ))}
               <div className="flex justify-between text-emerald-700">
                 <span>Discount Applied:</span>
-                <span>-£{selectedQuoteDetail.discount.toFixed(2)}</span>
+                <span>-Â£{selectedQuoteDetail.discount.toFixed(2)}</span>
               </div>
               <div className="flex justify-between font-bold text-slate-800 pt-1 border-t border-slate-200">
                 <span>Amount ex VAT:</span>
-                <span>£{selectedQuoteDetail.amountExVat.toFixed(2)}</span>
+                <span>Â£{selectedQuoteDetail.amountExVat.toFixed(2)}</span>
               </div>
               <div className="flex justify-between text-slate-600">
                 <span>UK Standard VAT (20%):</span>
-                <span>£{selectedQuoteDetail.vatAmount.toFixed(2)}</span>
+                <span>Â£{selectedQuoteDetail.vatAmount.toFixed(2)}</span>
               </div>
               <div className="flex justify-between font-black text-sm text-[#0B1F4D] pt-2 border-t border-slate-300">
                 <span>Total Fee (inc. VAT):</span>
-                <span className="text-emerald-700">£{selectedQuoteDetail.totalAmount.toFixed(2)}</span>
+                <span className="text-emerald-700">Â£{selectedQuoteDetail.totalAmount.toFixed(2)}</span>
               </div>
             </div>
 
@@ -1732,7 +1732,7 @@ export const AdminQuotesPage = () => {
                   }}
                   className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-colors cursor-pointer"
                 >
-                  Mark Paid (£{selectedQuoteDetail.totalAmount.toFixed(2)})
+                  Mark Paid (Â£{selectedQuoteDetail.totalAmount.toFixed(2)})
                 </button>
               </div>
             )}
@@ -1770,7 +1770,7 @@ export const AdminQuotesPage = () => {
                 className="px-5 py-2 rounded-xl bg-[#0B1F4D] text-white text-xs font-bold hover:bg-[#162E6E] disabled:opacity-60 shadow-sm flex items-center gap-1.5 cursor-pointer"
               >
                 <Pencil className="w-3.5 h-3.5 text-amber-300" />
-                <span>{isSavingEdit ? 'Saving Changes...' : `Save & Update Quote (£${editTotalIncVat.toFixed(2)})`}</span>
+                <span>{isSavingEdit ? 'Saving Changes...' : `Save & Update Quote (Â£${editTotalIncVat.toFixed(2)})`}</span>
               </button>
             </>
           }
@@ -1785,7 +1785,7 @@ export const AdminQuotesPage = () => {
               </div>
               <div className="text-right">
                 <span className="text-[10px] text-slate-400 font-bold uppercase block">Original Total</span>
-                <span className="font-mono font-bold text-sm text-[#0B1F4D]">£{editingQuote.totalAmount?.toFixed(2)}</span>
+                <span className="font-mono font-bold text-sm text-[#0B1F4D]">Â£{editingQuote.totalAmount?.toFixed(2)}</span>
               </div>
             </div>
 
@@ -1814,10 +1814,10 @@ export const AdminQuotesPage = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Base Fee (£ ex. VAT) *
+                  Base Fee (Â£ ex. VAT) *
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3 top-2.5 text-slate-400 font-bold">£</span>
+                  <span className="absolute left-3 top-2.5 text-slate-400 font-bold">Â£</span>
                   <input
                     type="number"
                     step="10"
@@ -1832,10 +1832,10 @@ export const AdminQuotesPage = () => {
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Promotional Discount (£ ex. VAT)
+                  Promotional Discount (Â£ ex. VAT)
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3 top-2.5 text-slate-400 font-bold">£</span>
+                  <span className="absolute left-3 top-2.5 text-slate-400 font-bold">Â£</span>
                   <input
                     type="number"
                     step="5"
@@ -1852,25 +1852,25 @@ export const AdminQuotesPage = () => {
             <div className="p-4 rounded-2xl bg-[#0B1F4D]/5 border border-[#0B1F4D]/15 space-y-2 font-mono">
               <div className="flex justify-between text-slate-600">
                 <span>Base Survey Fee:</span>
-                <span>£{editBaseFee.toFixed(2)}</span>
+                <span>Â£{editBaseFee.toFixed(2)}</span>
               </div>
               {editDiscount > 0 && (
                 <div className="flex justify-between text-emerald-600 font-bold">
                   <span>Promotional Discount:</span>
-                  <span>-£{editDiscount.toFixed(2)}</span>
+                  <span>-Â£{editDiscount.toFixed(2)}</span>
                 </div>
               )}
               <div className="flex justify-between font-bold text-slate-800 pt-1.5 border-t border-slate-200">
                 <span>Net Subtotal (ex. VAT):</span>
-                <span>£{editSubtotalExVat.toFixed(2)}</span>
+                <span>Â£{editSubtotalExVat.toFixed(2)}</span>
               </div>
               <div className="flex justify-between text-slate-600">
                 <span>UK VAT @ 20%:</span>
-                <span>+£{editVat20.toFixed(2)}</span>
+                <span>+Â£{editVat20.toFixed(2)}</span>
               </div>
               <div className="flex justify-between text-base font-black text-[#0B1F4D] pt-2 border-t border-slate-300">
                 <span>New Quoted Gross Total:</span>
-                <span className="text-emerald-700 text-lg">£{editTotalIncVat.toFixed(2)}</span>
+                <span className="text-emerald-700 text-lg">Â£{editTotalIncVat.toFixed(2)}</span>
               </div>
             </div>
           </form>

@@ -14,7 +14,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { Button } from '../common/Button';
-import { getStoredLeads, saveStoredLeads } from '../../mock/leads';
+import { getStoredLeads, saveStoredLeads } from '../../data/leads';
 import { dispatchAutoQuoteForLead } from '../../services/autoQuoteService';
 
 export function InstantQuoteCalculator({ onComplete }) {
@@ -114,8 +114,8 @@ export function InstantQuoteCalculator({ onComplete }) {
       status: 'Quoted',
       created: new Date().toLocaleDateString('en-GB'),
       owner: 'Sarah Jenkins',
-      estimatedValue: `£${selectedPrice}.00`,
-      quotedAmount: `£${selectedPrice}.00`,
+      estimatedValue: `Â£${selectedPrice}.00`,
+      quotedAmount: `Â£${selectedPrice}.00`,
       quoteDate: new Date().toLocaleDateString('en-GB'),
       quoteReference: ref,
       autoQuoteSent: true,
@@ -248,11 +248,11 @@ export function InstantQuoteCalculator({ onComplete }) {
                 onChange={(e) => setApproxValue(e.target.value)}
                 className="widget-select"
               >
-                <option value="under-350k">Up to £350,000</option>
-                <option value="350-500k">£350,000 – £500,000</option>
-                <option value="500-750k">£500,000 – £750,000</option>
-                <option value="750-1m">£750,000 – £1,000,000</option>
-                <option value="over-1m">Over £1,000,000</option>
+                <option value="under-350k">Up to Â£350,000</option>
+                <option value="350-500k">Â£350,000 â€“ Â£500,000</option>
+                <option value="500-750k">Â£500,000 â€“ Â£750,000</option>
+                <option value="750-1m">Â£750,000 â€“ Â£1,000,000</option>
+                <option value="over-1m">Over Â£1,000,000</option>
               </select>
             </div>
 
@@ -308,13 +308,13 @@ export function InstantQuoteCalculator({ onComplete }) {
               </div>
               <p className="choice-desc">For conventional homes in reasonable order (post-1900).</p>
               <div className="choice-price">
-                <span className="price-num">£{prices.level2}</span>
+                <span className="price-num">Â£{prices.level2}</span>
                 <span className="price-vat">Fixed Fee Inc. VAT</span>
               </div>
               <div className="choice-features">
-                <span>✓ Traffic-Light Condition Ratings</span>
-                <span>✓ Visual Structural &amp; Roof Check</span>
-                <span>✓ Direct Surveyor Telephone Debrief</span>
+                <span>âœ“ Traffic-Light Condition Ratings</span>
+                <span>âœ“ Visual Structural &amp; Roof Check</span>
+                <span>âœ“ Direct Surveyor Telephone Debrief</span>
               </div>
             </div>
 
@@ -329,13 +329,13 @@ export function InstantQuoteCalculator({ onComplete }) {
               </div>
               <p className="choice-desc">For period, Victorian, altered, or large homes needing structural analysis.</p>
               <div className="choice-price">
-                <span className="price-num">£{prices.level3}</span>
+                <span className="price-num">Â£{prices.level3}</span>
                 <span className="price-vat">Fixed Fee Inc. VAT</span>
               </div>
               <div className="choice-features">
-                <span>✓ In-Depth Structural &amp; Timber Audit</span>
-                <span>✓ Prioritized Repair Schedule</span>
-                <span>✓ Estimated Remediation Guidance</span>
+                <span>âœ“ In-Depth Structural &amp; Timber Audit</span>
+                <span>âœ“ Prioritized Repair Schedule</span>
+                <span>âœ“ Estimated Remediation Guidance</span>
               </div>
             </div>
           </div>
@@ -378,7 +378,7 @@ export function InstantQuoteCalculator({ onComplete }) {
               onClick={() => setStep(1)}
               className="widget-back-btn"
             >
-              ← Back
+              â† Back
             </button>
             <button
               type="submit"
@@ -389,7 +389,7 @@ export function InstantQuoteCalculator({ onComplete }) {
                 <span>Generating Official Quote...</span>
               ) : (
                 <>
-                  <span>Dispatch Official Quote (£{selectedSurvey === 'level-2' ? prices.level2 : prices.level3})</span>
+                  <span>Dispatch Official Quote (Â£{selectedSurvey === 'level-2' ? prices.level2 : prices.level3})</span>
                   <ArrowRight size={16} className="ml-2" />
                 </>
               )}
@@ -434,12 +434,12 @@ export function InstantQuoteCalculator({ onComplete }) {
             <div className="ref-row">
               <span className="ref-label">Fixed Fee (Inc. VAT):</span>
               <span className="ref-val highlight-green">
-                £{selectedSurvey === 'level-2' ? prices.level2 : prices.level3}.00
+                Â£{selectedSurvey === 'level-2' ? prices.level2 : prices.level3}.00
               </span>
             </div>
             <div className="ref-row">
               <span className="ref-label">Estimated Turnaround:</span>
-              <span className="ref-val">3 – 5 Working Days</span>
+              <span className="ref-val">3 â€“ 5 Working Days</span>
             </div>
           </div>
 

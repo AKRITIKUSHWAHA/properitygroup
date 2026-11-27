@@ -13,8 +13,8 @@ import {
   Send
 } from 'lucide-react';
 import { useToast } from '../ToastContext';
-import { useJobs, SURVEYORS } from '../../mock/jobs';
-import { useClientProfiles } from '../../mock/clientProfiles';
+import { useJobs, SURVEYORS } from '../../data/jobs';
+import { useClientProfiles } from '../../data/clientProfiles';
 import { adminSurveyJobsApi, adminSurveyorsApi } from '../../api/adminApi';
 import { emitNotification } from '../../utils/notificationService';
 
@@ -191,7 +191,7 @@ export const RescheduleModal = ({ isOpen, onClose, job, onRescheduled, activeSur
     emitNotification({
       role: 'CUSTOMER',
       userId: job.clientId || job.userId,
-      title: `📅 Inspection Booked: ${targetSurveyorObj ? targetSurveyorObj.name : 'Surveyor'}`,
+      title: `ðŸ“… Inspection Booked: ${targetSurveyorObj ? targetSurveyorObj.name : 'Surveyor'}`,
       desc: `Physical inspection of ${job.property || job.location} scheduled for ${formattedDate} (${selectedSlot}).`,
       type: 'booking',
       link: '/customer/appointment-details',
@@ -310,7 +310,7 @@ export const RescheduleModal = ({ isOpen, onClose, job, onRescheduled, activeSur
             >
               {surveyorList.map((s) => (
                 <option key={s.id} value={s.name}>
-                  {s.name} — {s.credentials} ({s.postcodes})
+                  {s.name} â€” {s.credentials} ({s.postcodes})
                 </option>
               ))}
             </select>

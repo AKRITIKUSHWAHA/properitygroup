@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ROLE_NAVIGATION } from '../mock/navigation';
+import { ROLE_NAVIGATION } from '../data/navigation';
 import { useToast } from '../components/ToastContext';
 import { authApi } from '../api/authApi';
 import { siteConfig } from '../config/siteConfig';

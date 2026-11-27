@@ -29,7 +29,7 @@ import { Table } from '../../components/common/Table';
 import { Modal } from '../../components/common/Modal';
 import { useToast } from '../../components/ToastContext';
 import { ClientProfileModal } from '../../components/crm/ClientProfileModal';
-import { useClientProfiles } from '../../mock/clientProfiles';
+import { useClientProfiles } from '../../data/clientProfiles';
 import { RolePermissionsManager } from '../../components/admin/RolePermissionsManager';
 import { adminUsersAndRolesApi, adminSurveyorsApi, adminCrmAndLeadsApi } from '../../api/adminApi';
 
@@ -90,10 +90,10 @@ export const AdminUsersPage = () => {
           const updatedDate = u.updatedAt ? new Date(u.updatedAt) : null;
           const formattedCreated = createdDate && !isNaN(createdDate.getTime())
             ? createdDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
-            : '—';
+            : 'â€”';
           const formattedLastActive = updatedDate && !isNaN(updatedDate.getTime())
             ? `${updatedDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}, ${updatedDate.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
-            : '—';
+            : 'â€”';
 
           const defaultRoleOrg = u.role === 'ADMIN'
             ? 'NJS Property Group HQ'
@@ -110,7 +110,7 @@ export const AdminUsersPage = () => {
             roleLabel: roleLabelMap[u.role] || u.role,
             org: resolvedOrg,
             status: u.status === 'ACTIVE' ? 'Active' : (u.status === 'BLOCKED' ? 'Blocked' : 'Inactive'),
-            phone: u.phone || '—',
+            phone: u.phone || 'â€”',
             createdAt: formattedCreated,
             rawCreatedAt: u.createdAt,
             lastLogin: formattedLastActive,
@@ -240,7 +240,7 @@ export const AdminUsersPage = () => {
         id: `USR-${String(users.length + 1).padStart(2, '0')}`,
         name: formData.name.trim(),
         email: cleanEmail,
-        phone: cleanPhone || '—',
+        phone: cleanPhone || 'â€”',
         role: formData.role,
         roleLabel: roleMap[formData.role] || 'User',
         org: defaultOrg,
@@ -298,10 +298,10 @@ export const AdminUsersPage = () => {
   const getUserPassword = () => null;
 
   const getUserPhone = (email) => {
-    if (!email) return '—';
+    if (!email) return 'â€”';
     const cleanEmail = email.toLowerCase().trim();
     const matched = users.find((u) => (u.email || '').toLowerCase().trim() === cleanEmail);
-    return matched?.phone || '—';
+    return matched?.phone || 'â€”';
   };
 
   const [editingUser, setEditingUser] = useState(null);
@@ -361,11 +361,11 @@ export const AdminUsersPage = () => {
 
   const handleEditUser = (user) => {
     setEditingUser(user);
-    const cleanPhone = (user.phone && user.phone !== '—') ? user.phone : (getUserPhone(user.email) !== '—' ? getUserPhone(user.email) : '');
+    const cleanPhone = (user.phone && user.phone !== 'â€”') ? user.phone : (getUserPhone(user.email) !== 'â€”' ? getUserPhone(user.email) : '');
     const defaultRoleOrg = user.role === 'super_admin'
       ? 'NJS Property Group HQ'
       : (user.role === 'surveyor' ? 'NJS Chartered Surveyors Practice' : 'Private Client');
-    const cleanOrg = (user.org && user.org !== '—') ? user.org : defaultRoleOrg;
+    const cleanOrg = (user.org && user.org !== 'â€”') ? user.org : defaultRoleOrg;
 
     setEditFormData({
       name: user.name,
@@ -398,7 +398,7 @@ export const AdminUsersPage = () => {
           ? {
               ...u,
               name: editFormData.name.trim(),
-              phone: cleanPhone || u.phone || '—',
+              phone: cleanPhone || u.phone || 'â€”',
               role: editFormData.role,
               roleLabel: roleMap[editFormData.role] || u.roleLabel,
               org: cleanOrg || u.org,
@@ -573,14 +573,14 @@ export const AdminUsersPage = () => {
       sortable: false,
       className: 'w-[16%] min-w-[130px]',
       render: (val, row) => {
-        const phone = (val && val !== '—') ? val : getUserPhone(row.email);
-        return phone && phone !== '—' ? (
+        const phone = (val && val !== 'â€”') ? val : getUserPhone(row.email);
+        return phone && phone !== 'â€”' ? (
           <span className="inline-flex items-center gap-1.5 text-slate-700 font-mono text-[11px]">
             <Phone className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
             <span>{phone}</span>
           </span>
         ) : (
-          <span className="text-slate-400 text-xs">—</span>
+          <span className="text-slate-400 text-xs">â€”</span>
         );
       },
     },
@@ -606,7 +606,7 @@ export const AdminUsersPage = () => {
       header: 'Organisation / Practice',
       sortable: true,
       className: 'w-[20%] min-w-[140px] text-xs text-slate-700 font-medium',
-      render: (val) => (val && val !== '—') ? val : <span className="text-slate-400">—</span>,
+      render: (val) => (val && val !== 'â€”') ? val : <span className="text-slate-400">â€”</span>,
     },
     {
       key: 'status',
@@ -1232,11 +1232,11 @@ export const AdminUsersPage = () => {
                 <span className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Contact Phone</span>
                 <span className="font-bold text-slate-800 flex items-center gap-1 font-mono text-xs">
                   <Phone className="w-3.5 h-3.5 text-blue-600" />
-                  <span>{(viewingUser.phone && viewingUser.phone !== '—') ? viewingUser.phone : 'Not provided'}</span>
+                  <span>{(viewingUser.phone && viewingUser.phone !== 'â€”') ? viewingUser.phone : 'Not provided'}</span>
                 </span>
               </div>
 
-              {viewingUser.org && viewingUser.org !== '—' && (
+              {viewingUser.org && viewingUser.org !== 'â€”' && (
                 <div className="p-3 bg-slate-50/80 rounded-xl border border-slate-100">
                   <span className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Organisation / Practice</span>
                   <span className="font-semibold text-slate-800 flex items-center gap-1 truncate">
@@ -1250,11 +1250,11 @@ export const AdminUsersPage = () => {
                 <span className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Account Created</span>
                 <span className="font-semibold text-slate-700 flex items-center gap-1">
                   <Calendar className="w-3.5 h-3.5 text-slate-500" />
-                  <span>{viewingUser.createdAt && viewingUser.createdAt !== '19 Nov 2026' ? viewingUser.createdAt : '—'}</span>
+                  <span>{viewingUser.createdAt && viewingUser.createdAt !== '19 Nov 2026' ? viewingUser.createdAt : 'â€”'}</span>
                 </span>
               </div>
 
-              {viewingUser.lastLogin && viewingUser.lastLogin !== '—' && viewingUser.lastLogin !== 'Active Today' && (
+              {viewingUser.lastLogin && viewingUser.lastLogin !== 'â€”' && viewingUser.lastLogin !== 'Active Today' && (
                 <div className="p-3 bg-slate-50/80 rounded-xl border border-slate-100">
                   <span className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Last Updated</span>
                   <span className="font-semibold text-slate-700 flex items-center gap-1">

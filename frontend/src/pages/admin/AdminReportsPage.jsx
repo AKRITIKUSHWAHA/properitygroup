@@ -26,7 +26,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { Table } from '../../components/common/Table';
 import { Modal } from '../../components/common/Modal';
 import { useToast } from '../../components/ToastContext';
-import { useJobs } from '../../mock/jobs';
+import { useJobs } from '../../data/jobs';
 import { adminReportsAndAnalyticsApi, adminSurveyorsApi } from '../../api/adminApi';
 
 // 3-Dot Dropdown Menu for Surveyor Performance Table
@@ -286,11 +286,11 @@ export const AdminReportsPage = () => {
 
   // Dynamic KPI Metrics based on live backend database metrics (Real Data Only)
   const kpiData = useMemo(() => {
-    const rev = backendMetrics?.settledRevenue || '£0';
+    const rev = backendMetrics?.settledRevenue || 'Â£0';
     const completed = backendMetrics?.completedReports !== undefined ? backendMetrics.completedReports : 0;
     const conv = backendMetrics?.conversionRate || '0%';
-    const sla = backendMetrics?.turnaroundTime || '—';
-    const passRate = backendMetrics?.qaAuditPassRate || '—';
+    const sla = backendMetrics?.turnaroundTime || 'â€”';
+    const passRate = backendMetrics?.qaAuditPassRate || 'â€”';
 
     return {
       revenue: rev,
@@ -300,9 +300,9 @@ export const AdminReportsPage = () => {
       survChange: `${backendMetrics?.totalJobs || completed} Total Dispatched`,
       conversion: conv,
       convChange: 'Quotes to Job Conversion',
-      slaCount: sla !== '—' ? String(sla).replace(/[^\d.]/g, '') || '48' : '—',
-      slaUnit: sla !== '—' ? 'Hours' : '',
-      slaNote: passRate !== '—' ? `${passRate} Pass Rate` : 'No audits completed yet',
+      slaCount: sla !== 'â€”' ? String(sla).replace(/[^\d.]/g, '') || '48' : 'â€”',
+      slaUnit: sla !== 'â€”' ? 'Hours' : '',
+      slaNote: passRate !== 'â€”' ? `${passRate} Pass Rate` : 'No audits completed yet',
     };
   }, [backendMetrics]);
 
@@ -338,10 +338,10 @@ export const AdminReportsPage = () => {
           ? s.surveyorProfile.postcodesCovered.join(', ')
           : (s.surveyorProfile?.postcodesCovered || 'London & Home Counties'),
         surveys: completedCount,
-        onTimeRate: completedCount > 0 ? '100%' : '—',
-        revenue: completedCount > 0 ? `£${(completedCount * 850).toLocaleString()}` : '£0',
+        onTimeRate: completedCount > 0 ? '100%' : 'â€”',
+        revenue: completedCount > 0 ? `Â£${(completedCount * 850).toLocaleString()}` : 'Â£0',
         email: s.email,
-        phone: s.phone || '—',
+        phone: s.phone || 'â€”',
         specialism: s.surveyorProfile?.specialism || 'RICS Level 2, Level 3 & Valuation',
       };
     });
@@ -596,7 +596,7 @@ export const AdminReportsPage = () => {
                 <span className="text-[10px] sm:text-[11px] font-black tracking-wider uppercase px-2 py-0.5 rounded bg-sky-400/20 text-sky-200 border border-sky-400/30">
                   RICS Quality Assurance Protocol
                 </span>
-                <span className="text-xs text-slate-300 hidden sm:inline">•</span>
+                <span className="text-xs text-slate-300 hidden sm:inline">â€¢</span>
                 <span className="text-xs text-slate-300 font-semibold hidden sm:inline">Regulated Practice</span>
               </div>
               <h3 className="text-sm sm:text-lg font-extrabold text-white">
@@ -997,7 +997,7 @@ export const AdminReportsPage = () => {
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                 <div>
-                  <span className="font-bold text-slate-900">Inbound Lead ➔ Quote Sent</span>
+                  <span className="font-bold text-slate-900">Inbound Lead âž” Quote Sent</span>
                   <span className="text-[10px] text-slate-400 block">SurveyBooker Stage 1</span>
                 </div>
               </div>
@@ -1027,7 +1027,7 @@ export const AdminReportsPage = () => {
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                 <div>
-                  <span className="font-bold text-slate-900">Site Inspection ➔ Report Upload</span>
+                  <span className="font-bold text-slate-900">Site Inspection âž” Report Upload</span>
                   <span className="text-[10px] text-slate-400 block">SurveyBooker Stages 4, 5 &amp; 6</span>
                 </div>
               </div>
@@ -1238,7 +1238,7 @@ export const AdminReportsPage = () => {
           isOpen={!!viewingSurveyor}
           onClose={() => setViewingSurveyor(null)}
           title={viewingSurveyor.name}
-          subtitle={`${viewingSurveyor.credentials} • Field Territory: ${viewingSurveyor.postcodes}`}
+          subtitle={`${viewingSurveyor.credentials} â€¢ Field Territory: ${viewingSurveyor.postcodes}`}
           maxWidth="max-w-lg"
           footer={
             <div className="flex items-center justify-between w-full">

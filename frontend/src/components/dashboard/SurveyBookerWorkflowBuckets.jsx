@@ -14,9 +14,9 @@ import {
   ArrowRight,
   ExternalLink
 } from 'lucide-react';
-import { useJobs } from '../../mock/jobs';
-import { useLeads } from '../../mock/leads';
-import { useTerms } from '../../mock/terms';
+import { useJobs } from '../../data/jobs';
+import { useLeads } from '../../data/leads';
+import { useTerms } from '../../data/terms';
 
 export const SurveyBookerWorkflowBuckets = ({
   activeFilter,

@@ -33,7 +33,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { useToast } from '../../components/ToastContext';
 import { Modal } from '../../components/common/Modal';
 import { useAuth } from '../../auth/AuthContext';
-import { useJobs, isJobForSurveyor, normalizeToUKDate } from '../../mock/jobs';
+import { useJobs, isJobForSurveyor, normalizeToUKDate } from '../../data/jobs';
 import { api } from '../../api/apiClient';
 import {
   surveyorCalendarApi,
@@ -114,7 +114,7 @@ export const SurveyorCalendarPage = () => {
       recipientEmail: targetEmail,
       jobId: apt?.dbId || apt?.id || aptId,
       jobRef,
-      title: '🔍 Site Inspection Completed',
+      title: 'ðŸ” Site Inspection Completed',
       desc: `Surveyor ${currentSurveyor} completed the physical site inspection for ${propertyAddr}. Your technical survey report is now being drafted.`,
       type: 'booking',
       link: '/customer/track-my-survey',
@@ -123,7 +123,7 @@ export const SurveyorCalendarPage = () => {
     // 2. Dispatch Admin In-App Notification
     emitNotification({
       role: 'ADMIN',
-      title: `Inspection Completed — ${jobRef}`,
+      title: `Inspection Completed â€” ${jobRef}`,
       desc: `Surveyor ${currentSurveyor} completed on-site inspection for ${propertyAddr}. Job moved to drafting & QA stage.`,
       type: 'booking',
       link: `/admin/jobs/${apt?.id || aptId}`,
@@ -133,7 +133,7 @@ export const SurveyorCalendarPage = () => {
     emitNotification({
       role: 'SURVEYOR',
       userId: user?.id || user?.surveyorId,
-      title: `Site Inspection Concluded — ${jobRef}`,
+      title: `Site Inspection Concluded â€” ${jobRef}`,
       desc: `Inspection completed for ${propertyAddr}. Job moved to report drafting.`,
       type: 'booking',
       link: '/surveyor/my-calendar',
@@ -304,7 +304,7 @@ export const SurveyorCalendarPage = () => {
             className="px-3.5 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs hover:scale-[1.02]"
           >
             <Smartphone className="w-4 h-4 text-white" />
-            <span>📲 Sync Mobile Diary</span>
+            <span>ðŸ“² Sync Mobile Diary</span>
           </button>
           <button
             onClick={() => navigate('/surveyor/upload-reports')}
@@ -501,7 +501,7 @@ export const SurveyorCalendarPage = () => {
                   {isAptInspected(apt) ? (
                     <div className="px-3.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-2xs">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                      <span>Inspection Concluded ✓</span>
+                      <span>Inspection Concluded âœ“</span>
                     </div>
                   ) : (
                     <button
@@ -586,10 +586,10 @@ export const SurveyorCalendarPage = () => {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs font-black text-white bg-[#0B1F4D] px-2.5 py-1 rounded-xl shadow-2xs">
-                      📅 {apt.date || 'Scheduled'}
+                      ðŸ“… {apt.date || 'Scheduled'}
                     </span>
                     <span className="font-mono text-xs font-bold text-blue-900 bg-blue-100 px-2.5 py-1 rounded-xl">
-                      ⏰ {apt.time}
+                      â° {apt.time}
                     </span>
                     <h4 className="font-bold text-slate-900 text-sm ml-1">
                       {apt.property}, {apt.location}
@@ -679,7 +679,7 @@ export const SurveyorCalendarPage = () => {
                     {isAptInspected(apt) ? (
                       <div className="px-3.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-2xs">
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                        <span>Inspection Concluded ✓</span>
+                        <span>Inspection Concluded âœ“</span>
                       </div>
                     ) : (
                       <button
@@ -1130,7 +1130,7 @@ export const SurveyorSiteVisitsPage = () => {
       role: 'CUSTOMER',
       userId: primaryJob?.clientId || primaryJob?.userId,
       recipientEmail: targetEmail,
-      title: '📍 Surveyor Arrived On-Site',
+      title: 'ðŸ“ Surveyor Arrived On-Site',
       desc: `Surveyor ${surveyorName} has arrived at ${propertyAddr} and commenced physical survey inspection.`,
       type: 'booking',
       link: '/customer/track-my-survey',
@@ -1139,7 +1139,7 @@ export const SurveyorSiteVisitsPage = () => {
     // 2. Admin Notification
     emitNotification({
       role: 'ADMIN',
-      title: `Surveyor Checked In On-Site — ${jobRef}`,
+      title: `Surveyor Checked In On-Site â€” ${jobRef}`,
       desc: `Surveyor ${surveyorName} logged GPS arrival at ${propertyAddr}. Inspection in progress.`,
       type: 'booking',
       link: `/admin/jobs/${primaryJob?.id}`,
@@ -1149,7 +1149,7 @@ export const SurveyorSiteVisitsPage = () => {
     emitNotification({
       role: 'SURVEYOR',
       userId: user?.id || user?.surveyorId,
-      title: `Arrival Logged — ${jobRef}`,
+      title: `Arrival Logged â€” ${jobRef}`,
       desc: `On-site arrival logged at ${propertyAddr}. Inspection protocol active.`,
       type: 'booking',
       link: '/surveyor/site-visits',
@@ -1194,7 +1194,7 @@ export const SurveyorSiteVisitsPage = () => {
       role: 'CUSTOMER',
       userId: primaryJob?.clientId || primaryJob?.userId,
       recipientEmail: targetEmail,
-      title: '🔍 Site Inspection Completed',
+      title: 'ðŸ” Site Inspection Completed',
       desc: `Surveyor ${surveyorName} completed the physical site inspection for ${propertyAddr}. Your technical report is now being compiled.`,
       type: 'booking',
       link: '/customer/track-my-survey',
@@ -1203,7 +1203,7 @@ export const SurveyorSiteVisitsPage = () => {
     // 2. Dispatch Admin In-App Notification
     emitNotification({
       role: 'ADMIN',
-      title: `Inspection Completed — ${jobRef}`,
+      title: `Inspection Completed â€” ${jobRef}`,
       desc: `Surveyor ${surveyorName} finished on-site inspection for ${propertyAddr}. Stage moved to Drafting & QA Review.`,
       type: 'booking',
       link: `/admin/jobs/${primaryJob?.id}`,
@@ -1213,7 +1213,7 @@ export const SurveyorSiteVisitsPage = () => {
     emitNotification({
       role: 'SURVEYOR',
       userId: user?.id || user?.surveyorId,
-      title: `Site Inspection Concluded — ${jobRef}`,
+      title: `Site Inspection Concluded â€” ${jobRef}`,
       desc: `Inspection completed for ${propertyAddr}. Ready for report compilation.`,
       type: 'booking',
       link: '/surveyor/field-dashboard',
@@ -1305,7 +1305,7 @@ export const SurveyorSiteVisitsPage = () => {
               {hasFinished ? (
                 <div className="px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-300 flex items-center gap-1.5 shadow-2xs">
                   <Check className="w-4 h-4 text-emerald-600" />
-                  <span>Inspection Concluded ✓</span>
+                  <span>Inspection Concluded âœ“</span>
                 </div>
               ) : (
                 <button
@@ -1498,7 +1498,7 @@ export const SurveyorUploadReportsPage = () => {
       recipientEmail: targetEmail,
       jobId: activeJobObj?.dbId || activeJobObj?.id || selectedJob,
       jobRef,
-      title: '📝 Survey Report Drafting Started',
+      title: 'ðŸ“ Survey Report Drafting Started',
       desc: `Surveyor ${currentSurveyor} is now drafting your official RICS survey report for ${propertyAddr}.`,
       type: 'booking',
       link: '/customer/track-my-survey',
@@ -1507,7 +1507,7 @@ export const SurveyorUploadReportsPage = () => {
     // 2. Dispatch Admin In-App Notification
     emitNotification({
       role: 'ADMIN',
-      title: `Report Drafting Started — ${jobRef}`,
+      title: `Report Drafting Started â€” ${jobRef}`,
       desc: `Surveyor ${currentSurveyor} commenced technical report compilation for ${propertyAddr}.`,
       type: 'booking',
       link: `/admin/jobs/${activeJobObj?.id || selectedJob}`,
@@ -1517,7 +1517,7 @@ export const SurveyorUploadReportsPage = () => {
     emitNotification({
       role: 'SURVEYOR',
       userId: user?.id || user?.surveyorId,
-      title: `Drafting Started — ${jobRef}`,
+      title: `Drafting Started â€” ${jobRef}`,
       desc: `Drafting in progress for ${propertyAddr}. Stage 8/10.`,
       type: 'booking',
       link: '/surveyor/upload-reports',
@@ -1572,7 +1572,7 @@ export const SurveyorUploadReportsPage = () => {
       recipientEmail: targetEmail,
       jobId: activeJobObj?.dbId || activeJobObj?.id || selectedJob,
       jobRef,
-      title: '🛡️ Quality Assurance Review Underway',
+      title: 'ðŸ›¡ï¸ Quality Assurance Review Underway',
       desc: `Surveyor ${currentSurveyor} has completed the draft report for ${propertyAddr} and submitted it to our RICS QA Desk for peer-review audit.`,
       type: 'report',
       link: '/customer/track-my-survey',
@@ -1581,7 +1581,7 @@ export const SurveyorUploadReportsPage = () => {
     // 2. Dispatch Admin In-App Notification
     emitNotification({
       role: 'ADMIN',
-      title: `Draft Report Submitted for QA Review — ${jobRef}`,
+      title: `Draft Report Submitted for QA Review â€” ${jobRef}`,
       desc: `Surveyor ${currentSurveyor} uploaded draft report & evidence for ${propertyAddr}. Ready for QA sign-off & customer release.`,
       type: 'report',
       link: '/admin/reports-and-analytics',
@@ -1591,7 +1591,7 @@ export const SurveyorUploadReportsPage = () => {
     emitNotification({
       role: 'SURVEYOR',
       userId: user?.id || user?.surveyorId,
-      title: `Draft Submitted to QA Desk — ${jobRef}`,
+      title: `Draft Submitted to QA Desk â€” ${jobRef}`,
       desc: `Draft report for ${propertyAddr} submitted to Central Admin QA Review Desk.`,
       type: 'booking',
       link: '/surveyor/upload-reports',
@@ -1691,7 +1691,7 @@ export const SurveyorUploadReportsPage = () => {
                 const jobRef = j.jobNo || j.id;
                 return (
                   <option key={j.id} value={jobRef}>
-                    {jobRef} — {j.property}
+                    {jobRef} â€” {j.property}
                   </option>
                 );
               })}
@@ -1844,18 +1844,18 @@ export const SurveyorUploadReportsPage = () => {
                 <>
                   <div className="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 flex items-center gap-1.5 border border-slate-200 shadow-2xs">
                     <Check className="w-3.5 h-3.5 text-slate-500" />
-                    <span>Drafting Concluded ✓</span>
+                    <span>Drafting Concluded âœ“</span>
                   </div>
                   <div className="px-4 py-2 bg-emerald-50 text-emerald-800 border border-emerald-300 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    <span>Submitted to Admin QA Review ✓</span>
+                    <span>Submitted to Admin QA Review âœ“</span>
                   </div>
                 </>
               ) : isDraftingActive ? (
                 <>
                   <div className="px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200 flex items-center gap-1.5 shadow-2xs">
                     <Sparkles className="w-4 h-4 text-blue-600 animate-pulse" />
-                    <span>Drafting in Progress ✓</span>
+                    <span>Drafting in Progress âœ“</span>
                   </div>
                   <button
                     type="button"
@@ -1902,7 +1902,7 @@ export const SurveyorUploadReportsPage = () => {
                   <div>
                     <div className="font-bold text-slate-900">{f.name}</div>
                     <div className="text-[11px] text-slate-400">
-                      {f.size} • Uploaded {f.date} • Assigned to {f.jobId}
+                      {f.size} â€¢ Uploaded {f.date} â€¢ Assigned to {f.jobId}
                     </div>
                   </div>
                 </div>
@@ -1962,8 +1962,8 @@ export const SurveyorAvailabilityPage = () => {
 
   // Annual Leave / Holidays State
   const [holidays, setHolidays] = useState([
-    { id: 1, label: 'Annual Autumn Leave', dates: '12 Nov 2026 – 16 Nov 2026', status: 'Approved' },
-    { id: 2, label: 'Christmas Recess', dates: '24 Dec 2026 – 02 Jan 2027', status: 'Approved' },
+    { id: 1, label: 'Annual Autumn Leave', dates: '12 Nov 2026 â€“ 16 Nov 2026', status: 'Approved' },
+    { id: 2, label: 'Christmas Recess', dates: '24 Dec 2026 â€“ 02 Jan 2027', status: 'Approved' },
   ]);
 
   const [isHolidayModalOpen, setIsHolidayModalOpen] = useState(false);
@@ -2151,7 +2151,7 @@ export const SurveyorAvailabilityPage = () => {
               <label className="block font-semibold text-slate-700 mb-1">Date Range</label>
               <input
                 type="text"
-                placeholder="e.g. 10 Nov 2026 – 14 Nov 2026"
+                placeholder="e.g. 10 Nov 2026 â€“ 14 Nov 2026"
                 value={newHoliday.dates}
                 onChange={(e) => setNewHoliday({ ...newHoliday, dates: e.target.value })}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono"

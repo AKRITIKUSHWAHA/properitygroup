@@ -23,7 +23,7 @@ import {
   FileText,
   MessageSquare,
 } from 'lucide-react';
-import { useClientProfiles } from '../../mock/clientProfiles';
+import { useClientProfiles } from '../../data/clientProfiles';
 import { useToast } from '../ToastContext';
 import { useAuth } from '../../auth/AuthContext';
 import { adminCrmAndLeadsApi } from '../../api/adminApi';
@@ -135,12 +135,12 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, 
     status: existingProfile?.status || 'Active Client',
     totalSpent:
       apiQuotes.length > 0
-        ? `£${apiQuotes
+        ? `Â£${apiQuotes
             .filter((q) => String(q.status).toUpperCase() === 'PAID' || String(q.status).toUpperCase() === 'ACCEPTED')
             .reduce((sum, q) => sum + Number(q.totalFee || q.fee || 0), 0)
             .toFixed(2)}`
         : existingProfile?.totalSpent ||
-          (lead?.estimatedValue && !lead.estimatedValue.toLowerCase().includes('pending') ? lead.estimatedValue : '£0.00'),
+          (lead?.estimatedValue && !lead.estimatedValue.toLowerCase().includes('pending') ? lead.estimatedValue : 'Â£0.00'),
     activeJobs: apiJobs.length > 0 ? apiJobs.map((j) => j.jobRef || `JOB-${j.id}`) : existingProfile?.activeJobs || (lead?.id ? [lead.id] : []),
   };
 
@@ -150,7 +150,7 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, 
     id: `db-call-${c.id}`,
     direction: 'Inbound',
     staff: c.handlerName || 'Admin',
-    duration: c.durationMinutes ? `${c.durationMinutes} mins` : '—',
+    duration: c.durationMinutes ? `${c.durationMinutes} mins` : 'â€”',
     subject: c.callerName ? `Call with ${c.callerName}` : 'Telephone Call',
     notes: c.summary,
     timestamp: c.createdAt ? new Date(c.createdAt).toLocaleString('en-GB') : '',
@@ -1095,14 +1095,14 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, 
                     <span className="text-slate-600">Latest Quote / Fee:</span>
                     <strong className="text-slate-900 font-mono font-bold">
                       {apiQuotes[0]
-                        ? `${apiQuotes[0].quoteRef || `QT-${apiQuotes[0].id}`} (£${Number(apiQuotes[0].totalFee || apiQuotes[0].fee || 0).toFixed(2)})`
+                        ? `${apiQuotes[0].quoteRef || `QT-${apiQuotes[0].id}`} (Â£${Number(apiQuotes[0].totalFee || apiQuotes[0].fee || 0).toFixed(2)})`
                         : 'No quotes yet'}
                     </strong>
                   </div>
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/70 flex items-center justify-between">
                     <span className="text-slate-600">Current Job Stage / Source:</span>
                     <strong className="text-slate-900 font-mono font-bold">
-                      {apiJobs[0]?.stage || '—'} • {apiLeads[0]?.source || 'Direct'}
+                      {apiJobs[0]?.stage || 'â€”'} â€¢ {apiLeads[0]?.source || 'Direct'}
                     </strong>
                   </div>
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/70 flex items-center justify-between">
@@ -1142,15 +1142,15 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, 
                         </span>
                       </div>
                       <p className="text-xs text-slate-600 mt-1">
-                        {q.surveyType || q.job?.surveyType || 'Survey'} • {q.propertyAddress || q.job?.propertyAddress || client.address || '—'}
+                        {q.surveyType || q.job?.surveyType || 'Survey'} â€¢ {q.propertyAddress || q.job?.propertyAddress || client.address || 'â€”'}
                       </p>
                       <p className="text-[11px] text-slate-400 font-mono mt-0.5">
-                        Issued: {q.createdAt ? new Date(q.createdAt).toLocaleDateString('en-GB') : '—'}
+                        Issued: {q.createdAt ? new Date(q.createdAt).toLocaleDateString('en-GB') : 'â€”'}
                       </p>
                     </div>
                     <div className="text-right">
                       <div className="text-sm font-extrabold font-mono text-emerald-700">
-                        £{Number(q.totalFee || q.fee || 0).toFixed(2)}
+                        Â£{Number(q.totalFee || q.fee || 0).toFixed(2)}
                       </div>
                     </div>
                   </div>
@@ -1209,7 +1209,7 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, 
                         <div className="min-w-0">
                           <div className="font-semibold text-slate-800 truncate">{doc.originalName}</div>
                           <div className="text-[11px] text-slate-500 font-mono">
-                            {doc.type} • v{doc.version || 1} • {doc.visibleToCustomer ? 'Visible to Customer' : 'Internal'}
+                            {doc.type} â€¢ v{doc.version || 1} â€¢ {doc.visibleToCustomer ? 'Visible to Customer' : 'Internal'}
                           </div>
                         </div>
                         <span className="text-[11px] text-slate-400 font-mono shrink-0">
@@ -1251,11 +1251,11 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, 
             <span className="font-mono bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg border border-slate-200 font-semibold">
               {client.id}
             </span>
-            <span className="hidden sm:inline text-slate-400">•</span>
+            <span className="hidden sm:inline text-slate-400">â€¢</span>
             <span className="hidden sm:inline">
               {calls.length} Call {calls.length === 1 ? 'Entry' : 'Entries'}
             </span>
-            <span className="hidden sm:inline text-slate-400">•</span>
+            <span className="hidden sm:inline text-slate-400">â€¢</span>
             <span className="hidden sm:inline">
               {complaints.length} {complaints.length === 1 ? 'Complaint' : 'Complaints'}
             </span>

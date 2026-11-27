@@ -14,9 +14,9 @@ import { NewBookingModal } from '../../components/calendar/NewBookingModal';
 import { ClientProfileModal } from '../../components/crm/ClientProfileModal';
 import { AdminMessagesModal } from '../../components/crm/AdminMessagesModal';
 import { SendQuoteModal } from '../../components/crm/SendQuoteModal';
-import { useJobs } from '../../mock/jobs';
-import { useLeads } from '../../mock/leads';
-import { useMessages } from '../../mock/messages';
+import { useJobs } from '../../data/jobs';
+import { useLeads } from '../../data/leads';
+import { useMessages } from '../../data/messages';
 import { useToast } from '../../components/ToastContext';
 import { adminDashboardApi, adminSurveyJobsApi, adminCrmAndLeadsApi } from '../../api/adminApi';
 import { useEffect } from 'react';
@@ -74,7 +74,7 @@ const mapBackendJobToFrontend = (bj) => {
     surveyType: bj.serviceType || 'RICS Level 2 Home Survey',
     property: bj.propertyAddress || 'London Property',
     location: bj.postcode ? `${bj.postcode}, London` : 'London, UK',
-    postcode: bj.postcode || '—',
+    postcode: bj.postcode || 'â€”',
     surveyor: surveyorName,
     surveyorId: sId,
     status: mappedStatus,
@@ -640,11 +640,11 @@ export const AdminDashboardPage = () => {
                       <div className="flex items-center gap-1.5">
                         <span className="text-slate-500 font-medium">Pipeline:</span>
                         <span className="font-semibold text-slate-700">
-                          {job.termsStatus === 'Signed' ? 'Terms Signed ✓' : 'Terms Pending'}
+                          {job.termsStatus === 'Signed' ? 'Terms Signed âœ“' : 'Terms Pending'}
                         </span>
-                        <span>•</span>
+                        <span>â€¢</span>
                         <span className="font-semibold text-slate-700">
-                          {job.paymentStatus === 'Paid' ? 'Paid Online ✓' : 'Payment Awaiting'}
+                          {job.paymentStatus === 'Paid' ? 'Paid Online âœ“' : 'Payment Awaiting'}
                         </span>
                       </div>
 

@@ -37,8 +37,8 @@ import {
   Send,
   FileText,
 } from 'lucide-react';
-import { ROLE_NAVIGATION } from '../../mock/navigation';
-import { useRolePermissions, MENU_DESCRIPTIONS } from '../../mock/permissions';
+import { ROLE_NAVIGATION } from '../../data/navigation';
+import { useRolePermissions, MENU_DESCRIPTIONS } from '../../data/permissions';
 import { useToast } from '../ToastContext';
 
 const ICON_MAP = {
@@ -316,7 +316,7 @@ export const RolePermissionsManager = () => {
                         {isCore ? (
                           <span className="text-[10px] font-bold px-2 py-0.2 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
                             <Check className="w-2.5 h-2.5" />
-                            <span>Active • Core</span>
+                            <span>Active â€¢ Core</span>
                           </span>
                         ) : (
                           <span

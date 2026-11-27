@@ -18,7 +18,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { useToast } from '../../components/ToastContext';
 import { Modal } from '../../components/common/Modal';
 import { useAuth } from '../../auth/AuthContext';
-import { useJobs, isJobForSurveyor } from '../../mock/jobs';
+import { useJobs, isJobForSurveyor } from '../../data/jobs';
 import { surveyorJobsApi, surveyorSiteVisitsApi } from '../../api/surveyorApi';
 import { dispatchPostInspectionUpdate } from '../../services/autoQuoteService';
 import { emitNotification } from '../../utils/notificationService';
@@ -194,7 +194,7 @@ export const SurveyorDashboardPage = () => {
       role: 'CUSTOMER',
       userId: primaryJob?.clientId || primaryJob?.userId,
       recipientEmail: targetCustomerEmail,
-      title: '📍 Surveyor Arrived On-Site',
+      title: 'ðŸ“ Surveyor Arrived On-Site',
       desc: `Chartered Surveyor ${surveyorName} has arrived at ${propertyAddr} and commenced physical site inspection.`,
       type: 'booking',
       link: '/customer/track-my-survey',
@@ -205,7 +205,7 @@ export const SurveyorDashboardPage = () => {
     // 2. Dispatch Admin In-App Notification (Operations knows surveyor is on-site)
     emitNotification({
       role: 'ADMIN',
-      title: `Surveyor Checked In On-Site — ${jobRef}`,
+      title: `Surveyor Checked In On-Site â€” ${jobRef}`,
       desc: `${surveyorName} checked in on-site at ${propertyAddr} at ${timeStr}. Physical inspection underway.`,
       type: 'booking',
       link: `/admin/jobs/${primaryJob?.id}`,
@@ -217,7 +217,7 @@ export const SurveyorDashboardPage = () => {
     emitNotification({
       role: 'SURVEYOR',
       userId: user?.id || user?.surveyorId,
-      title: `Arrival Logged — ${jobRef}`,
+      title: `Arrival Logged â€” ${jobRef}`,
       desc: `You checked in at ${propertyAddr} at ${timeStr}. On-site inspection timer active.`,
       type: 'booking',
       link: '/surveyor/field-dashboard',
@@ -281,7 +281,7 @@ export const SurveyorDashboardPage = () => {
       role: 'CUSTOMER',
       userId: primaryJob?.clientId || primaryJob?.userId,
       recipientEmail: targetCustomerEmail,
-      title: '🔍 Site Inspection Completed',
+      title: 'ðŸ” Site Inspection Completed',
       desc: `Surveyor ${surveyorName} completed the physical site inspection for ${propertyAddr}. Your technical report is now being compiled.`,
       type: 'booking',
       link: '/customer/track-my-survey',
@@ -292,7 +292,7 @@ export const SurveyorDashboardPage = () => {
     // 2. Dispatch Admin In-App Notification
     emitNotification({
       role: 'ADMIN',
-      title: `Inspection Completed — ${jobRef}`,
+      title: `Inspection Completed â€” ${jobRef}`,
       desc: `Surveyor ${surveyorName} finished on-site inspection for ${propertyAddr}. Stage moved to Drafting & QA Review.`,
       type: 'booking',
       link: `/admin/jobs/${primaryJob?.id}`,
@@ -304,7 +304,7 @@ export const SurveyorDashboardPage = () => {
     emitNotification({
       role: 'SURVEYOR',
       userId: user?.id || user?.surveyorId,
-      title: `Site Inspection Concluded — ${jobRef}`,
+      title: `Site Inspection Concluded â€” ${jobRef}`,
       desc: `Physical inspection concluded for ${propertyAddr}. 48h report drafting SLA activated.`,
       type: 'booking',
       link: '/surveyor/field-dashboard',
@@ -395,7 +395,7 @@ export const SurveyorDashboardPage = () => {
       role: 'CUSTOMER',
       userId: primaryJob?.clientId || primaryJob?.userId,
       recipientEmail: targetCustomerEmail,
-      title: '📸 Inspection Findings & Evidence Logged',
+      title: 'ðŸ“¸ Inspection Findings & Evidence Logged',
       desc: `Surveyor ${surveyorName} logged defect observations & site evidence for ${propertyAddr} (${selectedRoom}).`,
       type: 'booking',
       link: '/customer/track-my-survey',
@@ -406,7 +406,7 @@ export const SurveyorDashboardPage = () => {
     // 2. Dispatch Admin In-App Notification
     emitNotification({
       role: 'ADMIN',
-      title: `Site Defect Evidence Added — ${jobRef}`,
+      title: `Site Defect Evidence Added â€” ${jobRef}`,
       desc: `Surveyor ${surveyorName} uploaded observations for ${propertyAddr} (${selectedRoom}).`,
       type: 'booking',
       link: `/admin/jobs/${primaryJob?.id}`,
@@ -418,7 +418,7 @@ export const SurveyorDashboardPage = () => {
     emitNotification({
       role: 'SURVEYOR',
       userId: user?.id || user?.surveyorId,
-      title: `Evidence Saved — ${jobRef}`,
+      title: `Evidence Saved â€” ${jobRef}`,
       desc: `Site photo & observation recorded under ${selectedRoom}.`,
       type: 'booking',
       link: '/surveyor/field-dashboard',
@@ -468,7 +468,7 @@ export const SurveyorDashboardPage = () => {
       role: 'CUSTOMER',
       userId: primaryJob?.clientId || primaryJob?.userId,
       recipientEmail: targetCustomerEmail,
-      title: '🛡️ Quality Assurance Review Underway',
+      title: 'ðŸ›¡ï¸ Quality Assurance Review Underway',
       desc: `Surveyor ${surveyorName} has completed the draft report for ${propertyAddr} and submitted it to our RICS QA Desk for peer-review audit.`,
       type: 'booking',
       link: '/customer/track-my-survey',
@@ -479,7 +479,7 @@ export const SurveyorDashboardPage = () => {
     // 2. Dispatch Admin In-App Notification
     emitNotification({
       role: 'ADMIN',
-      title: `Draft Report Submitted for QA Review — ${jobRef}`,
+      title: `Draft Report Submitted for QA Review â€” ${jobRef}`,
       desc: `Surveyor ${surveyorName} uploaded draft report & evidence for ${propertyAddr}. Ready for QA sign-off & customer release.`,
       type: 'booking',
       link: `/admin/jobs/${primaryJob?.id}`,
@@ -491,7 +491,7 @@ export const SurveyorDashboardPage = () => {
     emitNotification({
       role: 'SURVEYOR',
       userId: user?.id || user?.surveyorId,
-      title: `Draft Submitted to QA Desk — ${jobRef}`,
+      title: `Draft Submitted to QA Desk â€” ${jobRef}`,
       desc: `Draft report for ${propertyAddr} dispatched to Central Admin QA Review Desk.`,
       type: 'booking',
       link: '/surveyor/field-dashboard',
@@ -517,7 +517,7 @@ export const SurveyorDashboardPage = () => {
           title="Surveyor Mobile Field Portal"
           subtitle="Manage allocated appointments, log site arrival & completion, record defect photos, and submit reports for QA."
           breadcrumb={['Surveyor', 'Field Portal']}
-          actionLabel="📲 Sync Mobile Diary"
+          actionLabel="ðŸ“² Sync Mobile Diary"
           actionIcon={Smartphone}
           onAction={() => setIsSyncModalOpen(true)}
         />
@@ -528,7 +528,7 @@ export const SurveyorDashboardPage = () => {
             <div className="space-y-2">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-xs font-semibold text-blue-200 border border-white/15">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Surveyor Diary Active • Standby</span>
+                <span>Surveyor Diary Active â€¢ Standby</span>
               </div>
               <h2 className="text-xl sm:text-2xl font-black tracking-tight">
                 Welcome, {user?.name || 'Surveyor'}
@@ -572,7 +572,7 @@ export const SurveyorDashboardPage = () => {
               </p>
             </div>
             <span className="text-xs font-bold text-blue-600 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-              Open Calendar →
+              Open Calendar â†’
             </span>
           </div>
 
@@ -590,7 +590,7 @@ export const SurveyorDashboardPage = () => {
               </p>
             </div>
             <span className="text-xs font-bold text-amber-700 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-              View Site Visits →
+              View Site Visits â†’
             </span>
           </div>
 
@@ -608,7 +608,7 @@ export const SurveyorDashboardPage = () => {
               </p>
             </div>
             <span className="text-xs font-bold text-purple-700 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-              Set Availability →
+              Set Availability â†’
             </span>
           </div>
         </div>
@@ -643,7 +643,7 @@ export const SurveyorDashboardPage = () => {
         title="Surveyor Mobile Field Portal"
         subtitle="Manage allocated appointments, log site arrival & completion, record defect photos, and submit reports for QA."
         breadcrumb={['Surveyor', 'Field Portal']}
-        actionLabel="📲 Sync Mobile Diary"
+        actionLabel="ðŸ“² Sync Mobile Diary"
         actionIcon={Smartphone}
         onAction={() => setIsSyncModalOpen(true)}
       />
@@ -657,10 +657,10 @@ export const SurveyorDashboardPage = () => {
               <span>Report Delivery SLA Tracker</span>
             </div>
             <h2 className="text-base sm:text-lg font-bold">
-              {primaryJob.property} — {primaryJob.surveyType}
+              {primaryJob.property} â€” {primaryJob.surveyType}
             </h2>
             <p className="text-xs text-blue-100/90">
-              Target turnaround: 48 hours post-inspection • Instructing Client: {primaryJob.customer}
+              Target turnaround: 48 hours post-inspection â€¢ Instructing Client: {primaryJob.customer}
             </p>
           </div>
 
@@ -720,7 +720,7 @@ export const SurveyorDashboardPage = () => {
             </h3>
             <p className="text-xs text-slate-500 flex items-center gap-1.5 mt-0.5">
               <Clock className="w-3.5 h-3.5 text-slate-400" />
-              <span>Inspection Slot: <strong>{primaryJob.timeSlot || '10:00 – 13:00 (Today)'}</strong></span>
+              <span>Inspection Slot: <strong>{primaryJob.timeSlot || '10:00 â€“ 13:00 (Today)'}</strong></span>
             </p>
           </div>
 
@@ -845,7 +845,7 @@ export const SurveyorDashboardPage = () => {
               <CheckCircle2 className="w-4 h-4" />
               <span>
                 {jobStage === 'arrived' || jobStage === 'completed' || jobStage === 'qa_submitted'
-                  ? `✓ Arrived (${arrivalTimestamp})`
+                  ? `âœ“ Arrived (${arrivalTimestamp})`
                   : 'Log Arrival on Site'}
               </span>
             </button>
@@ -854,7 +854,7 @@ export const SurveyorDashboardPage = () => {
             {jobStage === 'completed' || jobStage === 'qa_submitted' ? (
               <div className="min-h-[48px] px-4 py-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-2xs">
                 <Check className="w-4 h-4 text-emerald-600" />
-                <span>✓ Inspection Concluded ({completeTimestamp || 'Today'})</span>
+                <span>âœ“ Inspection Concluded ({completeTimestamp || 'Today'})</span>
               </div>
             ) : (
               <button
@@ -958,7 +958,7 @@ export const SurveyorDashboardPage = () => {
               }`}
           >
             <ShieldCheck className="w-4 h-4" />
-            <span>{isQASubmitted ? 'Submitted for QA Review ✓' : 'Submit for Quality Review'}</span>
+            <span>{isQASubmitted ? 'Submitted for QA Review âœ“' : 'Submit for Quality Review'}</span>
           </button>
         </div>
       </div>
@@ -974,7 +974,7 @@ export const SurveyorDashboardPage = () => {
               <h4 className="text-base font-bold text-slate-900 mt-1">
                 {secondaryJob.property}, {secondaryJob.location}
               </h4>
-              <span className="text-xs text-slate-500">Slot: {secondaryJob.timeSlot || '14:30 – 17:00 (Afternoon Inspection)'}</span>
+              <span className="text-xs text-slate-500">Slot: {secondaryJob.timeSlot || '14:30 â€“ 17:00 (Afternoon Inspection)'}</span>
             </div>
 
             <span className="text-xs font-bold bg-slate-100 text-slate-700 px-3 py-1 rounded-xl">

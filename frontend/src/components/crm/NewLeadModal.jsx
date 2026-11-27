@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { User, Mail, Phone, MapPin, Building2, PoundSterling, FileText, Send, Sparkles } from 'lucide-react';
 import { Modal } from '../common/Modal';
-import { LEAD_SOURCES, LEAD_STATUSES } from '../../mock/leads';
+import { LEAD_SOURCES, LEAD_STATUSES } from '../../data/leads';
 import { dispatchAutoQuoteForLead } from '../../services/autoQuoteService';
 import { useAuth } from '../../auth/AuthContext';
 
@@ -72,9 +72,9 @@ export const NewLeadModal = ({ isOpen, onClose, onSubmit }) => {
       return;
     }
 
-    const formattedValue = formData.estimatedValue.startsWith('£')
+    const formattedValue = formData.estimatedValue.startsWith('Â£')
       ? formData.estimatedValue
-      : `£${parseFloat(formData.estimatedValue || 0).toLocaleString('en-GB', { minimumFractionDigits: 2 })}`;
+      : `Â£${parseFloat(formData.estimatedValue || 0).toLocaleString('en-GB', { minimumFractionDigits: 2 })}`;
 
     const isLsd = (formData.source || '').toLowerCase().includes('local') || (formData.source || '').toLowerCase().includes('lsd');
     const prefix = isLsd ? 'LSD' : 'NJS';
@@ -330,7 +330,7 @@ export const NewLeadModal = ({ isOpen, onClose, onSubmit }) => {
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Estimated Fee (£)
+              Estimated Fee (Â£)
             </label>
             <div className="relative">
               <PoundSterling className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />

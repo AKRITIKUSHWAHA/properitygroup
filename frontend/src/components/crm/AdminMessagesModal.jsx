@@ -14,7 +14,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { Modal } from '../common/Modal';
-import { useMessages } from '../../mock/messages';
+import { useMessages } from '../../data/messages';
 import { useToast } from '../ToastContext';
 
 export const AdminMessagesModal = ({ isOpen, onClose, defaultJobId = null }) => {

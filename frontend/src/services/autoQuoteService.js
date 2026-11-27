@@ -3,10 +3,10 @@
 // Supports Local Surveyors Direct (LSD), Website Calculator, and CRM Ingestion
 // Fully aligned with NJS Property Group RICS branding and SurveyBooker workflows
 
-import { renderEmailTemplate, DEFAULT_EMAIL_AUTOMATIONS } from '../mock/emailAutomations';
-import { getStoredQuotes, saveStoredQuotes } from '../mock/quotes';
-import { getStoredLeads, saveStoredLeads } from '../mock/leads';
-import { normalizeToUKDate, getStoredJobs, saveStoredJobs } from '../mock/jobs';
+import { renderEmailTemplate, DEFAULT_EMAIL_AUTOMATIONS } from '../data/emailAutomations';
+import { getStoredQuotes, saveStoredQuotes } from '../data/quotes';
+import { getStoredLeads, saveStoredLeads } from '../data/leads';
+import { normalizeToUKDate, getStoredJobs, saveStoredJobs } from '../data/jobs';
 import { getApiBaseUrl, api } from '../api/apiClient';
 
 const STANDARD_SURVEY_BASE_FEES = {
@@ -168,7 +168,7 @@ export const dispatchAutoQuoteForLead = async (lead, customOverrides = {}) => {
     date: formattedTime,
     status: 'Delivered',
     body: resolvedBody,
-    preview: `Auto-dispatched quotation for £${pricing.totalAmount.toFixed(2)} inc. 20% VAT.`,
+    preview: `Auto-dispatched quotation for Â£${pricing.totalAmount.toFixed(2)} inc. 20% VAT.`,
     jobNo: lead.id,
     quoteRef: quoteRef,
   };
@@ -182,12 +182,12 @@ export const dispatchAutoQuoteForLead = async (lead, customOverrides = {}) => {
     autoQuoteSent: true,
     autoQuoteDispatchedAt: formattedTime,
     autoQuoteBadge: 'Auto-Quote Sent',
-    quotedAmount: `£${pricing.totalAmount.toFixed(2)}`,
+    quotedAmount: `Â£${pricing.totalAmount.toFixed(2)}`,
     quoteReference: quoteRef,
     quoteDate: formattedDate,
     notes: lead.notes
-      ? `${lead.notes} • [Auto-Quote: Dispatched £${pricing.totalAmount.toFixed(2)} at ${formattedTime}]`
-      : `Auto-Quote: Dispatched £${pricing.totalAmount.toFixed(2)} at ${formattedTime}`,
+      ? `${lead.notes} â€¢ [Auto-Quote: Dispatched Â£${pricing.totalAmount.toFixed(2)} at ${formattedTime}]`
+      : `Auto-Quote: Dispatched Â£${pricing.totalAmount.toFixed(2)} at ${formattedTime}`,
   };
 
   try {
@@ -270,7 +270,7 @@ export const dispatchQuoteAcceptance = async (quoteOrJob, customOverrides = {}) 
     property: propertyAddress,
     propertyAddress: propertyAddress,
     surveyType: surveyType,
-    quoteTotal: String(quoteTotal).replace('£', ''),
+    quoteTotal: String(quoteTotal).replace('Â£', ''),
     jobNo: refNo,
     reference: refNo,
     date: formattedDate,
@@ -372,7 +372,7 @@ export const dispatchQuoteAcceptance = async (quoteOrJob, customOverrides = {}) 
           quoteAccepted: true,
           quoteAcceptedAt: formattedTime,
           notes: l.notes
-            ? `${l.notes} • [Client accepted quote on ${formattedTime}]`
+            ? `${l.notes} â€¢ [Client accepted quote on ${formattedTime}]`
             : `Client accepted quote on ${formattedTime}`,
         };
       }
@@ -487,7 +487,7 @@ export const dispatchUnbookedBookingReminder = async (jobOrQuote, customOverride
     property: propertyAddress,
     propertyAddress: propertyAddress,
     surveyType: surveyType,
-    quoteTotal: jobOrQuote.total ? String(jobOrQuote.total).replace('£', '') : 'Pending Estimation',
+    quoteTotal: jobOrQuote.total ? String(jobOrQuote.total).replace('Â£', '') : 'Pending Estimation',
     jobNo: jobNo,
     reference: jobNo,
     date: formattedDate,
@@ -523,7 +523,7 @@ If your purchase timeline has changed or you are waiting for the estate agent/ve
 
 Warm regards,
 Bookings & Logistics Desk | NJS Property Group
-Phone: 0333 305 2777 • Email: info@njspropertygroup.com`;
+Phone: 0333 305 2777 â€¢ Email: info@njspropertygroup.com`;
 
   const resolvedBody = renderEmailTemplate(
     reminderAutomation?.templateBody || defaultBody,
@@ -694,7 +694,7 @@ export const dispatchPostInspectionUpdate = async (jobOrRecord, customOverrides 
     surveyor: surveyorName,
     surveyorName: surveyorName,
     surveyType: surveyType,
-    quoteTotal: jobOrRecord.total ? String(jobOrRecord.total).replace('£', '') : 'Pending Estimation',
+    quoteTotal: jobOrRecord.total ? String(jobOrRecord.total).replace('Â£', '') : 'Pending Estimation',
     jobNo: jobNo,
     reference: jobNo,
     date: formattedDate,
@@ -716,16 +716,16 @@ export const dispatchPostInspectionUpdate = async (jobOrRecord, customOverrides 
 Site inspection attended today by your surveyor, {{surveyor_name}}. Findings and photos are currently being compiled into your formal RICS report.
 
 What happens next:
-• Your surveyor is compiling detailed element observations, photographic defect evidence, and moisture readings.
-• The report will undergo our mandatory peer-review RICS Quality Assurance (QA) check.
-• Standard Delivery SLA: Your certified report will be released within 48 business hours.
+â€¢ Your surveyor is compiling detailed element observations, photographic defect evidence, and moisture readings.
+â€¢ The report will undergo our mandatory peer-review RICS Quality Assurance (QA) check.
+â€¢ Standard Delivery SLA: Your certified report will be released within 48 business hours.
 
 Track your report status in real time:
 {{action_link}}
 
 Warm regards,
 Operations & Survey Logistics Desk | NJS Property Group
-Phone: 0333 305 2777 • Email: info@njspropertygroup.com`;
+Phone: 0333 305 2777 â€¢ Email: info@njspropertygroup.com`;
 
   const resolvedBody = renderEmailTemplate(
     inspectionAutomation?.templateBody || defaultBody,
@@ -850,7 +850,7 @@ Thank you for choosing NJS Property Group.
 
 Warm regards,
 {{surveyor_name}} & The NJS Property Group Team
-Phone: 0333 305 2777 • Email: info@njspropertygroup.com`;
+Phone: 0333 305 2777 â€¢ Email: info@njspropertygroup.com`;
 
   const resolvedBody = renderEmailTemplate(
     reportReadyAutomation?.templateBody || defaultBody,
@@ -974,11 +974,11 @@ export const dispatchBookingConfirmationEmail = async (jobOrBooking, customOverr
 Your property inspection appointment has been locked in the calendar with chartered surveyor {{surveyor_name}}.
 
 Appointment Details:
-• Property: {{property_address}}
-• Confirmed Date: {{inspection_date}}
-• Surveyor Arrival Window: {{time_slot}}
-• Assigned Surveyor: {{surveyor_name}} (RICS Chartered)
-• Key Access: Coordinated with local estate agent
+â€¢ Property: {{property_address}}
+â€¢ Confirmed Date: {{inspection_date}}
+â€¢ Surveyor Arrival Window: {{time_slot}}
+â€¢ Assigned Surveyor: {{surveyor_name}} (RICS Chartered)
+â€¢ Key Access: Coordinated with local estate agent
 
 Your surveyor will carry verified RICS photo identification. If there are specific property defects or questions you would like investigated, you can add notes directly to your portal:
 {{action_link}}
@@ -1022,7 +1022,7 @@ Head of Residential Surveying | NJS Property Group`;
     recipientName: surveyorName,
     date: formattedTime,
     status: 'Delivered',
-    body: `Hello ${surveyorName},\n\nYou have been allocated an on-site physical inspection:\n• Property: ${propertyAddress}\n• Date: ${inspectionDate}\n• Time Slot: ${timeSlot}\n• Client: ${clientName} (${jobOrBooking.customerPhone || 'Contact details in portal'})\n• Job Ref: ${jobNo}\n\nPlease check your diary in the Surveyor Field Portal.`,
+    body: `Hello ${surveyorName},\n\nYou have been allocated an on-site physical inspection:\nâ€¢ Property: ${propertyAddress}\nâ€¢ Date: ${inspectionDate}\nâ€¢ Time Slot: ${timeSlot}\nâ€¢ Client: ${clientName} (${jobOrBooking.customerPhone || 'Contact details in portal'})\nâ€¢ Job Ref: ${jobNo}\n\nPlease check your diary in the Surveyor Field Portal.`,
     preview: `Surveyor rota notice: ${jobNo} allocated on ${inspectionDate} (${timeSlot}).`,
     jobNo: jobNo,
   };

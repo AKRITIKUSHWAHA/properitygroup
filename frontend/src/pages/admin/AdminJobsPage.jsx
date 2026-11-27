@@ -35,7 +35,7 @@ import {
 import { PageHeader } from '../../components/PageHeader';
 import { Tabs } from '../../components/common/Tabs';
 import { StatusPill } from '../../components/common/StatusPill';
-import { SURVEYORS, useJobs } from '../../mock/jobs';
+import { SURVEYORS, useJobs } from '../../data/jobs';
 import { NewBookingModal } from '../../components/calendar/NewBookingModal';
 import { RescheduleModal } from '../../components/crm/RescheduleModal';
 import { ClientProfileModal } from '../../components/crm/ClientProfileModal';
@@ -84,7 +84,7 @@ const mapBackendJobToFrontend = (bj) => {
     surveyType: bj.serviceType || 'RICS Level 2 Home Survey',
     property: bj.propertyAddress || 'London Property',
     location: bj.postcode ? `${bj.postcode}, London` : 'London, UK',
-    postcode: bj.postcode || '—',
+    postcode: bj.postcode || 'â€”',
     surveyor: surveyorName,
     surveyorId: sId,
     status: mappedStatus,
