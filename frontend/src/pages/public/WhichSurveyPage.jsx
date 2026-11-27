@@ -73,7 +73,7 @@ export function WhichSurveyPage() {
               Compare Survey Levels at a Glance
             </h2>
             <p className="text-sm text-slate-400 mt-2">
-              All surveys are conducted by independent RICS-aligned building surveyors with zero contractor bias.
+              All surveys are conducted by independent RICS-aligned building surveyors.
             </p>
           </div>
 

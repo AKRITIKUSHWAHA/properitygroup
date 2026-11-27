@@ -1,7 +1,7 @@
 /**
  * Navigation Configuration
  * Master Specification Part 4 & 5.1
- * Aligned with e.surv Information Architecture & Practice Requirements
+ * Information Architecture & Practice Requirements
  */
 
 import { approvedServices } from './services';

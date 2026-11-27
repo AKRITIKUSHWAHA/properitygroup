@@ -14,17 +14,18 @@ import { PageHeader } from '../../components/PageHeader';
 import { Modal } from '../../components/common/Modal';
 import { useToast } from '../../components/ToastContext';
 import { adminSettingsApi } from '../../api/adminApi';
+import { siteConfig } from '../../config/siteConfig';
 
 // Standard Resend Outbound Email Configuration
 const DEFAULT_EMAIL_CONFIG = {
   provider: 'resend',
-  apiKey: 're_live_98124_UKSurv2026',
-  fromName: 'NJS Property Group',
-  fromEmail: 'info@njspropertygroup.com',
-  replyTo: 'info@njspropertygroup.com',
-  footerText: 'RICS Regulated Firm #048291 • Professional Indemnity Insured to £2,000,000 • Belmont House, Uxbridge UB8 1QS',
+  apiKey: '',
+  fromName: siteConfig.companyName,
+  fromEmail: siteConfig.contact.email,
+  replyTo: siteConfig.contact.email,
+  footerText: `RICS Regulated Practice • ${siteConfig.contact.address.full} • Tel: ${siteConfig.contact.telephoneDisplay}`,
   status: 'Active',
-  lastVerified: '20 Nov 2026, 23:30',
+  lastVerified: '',
 };
 
 export const AdminSettingsPage = () => {
@@ -338,7 +339,7 @@ export const AdminSettingsPage = () => {
               rows="2"
               value={emailConfig.footerText}
               onChange={(e) => handleInputChange('footerText', e.target.value)}
-              placeholder="RICS Regulated Practice #048291 • Professional Indemnity Cover to £2,000,000"
+              placeholder="RICS Regulated Practice • Belmont House, Uxbridge UB8 1QS"
               className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/40 transition-all"
             />
             <span className="text-[10px] text-slate-400 mt-1 block">

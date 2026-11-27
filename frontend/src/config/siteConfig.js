@@ -15,6 +15,18 @@ export const siteConfig = {
   registeredIn: "England & Wales",
   tradingName: "NJS Property Group Ltd (Company Reg. No: 14367377)",
   isNameProvisional: false,
+  logo: "/images/njs-logo.png",
+  logoWhite: "/images/njs-logo-white.png",
+  trustpilotUrl: "https://www.trustpilot.com/review/njspropertygroup.com",
+
+  // TODO: CLIENT CONFIRMATION REQUIRED — RICS Firm Registration Number (do not use unverified #084920 / #048291)
+  ricsFirmNumber: "",
+  // TODO: CLIENT CONFIRMATION REQUIRED — VAT registration status & VAT number
+  vatStatus: {
+    registered: null,
+    vatNumber: "",
+    todo: "TODO: Confirm whether NJS Property Group Ltd is VAT-registered and provide VAT number if applicable",
+  },
 
   // Technical Scope Notice
   techStackNotice: {
@@ -30,6 +42,7 @@ export const siteConfig = {
   },
 
   // Contact Information
+  // TODO: CLIENT CONFIRMATION REQUIRED — Confirm final phone numbers & registered vs trading address (203 West Street, Fareham vs Belmont House, Uxbridge vs Mayfair)
   contact: {
     telephone: "03333052777",
     telephoneDisplay: "0333 305 2777",
@@ -42,7 +55,8 @@ export const siteConfig = {
       line2: "",
       city: "Uxbridge",
       postcode: "UB8 1QS",
-      isAddressProvisional: false
+      full: "Belmont House, Uxbridge, UB8 1QS",
+      isAddressProvisional: true
     },
     openingHours: "Monday – Friday: 08:30 – 18:00 | Saturday: By Appointment",
     responseCommitment: "Written quotations delivered within 24 business hours. Survey dates confirmed upon instruction."

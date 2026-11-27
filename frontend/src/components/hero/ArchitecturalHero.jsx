@@ -37,7 +37,7 @@ export function ArchitecturalHero({ onQuoteClick }) {
           <div className="luxury-hero-overlay" />
         </div>
 
-        {/* Hero Top Content Layer (Spacious e.surv Architecture) */}
+        {/* Hero Top Content Layer */}
         <div className="luxury-hero-inner">
           <div className="luxury-hero-text-block">
             {/* Practice Category Eyebrow */}

@@ -1,6 +1,7 @@
 import { prisma } from '../config/db.js';
 import { Resend } from 'resend';
 import { env } from '../config/env.js';
+import { DEFAULT_COMPANY_CONFIG } from '../config/companyConfig.js';
 
 const getFrontendBaseUrl = () => {
   const raw =
@@ -87,12 +88,12 @@ export const handleUnconfiguredOrFailedEmail = async ({
     simulated: true,
   };
 };
-const SENDER_EMAIL = process.env.EMAIL_FROM || 'NJS Property Group <info@njspropertygroup.com>';
-const ENQUIRY_INBOX = process.env.ENQUIRY_NOTIFICATION_EMAIL || env.ENQUIRY_NOTIFICATION_EMAIL || 'info@njspropertygroup.com';
+const SENDER_EMAIL = process.env.EMAIL_FROM || `${DEFAULT_COMPANY_CONFIG.companyName} <${DEFAULT_COMPANY_CONFIG.email}>`;
+const ENQUIRY_INBOX = process.env.ENQUIRY_NOTIFICATION_EMAIL || env.ENQUIRY_NOTIFICATION_EMAIL || DEFAULT_COMPANY_CONFIG.email;
 
 export const NJS_OFFICIAL_LOGO_URL =
   process.env.NJS_LOGO_URL ||
-  'https://raw.githubusercontent.com/AKRITIKUSHWAHA/properitygroup/main/frontend/public/images/njs-official-logo.png';
+  `${getFrontendBaseUrl()}/images/njs-logo.png`;
 
 const escapeHtml = (value = '') =>
   String(value)
@@ -129,7 +130,12 @@ export const capitalizeName = (str) => {
     .join(' ');
 };
 
-export const buildEmailHeader = (title = 'NJS PROPERTY GROUP', subtitle = 'Independent RICS-Regulated Practice • Firm #084920') => `
+export const buildEmailHeader = (
+  title = DEFAULT_COMPANY_CONFIG.companyName.toUpperCase(),
+  subtitle = DEFAULT_COMPANY_CONFIG.ricsFirmNumber
+    ? `Independent RICS-Regulated Practice • Firm #${DEFAULT_COMPANY_CONFIG.ricsFirmNumber}`
+    : 'Independent RICS-Regulated Surveying Practice'
+) => `
   <div style="background: #ffffff; padding: 20px 26px; border-bottom: 1px solid #e2e8f0; text-align: left;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%; border-collapse: collapse;">
       <tr>
@@ -152,9 +158,9 @@ export const buildEmailHeader = (title = 'NJS PROPERTY GROUP', subtitle = 'Indep
 
 export const buildEmailFooter = () => `
   <div style="background: #f8fafc; padding: 18px 26px; text-align: center; font-size: 11.5px; color: #64748b; border-top: 1px solid #e2e8f0; line-height: 1.6;">
-    <div style="font-weight: 700; color: #0B1F4D; margin-bottom: 4px; font-size: 12px; line-height: 1.4;">NJS Property Group Ltd &bull; Independent Chartered Surveyors</div>
-    <div>Regulated by RICS &bull; Firm #084920 &bull; Phone: <a href="tel:03333052777" style="color: #0B1F4D; font-weight: 700; text-decoration: none;">0333 305 2777</a> &bull; Email: <a href="mailto:info@njspropertygroup.com" style="color: #2563EB; text-decoration: none;">info@njspropertygroup.com</a></div>
-    <div style="color: #94a3b8; font-size: 10.5px; margin-top: 6px;">&copy; ${new Date().getFullYear()} NJS Property Group Ltd. All rights reserved under UK Law.</div>
+    <div style="font-weight: 700; color: #0B1F4D; margin-bottom: 4px; font-size: 12px; line-height: 1.4;">${escapeHtml(DEFAULT_COMPANY_CONFIG.legalName)} &bull; Independent Surveying Practice</div>
+    <div>Regulated by RICS${DEFAULT_COMPANY_CONFIG.ricsFirmNumber ? ` &bull; Firm #${escapeHtml(DEFAULT_COMPANY_CONFIG.ricsFirmNumber)}` : ''} &bull; Phone: <a href="tel:${escapeHtml(DEFAULT_COMPANY_CONFIG.telephone)}" style="color: #0B1F4D; font-weight: 700; text-decoration: none;">${escapeHtml(DEFAULT_COMPANY_CONFIG.telephoneDisplay)}</a> &bull; Email: <a href="mailto:${escapeHtml(DEFAULT_COMPANY_CONFIG.email)}" style="color: #2563EB; text-decoration: none;">${escapeHtml(DEFAULT_COMPANY_CONFIG.email)}</a></div>
+    <div style="color: #94a3b8; font-size: 10.5px; margin-top: 6px;">&copy; ${new Date().getFullYear()} ${escapeHtml(DEFAULT_COMPANY_CONFIG.legalName)}. All rights reserved under UK Law.</div>
   </div>
 `;
 

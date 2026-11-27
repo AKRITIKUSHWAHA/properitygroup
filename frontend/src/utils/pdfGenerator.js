@@ -309,7 +309,7 @@ export const downloadTermsPDF = ({
     doc.setFontSize(8);
     doc.setTextColor(51, 65, 85);
     const l33 = [
-      '3.1 Complaints should be directed to Natasha Shergill at info@njspropertygroup.com (07444 918809 / 0333 305 2777).',
+      '3.1 Complaints should be directed to Natasha Shergill at info@njspropertygroup.com (0333 305 2777).',
       '3.2 Eligible consumer disputes may proceed to CEDR (Centre for Effective Dispute Resolution) after stage 2 review.',
     ];
     l33.forEach((l) => { doc.text(l, 15, curY); curY += 4.2; });
@@ -359,7 +359,7 @@ export const downloadTermsPDF = ({
     doc.setFontSize(8);
     doc.setTextColor(51, 65, 85);
     const l23 = [
-      '3.1 Complaints Manager: Natasha Shergill, info@njspropertygroup.com / 07444 918809 / 0333 305 2777.',
+      '3.1 Complaints Manager: Natasha Shergill, info@njspropertygroup.com / 0333 305 2777.',
       '3.2 Independent consumer redress provided by CEDR (100 St Paul’s Churchyard, London EC4M 8BU).',
     ];
     l23.forEach((l) => { doc.text(l, 15, curY); curY += 4.2; });

@@ -35,7 +35,7 @@ export function Footer() {
               </div>
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
                 <MapPin size={15} style={{ color: '#FFFFFF', flexShrink: 0, marginTop: '2px' }} />
-                <span>Registered Office: Belmont House, Uxbridge, UB8 1QS</span>
+                <span>Registered Office: {siteConfig.contact.address.full}</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#CBD5E1' }}>
                 <Building size={15} style={{ color: '#FFFFFF', flexShrink: 0 }} />
@@ -89,7 +89,7 @@ export function Footer() {
                 </strong>
               </div>
               <p style={{ margin: 0, fontSize: '0.74rem', color: '#CBD5E1', lineHeight: 1.45 }}>
-                All surveys conducted under RICS Home Survey Standard specifications with zero contractor bias and full Professional Indemnity Insurance.
+                All surveys conducted under RICS Home Survey Standard specifications with independent professional advice and full Professional Indemnity Insurance.
               </p>
             </div>
 

@@ -193,7 +193,7 @@ export function Header() {
                 Home
               </NavLink>
 
-              {/* 1. Systematic Mega-Dropdown for Survey Services (e.surv Architecture) */}
+              {/* 1. Systematic Mega-Dropdown for Survey Services */}
               <div
                 className="nav-dropdown-wrapper"
                 onMouseEnter={() => handleMouseEnter('services')}

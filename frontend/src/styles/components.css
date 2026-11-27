@@ -1159,6 +1159,19 @@ select.form-input-compact {
   vertical-align: middle;
 }
 
+/* Prevent iOS Safari input auto-zoom on focus (requires >= 16px on mobile) */
+@media (max-width: 768px) {
+  .compact-quote-form input,
+  .compact-quote-form select,
+  .compact-quote-form textarea,
+  .form-input-compact,
+  input.form-input,
+  select.form-select,
+  textarea.form-textarea {
+    font-size: 16px !important;
+  }
+}
+
 .form-input-compact:focus {
   outline: none;
   border-color: var(--color-primary-navy);

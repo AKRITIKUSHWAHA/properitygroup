@@ -98,8 +98,8 @@ export const AdminUsersPage = () => {
           const defaultRoleOrg = u.role === 'ADMIN'
             ? 'NJS Property Group HQ'
             : u.role === 'SURVEYOR'
-            ? 'NJS Chartered Surveyors Practice'
-            : 'Private Client';
+              ? 'NJS Chartered Surveyors Practice'
+              : 'Private Client';
           const resolvedOrg = u.companyName || u.company?.name || defaultRoleOrg;
           return {
             id: `USR-${String(u.id).padStart(2, '0')}`,
@@ -232,8 +232,8 @@ export const AdminUsersPage = () => {
 
       const defaultOrg = formData.org?.trim() || (
         formData.role === 'super_admin' ? 'NJS Property Group HQ' :
-        formData.role === 'surveyor' ? 'NJS Chartered Surveyors Practice' :
-        'Private Client'
+          formData.role === 'surveyor' ? 'NJS Chartered Surveyors Practice' :
+            'Private Client'
       );
 
       const newUser = {
@@ -396,14 +396,14 @@ export const AdminUsersPage = () => {
       prev.map((u) =>
         u.id === editingUser.id || (editingUser.dbId && u.dbId === editingUser.dbId) || (targetEmail && u.email?.toLowerCase() === targetEmail)
           ? {
-              ...u,
-              name: editFormData.name.trim(),
-              phone: cleanPhone || u.phone || 'â€”',
-              role: editFormData.role,
-              roleLabel: roleMap[editFormData.role] || u.roleLabel,
-              org: cleanOrg || u.org,
-              status: editFormData.status,
-            }
+            ...u,
+            name: editFormData.name.trim(),
+            phone: cleanPhone || u.phone || 'â€”',
+            role: editFormData.role,
+            roleLabel: roleMap[editFormData.role] || u.roleLabel,
+            org: cleanOrg || u.org,
+            status: editFormData.status,
+          }
           : u
       )
     );
@@ -687,11 +687,10 @@ export const AdminUsersPage = () => {
           <button
             type="button"
             onClick={() => setMainView('users')}
-            className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-              mainView === 'users'
-                ? 'bg-white text-[#0B1F4D] shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
+            className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${mainView === 'users'
+              ? 'bg-white text-[#0B1F4D] shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
+              }`}
           >
             <Users className="w-3.5 h-3.5 text-[#2563EB]" />
             <span>User Accounts & Directory</span>
@@ -703,11 +702,10 @@ export const AdminUsersPage = () => {
           <button
             type="button"
             onClick={() => setMainView('permissions')}
-            className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-              mainView === 'permissions'
-                ? 'bg-[#0B1F4D] text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
+            className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${mainView === 'permissions'
+              ? 'bg-[#0B1F4D] text-white shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
+              }`}
           >
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
             <span>View Permissions</span>
@@ -789,10 +787,10 @@ export const AdminUsersPage = () => {
               {isSubmitting
                 ? 'Creating Account...'
                 : formData.role === 'surveyor'
-                ? 'Provision Chartered Surveyor'
-                : formData.role === 'customer'
-                ? 'Create Customer Account'
-                : 'Create Administrator Account'}
+                  ? 'Provision Chartered Surveyor'
+                  : formData.role === 'customer'
+                    ? 'Create Customer Account'
+                    : 'Create Administrator Account'}
             </button>
           </>
         }
@@ -807,11 +805,10 @@ export const AdminUsersPage = () => {
               <button
                 type="button"
                 onClick={() => setFormData({ ...formData, role: 'surveyor' })}
-                className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                  formData.role === 'surveyor'
-                    ? 'bg-white text-[#0B1F4D] shadow-sm border border-slate-200/80'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-                }`}
+                className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${formData.role === 'surveyor'
+                  ? 'bg-white text-[#0B1F4D] shadow-sm border border-slate-200/80'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+                  }`}
               >
                 <Award className={`w-3.5 h-3.5 ${formData.role === 'surveyor' ? 'text-blue-600' : 'text-slate-400'}`} />
                 <span>Surveyor</span>
@@ -820,11 +817,10 @@ export const AdminUsersPage = () => {
               <button
                 type="button"
                 onClick={() => setFormData({ ...formData, role: 'customer' })}
-                className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                  formData.role === 'customer'
-                    ? 'bg-white text-emerald-950 shadow-sm border border-slate-200/80'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-                }`}
+                className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${formData.role === 'customer'
+                  ? 'bg-white text-emerald-950 shadow-sm border border-slate-200/80'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+                  }`}
               >
                 <Users className={`w-3.5 h-3.5 ${formData.role === 'customer' ? 'text-emerald-600' : 'text-slate-400'}`} />
                 <span>Customer</span>
@@ -833,11 +829,10 @@ export const AdminUsersPage = () => {
               <button
                 type="button"
                 onClick={() => setFormData({ ...formData, role: 'super_admin' })}
-                className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                  formData.role === 'super_admin'
-                    ? 'bg-white text-indigo-950 shadow-sm border border-slate-200/80'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-                }`}
+                className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${formData.role === 'super_admin'
+                  ? 'bg-white text-indigo-950 shadow-sm border border-slate-200/80'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+                  }`}
               >
                 <ShieldCheck className={`w-3.5 h-3.5 ${formData.role === 'super_admin' ? 'text-indigo-600' : 'text-slate-400'}`} />
                 <span>Admin</span>
@@ -866,8 +861,8 @@ export const AdminUsersPage = () => {
                     formData.role === 'surveyor'
                       ? 'e.g. David Thorne MRICS'
                       : formData.role === 'customer'
-                      ? 'e.g. Emily Watson'
-                      : 'e.g. Operations Admin'
+                        ? 'e.g. Emily Watson'
+                        : 'e.g. Operations Admin'
                   }
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -886,8 +881,8 @@ export const AdminUsersPage = () => {
                     formData.role === 'surveyor'
                       ? 'surveyor@njspropertygroup.com'
                       : formData.role === 'customer'
-                      ? 'client@gmail.com'
-                      : 'admin@njspropertygroup.com'
+                        ? 'client@gmail.com'
+                        : 'admin@njspropertygroup.com'
                   }
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -1207,11 +1202,10 @@ export const AdminUsersPage = () => {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h4 className="font-bold text-sm text-slate-900">{viewingUser.name}</h4>
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                    viewingUser.role === 'super_admin' ? 'bg-[#0B1F4D] text-white' :
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${viewingUser.role === 'super_admin' ? 'bg-[#0B1F4D] text-white' :
                     viewingUser.role === 'surveyor' ? 'bg-purple-100 text-purple-800' :
-                    'bg-emerald-100 text-emerald-800'
-                  }`}>
+                      'bg-emerald-100 text-emerald-800'
+                    }`}>
                     {viewingUser.roleLabel || viewingUser.role}
                   </span>
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">

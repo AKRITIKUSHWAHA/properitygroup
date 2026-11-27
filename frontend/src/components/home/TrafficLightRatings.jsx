@@ -7,7 +7,7 @@ import { Button } from '../common/Button';
 export function TrafficLightRatings() {
   const [activeDefectTab, setActiveDefectTab] = useState(0);
 
-  // e.surv inspired defect examples illustrating Condition 1, 2, and 3
+  // Defect examples illustrating Condition 1, 2, and 3
   const defectExamples = [
     {
       id: 'roof-chimney',
@@ -74,7 +74,7 @@ export function TrafficLightRatings() {
           subtitle="Every defect identified in your survey report is categorized into an intuitive 1-2-3 traffic-light rating, giving you immediate clarity on urgent hazards versus routine upkeep."
         />
 
-        {/* The 3 Core RICS Condition Pillars (e.surv format) */}
+        {/* The 3 Core RICS Condition Pillars */}
         <div className="condition-pillars-grid">
           {/* Condition 1 */}
           <div className="condition-pillar-card pillar-green">

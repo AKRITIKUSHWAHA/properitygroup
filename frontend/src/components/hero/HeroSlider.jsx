@@ -171,7 +171,7 @@ export function HeroSlider({ onQuickQuoteSelect, initialService = 'homebuyer-sur
             {activeSlideData.subtitle}
           </p>
 
-          {/* Quick-Quote Interactive Selector Bar (e.surv Inspired UX) */}
+          {/* Quick-Quote Interactive Selector Bar */}
           <div className="hero-quick-quote-container hero-animate-cta">
             <form onSubmit={handleQuickQuoteSubmit} className="hero-quick-quote-bar">
               <div className="quick-quote-field quick-service-field">

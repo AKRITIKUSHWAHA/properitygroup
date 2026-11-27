@@ -27,7 +27,7 @@ export const TERMS_TEMPLATES = [
       serviceTitle: 'Service Level 2 and Red Book Valuation | Version 10 November 2026',
       liabilityLimit: '£250,000 per claim or subject property market valuation',
       cancellationPeriod: '14-day statutory consumer cancellation right',
-      complaintsContact: 'Natasha Shergill (info@njspropertygroup.com / 07444 918809 / 0333 305 2777)',
+      complaintsContact: 'Natasha Shergill (info@njspropertygroup.com / 0333 305 2777)',
       adrEntity: 'CEDR (Centre for Effective Dispute Resolution) - 100 St Paul’s Churchyard, London EC4M 8BU',
     },
     clauses: [
@@ -99,7 +99,7 @@ export const TERMS_TEMPLATES = [
       {
         num: '14',
         title: 'Complaints Handling & CEDR Independent Redress',
-        text: 'Contact Natasha Shergill, Complaints Manager, at info@njspropertygroup.com or 203 West Street, Fareham, PO16 0EN (07444 918809 / 0333 305 2777). We acknowledge within 7 days and respond within 28 days. Eligible consumer disputes may proceed to CEDR (Centre for Effective Dispute Resolution - surveyors@cedr.com / 020 7536 6116) after our final response or 8 weeks from complaint.',
+        text: 'Contact Natasha Shergill, Complaints Manager, at info@njspropertygroup.com or Belmont House, Uxbridge, UB8 1QS (0333 305 2777). We acknowledge within 7 days and respond within 28 days. Eligible consumer disputes may proceed to CEDR (Centre for Effective Dispute Resolution - surveyors@cedr.com / 020 7536 6116) after our final response or 8 weeks from complaint.',
       },
       {
         num: '15',
@@ -124,7 +124,7 @@ export const TERMS_TEMPLATES = [
       serviceTitle: 'Service Level 2 and Red Book Market Valuation | Version 10 November 2026',
       liabilityLimit: '£500,000 per claim or subject property market valuation',
       cancellationPeriod: '14-day statutory consumer cancellation right',
-      complaintsContact: 'Natasha Shergill (info@njspropertygroup.com / 07444 918809 / 0333 305 2777)',
+      complaintsContact: 'Natasha Shergill (info@njspropertygroup.com / 0333 305 2777)',
       adrEntity: 'CEDR (Centre for Effective Dispute Resolution)',
     },
     clauses: [
@@ -176,7 +176,7 @@ export const TERMS_TEMPLATES = [
       serviceTitle: 'Service Level 3 Comprehensive Building Survey | Version 10 November 2026',
       liabilityLimit: '£1,000,000 Level 3 Building Survey Indemnity',
       cancellationPeriod: '14-day statutory consumer cancellation right',
-      complaintsContact: 'Natasha Shergill (info@njspropertygroup.com / 07444 918809 / 0333 305 2777)',
+      complaintsContact: 'Natasha Shergill (info@njspropertygroup.com / 0333 305 2777)',
       adrEntity: 'CEDR (Centre for Effective Dispute Resolution)',
     },
     clauses: [
@@ -238,7 +238,7 @@ export const TERMS_TEMPLATES = [
       serviceTitle: 'Service Level 3 Comprehensive Building Survey & RICS Market Valuation | Version 10 November 2026',
       liabilityLimit: '£1,000,000 Level 3 Building Survey & Valuation Indemnity',
       cancellationPeriod: '14-day statutory consumer cancellation right',
-      complaintsContact: 'Natasha Shergill (info@njspropertygroup.com / 07444 918809 / 0333 305 2777)',
+      complaintsContact: 'Natasha Shergill (info@njspropertygroup.com / 0333 305 2777)',
       adrEntity: 'CEDR (Centre for Effective Dispute Resolution)',
     },
     clauses: [
@@ -285,7 +285,7 @@ export const TERMS_TEMPLATES = [
       serviceTitle: 'RICS Red Book Independent Valuation Mandate | VPS 4 Market Value',
       liabilityLimit: '£2,000,000 Lending & Statutory Valuation Indemnity',
       cancellationPeriod: '14-day statutory consumer cancellation right',
-      complaintsContact: 'Natasha Shergill (info@njspropertygroup.com / 07444 918809)',
+      complaintsContact: 'Natasha Shergill (info@njspropertygroup.com / 0333 305 2777)',
       adrEntity: 'CEDR (Centre for Effective Dispute Resolution)',
     },
     clauses: [
@@ -332,7 +332,7 @@ export const TERMS_TEMPLATES = [
       serviceTitle: 'Specialist Independent Dampness & Timber Pathology Survey Mandate',
       liabilityLimit: '£500,000 Independent Diagnostic Indemnity',
       cancellationPeriod: '14-day statutory consumer cancellation right',
-      complaintsContact: 'Natasha Shergill (info@njspropertygroup.com / 07444 918809)',
+      complaintsContact: 'Natasha Shergill (info@njspropertygroup.com / 0333 305 2777)',
       adrEntity: 'CEDR (Centre for Effective Dispute Resolution)',
     },
     clauses: [
@@ -374,7 +374,7 @@ export const TERMS_TEMPLATES = [
       serviceTitle: 'Specific Defect & Pre-Completion Snagging Inspection Mandate',
       liabilityLimit: '£250,000 Warranty & Defect Indemnity',
       cancellationPeriod: '14-day statutory consumer cancellation right',
-      complaintsContact: 'Natasha Shergill (info@njspropertygroup.com / 07444 918809)',
+      complaintsContact: 'Natasha Shergill (info@njspropertygroup.com / 0333 305 2777)',
       adrEntity: 'CEDR (Centre for Effective Dispute Resolution)',
     },
     clauses: [
@@ -428,7 +428,7 @@ export const TERMS_TEMPLATES = [
       serviceTitle: 'Expert Witness Mandate Civil Procedure Rules Part 35 | Version 13 November 2026',
       liabilityLimit: '£2,000,000 Forensic Litigation Indemnity',
       cancellationPeriod: '14-day statutory consumer cancellation right',
-      complaintsContact: 'Natasha Shergill (info@njspropertygroup.com / 07444 918809)',
+      complaintsContact: 'Natasha Shergill (info@njspropertygroup.com / 0333 305 2777)',
       adrEntity: 'CEDR / Appropriate Court Process',
     },
     clauses: [

@@ -69,13 +69,6 @@ export function RedirectsPage() {
       reason: 'Vendor property sale and probate valuations routed to RICS Red Book report.'
     },
     {
-      source: '/rent',
-      code: '301 Permanent',
-      target: '/services/damp-survey',
-      targetName: 'Damp Diagnostics & Condition',
-      reason: 'Rental and tenancy condition/moisture queries routed to damp survey.'
-    },
-    {
       source: '/buy',
       code: '301 Permanent',
       target: '/what-survey-do-i-need',

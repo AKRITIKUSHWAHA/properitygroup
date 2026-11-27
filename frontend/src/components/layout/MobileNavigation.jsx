@@ -101,7 +101,7 @@ export function MobileNavigation({ isOpen, onClose }) {
             <ChevronRight size={15} />
           </NavLink>
 
-          {/* 1. Systematic Survey Services Accordion (e.surv Architecture) */}
+          {/* 1. Systematic Survey Services Accordion */}
           <div className="mobile-accordion-group">
             <button
               type="button"
