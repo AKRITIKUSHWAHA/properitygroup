@@ -80,6 +80,7 @@ model SurveyorProfile {
 model Company {
   id                    Int      @id @default(autoincrement())
   name                  String
+  type                  String   @default("AGENCY") @db.VarChar(32)
   branchName            String?
   address               String?
   contactName           String?
@@ -92,7 +93,9 @@ model Company {
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
   jobs                  Job[]
+  agentJobs             Job[]    @relation("AgentCompanyJobs")
   leads                 Lead[]
+  contacts              Contact[]
 
   @@map("companies")
 }
@@ -180,6 +183,10 @@ model Job {
   surveyorId              Int?
   leadId                  Int?
   companyId               Int?
+  propertyId              Int?
+  contactId               Int?
+  agentCompanyId          Int?
+  agentContactId          Int?
   inspectionDate          DateTime?
   inspectionTime          String?
   keyCollectionDetails    String?          @db.Text
@@ -214,6 +221,10 @@ model Job {
   invoices                Invoice[]
   client                  User?            @relation("ClientJobs", fields: [clientId], references: [id])
   company                 Company?         @relation(fields: [companyId], references: [id])
+  property                Property?        @relation("PropertyJobs", fields: [propertyId], references: [id], onDelete: SetNull)
+  contact                 Contact?         @relation("PrimaryContactJobs", fields: [contactId], references: [id], onDelete: SetNull)
+  agentCompany            Company?         @relation("AgentCompanyJobs", fields: [agentCompanyId], references: [id], onDelete: SetNull)
+  agentContact            Contact?         @relation("AgentContactJobs", fields: [agentContactId], references: [id], onDelete: SetNull)
   lead                    Lead?            @relation(fields: [leadId], references: [id])
   surveyor                User?            @relation("SurveyorJobs", fields: [surveyorId], references: [id])
   messages                Message[]
@@ -934,4 +945,40 @@ model JobNote {
   @@index([jobId])
   @@index([authorId])
   @@map("job_notes")
+}
+
+model Contact {
+  id          Int      @id @default(autoincrement())
+  name        String
+  email       String?
+  phone       String?
+  type        String   @default("CLIENT") @db.VarChar(32)
+  companyId   Int?
+  notes       String?  @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  company     Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  primaryJobs Job[]    @relation("PrimaryContactJobs")
+  agentJobs   Job[]    @relation("AgentContactJobs")
+
+  @@index([email])
+  @@index([name])
+  @@index([companyId])
+  @@map("contacts")
+}
+
+model Property {
+  id           Int      @id @default(autoincrement())
+  addressLine1 String
+  addressLine2 String?
+  town         String?
+  postcode     String   @db.VarChar(16)
+  uprn         String?  @db.VarChar(32)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  jobs         Job[]    @relation("PropertyJobs")
+
+  @@index([postcode])
+  @@index([addressLine1])
+  @@map("properties")
 }

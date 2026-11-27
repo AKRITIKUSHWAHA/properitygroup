@@ -22,6 +22,7 @@ import searchRoutes from './searchRoutes.js';
 import availabilityRoutes from './availabilityRoutes.js';
 import bookingChangeRoutes from './bookingChangeRoutes.js';
 import propertyPulseRoutes from './propertyPulseRoutes.js';
+import { contactsRouter, propertiesRouter } from './crmEntitiesRoutes.js';
 
 const router = Router();
 
@@ -59,6 +60,8 @@ router.use('/users-and-roles', usersAndRolesRoutes);
 
 // Superadmin Menu 3: Companies
 router.use('/companies', companiesRoutes);
+router.use('/contacts', contactsRouter);
+router.use('/properties', propertiesRouter);
 
 // Superadmin Menu 4: Surveyors
 router.use('/surveyors', surveyorsRoutes);

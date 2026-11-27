@@ -6,6 +6,7 @@ import {
   updateCompany,
   deleteCompany,
 } from '../controllers/companiesController.js';
+import { getCompanyById, mergeCompanies } from '../controllers/crmEntitiesController.js';
 import { verifyJWT, authorizeRoles } from '../middlewares/authMiddleware.js';
 
 const router = Router();
@@ -16,6 +17,8 @@ router.use(authorizeRoles('ADMIN'));
 // Menu 3: Companies Endpoints
 router.get('/', getCompanies);
 router.get('/metrics', getCompaniesMetrics);
+router.post('/merge', mergeCompanies);
+router.get('/:id', getCompanyById);
 router.post('/', createCompany);
 router.patch('/:id', updateCompany);
 router.delete('/:id', deleteCompany);

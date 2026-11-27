@@ -22,6 +22,10 @@ const inlinePatchSchema = z
     inspectionTime: z.string().trim().max(64).nullable().optional(),
     surveyorId: z.union([z.number().int().positive(), z.null()]).optional(),
     companyId: z.union([z.number().int().positive(), z.null()]).optional(),
+    propertyId: z.union([z.number().int().positive(), z.null()]).optional(),
+    contactId: z.union([z.number().int().positive(), z.null()]).optional(),
+    agentCompanyId: z.union([z.number().int().positive(), z.null()]).optional(),
+    agentContactId: z.union([z.number().int().positive(), z.null()]).optional(),
     estateAgentName: z.string().trim().max(191).nullable().optional(),
     estateAgentPhone: z.string().trim().max(64).nullable().optional(),
     estateAgentEmail: z.string().trim().max(191).nullable().optional(),
@@ -84,6 +88,10 @@ export const getJobFile = async (req, res, next) => {
           },
         },
         company: true,
+        property: true,
+        contact: true,
+        agentCompany: true,
+        agentContact: true,
         lead: true,
         quotes: {
           where: { deletedAt: null },
@@ -140,10 +148,10 @@ export const getJobFile = async (req, res, next) => {
       });
     }
 
-    const [companies, surveyors] = await Promise.all([
+    const [companies, surveyors, contacts] = await Promise.all([
       prisma.company.findMany({
         where: { status: 'ACTIVE' },
-        select: { id: true, name: true, branchName: true, contactName: true, contactPhone: true, contactEmail: true },
+        select: { id: true, name: true, type: true, branchName: true, contactName: true, contactPhone: true, contactEmail: true },
         orderBy: { name: 'asc' },
       }),
       prisma.user.findMany({
@@ -151,12 +159,18 @@ export const getJobFile = async (req, res, next) => {
         select: { id: true, name: true, email: true },
         orderBy: { name: 'asc' },
       }),
+      prisma.contact.findMany({
+        select: { id: true, name: true, email: true, phone: true, type: true, companyId: true },
+        orderBy: { name: 'asc' },
+        take: 200,
+      }),
     ]);
 
     return ApiResponse.success(res, {
       job,
       companies,
       surveyors,
+      contacts,
       emails: [], // Placeholder populated by P40
     });
   } catch (error) {
@@ -205,6 +219,10 @@ export const inlineUpdateJobFile = async (req, res, next) => {
       'inspectionTime',
       'surveyorId',
       'companyId',
+      'propertyId',
+      'contactId',
+      'agentCompanyId',
+      'agentContactId',
       'estateAgentName',
       'estateAgentPhone',
       'estateAgentEmail',

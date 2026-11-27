@@ -1,0 +1,458 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Building2,
+  GitMerge,
+  Home,
+  Plus,
+  Search,
+  Users,
+  X,
+} from 'lucide-react';
+import { api } from '../../api/apiClient';
+import { useToast } from '../../components/ToastContext';
+
+export const AdminCrmEntitiesPage = ({ mode = 'contacts' }) => {
+  const navigate = useNavigate();
+  const { addToast } = useToast();
+
+  const isContacts = mode === 'contacts';
+  const endpoint = isContacts ? '/contacts' : '/properties';
+
+  const [items, setItems] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  const [detail, setDetail] = useState(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [mergeOpen, setMergeOpen] = useState(false);
+
+  // Create form
+  const [form, setForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    type: 'CLIENT',
+    addressLine1: '',
+    addressLine2: '',
+    town: '',
+    postcode: '',
+    uprn: '',
+  });
+
+  // Merge state
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [keeperId, setKeeperId] = useState('');
+
+  const loadItems = useCallback(async () => {
+    setLoading(true);
+    try {
+      const qs = new URLSearchParams({ page: String(page), limit: '20' });
+      if (search.trim()) qs.set('search', search.trim());
+      const res = await api.get(`${endpoint}?${qs.toString()}`);
+      const data = res?.data || res;
+      setItems(data.items || []);
+      setTotal(data.total || 0);
+    } catch (err) {
+      addToast(err?.message || 'Failed to load records', 'error');
+    } finally {
+      setLoading(false);
+    }
+  }, [endpoint, page, search, addToast]);
+
+  useEffect(() => {
+    loadItems();
+  }, [loadItems]);
+
+  const openDetail = async (id) => {
+    try {
+      const res = await api.get(`${endpoint}/${id}`);
+      const data = res?.data || res;
+      setDetail(isContacts ? data.contact : data.property);
+    } catch (err) {
+      addToast(err?.message || 'Failed to load detail', 'error');
+    }
+  };
+
+  const handleCreate = async (e) => {
+    e.preventDefault();
+    try {
+      if (isContacts) {
+        await api.post('/contacts', {
+          name: form.name,
+          email: form.email || null,
+          phone: form.phone || null,
+          type: form.type,
+        });
+      } else {
+        await api.post('/properties', {
+          addressLine1: form.addressLine1,
+          addressLine2: form.addressLine2 || null,
+          town: form.town || null,
+          postcode: form.postcode,
+          uprn: form.uprn || null,
+        });
+      }
+      setCreateOpen(false);
+      setForm({
+        name: '',
+        email: '',
+        phone: '',
+        type: 'CLIENT',
+        addressLine1: '',
+        addressLine2: '',
+        town: '',
+        postcode: '',
+        uprn: '',
+      });
+      addToast(`${isContacts ? 'Contact' : 'Property'} created`, 'success');
+      await loadItems();
+    } catch (err) {
+      addToast(err?.message || 'Create failed', 'error');
+    }
+  };
+
+  const handleMerge = async (e) => {
+    e.preventDefault();
+    const kId = Number(keeperId);
+    const dupIds = selectedIds.filter((id) => id !== kId);
+    if (!kId || dupIds.length === 0) {
+      addToast('Select a keeper and at least one duplicate', 'error');
+      return;
+    }
+    try {
+      await api.post(`${endpoint}/merge`, { keeperId: kId, duplicateIds: dupIds });
+      addToast('Duplicates merged & audit logged', 'success');
+      setMergeOpen(false);
+      setSelectedIds([]);
+      setKeeperId('');
+      await loadItems();
+    } catch (err) {
+      addToast(err?.message || 'Merge failed', 'error');
+    }
+  };
+
+  const toggleSelect = (id) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  return (
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          {isContacts ? <Users className="w-6 h-6 text-[#2563EB]" /> : <Home className="w-6 h-6 text-[#2563EB]" />}
+          <div>
+            <h1 className="text-xl font-extrabold text-[#0B1F4D]">
+              {isContacts ? 'Contacts' : 'Properties'}
+            </h1>
+            <p className="text-xs text-slate-500">
+              {isContacts
+                ? 'CRM contacts (Clients, Agents, Solicitors) — separate from portal login accounts.'
+                : 'Unique properties linked across survey jobs and quotes.'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {selectedIds.length >= 2 && (
+            <button
+              type="button"
+              onClick={() => {
+                setKeeperId(String(selectedIds[0]));
+                setMergeOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold hover:bg-amber-700 cursor-pointer"
+            >
+              <GitMerge className="w-3.5 h-3.5" /> Merge Selected ({selectedIds.length})
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setCreateOpen(true)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0B1F4D] text-white text-xs font-bold hover:bg-[#142e6e] cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" /> Add {isContacts ? 'Contact' : 'Property'}
+          </button>
+        </div>
+      </div>
+
+      {/* Search */}
+      <div className="relative max-w-md">
+        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => {
+            setPage(1);
+            setSearch(e.target.value);
+          }}
+          placeholder={isContacts ? 'Search name, email, phone...' : 'Search address, town, postcode, UPRN...'}
+          className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"
+        />
+      </div>
+
+      {/* Table */}
+      <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+        <table className="w-full text-left text-xs border-collapse">
+          <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-bold">
+            <tr>
+              <th className="py-3 px-4 w-10">Sel</th>
+              <th className="py-3 px-4">{isContacts ? 'Name' : 'Address'}</th>
+              <th className="py-3 px-4">{isContacts ? 'Email / Phone' : 'Town / Postcode'}</th>
+              <th className="py-3 px-4">{isContacts ? 'Type / Company' : 'UPRN'}</th>
+              <th className="py-3 px-4 text-right">Linked Jobs</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {loading ? (
+              <tr>
+                <td colSpan={5} className="py-8 text-center text-slate-400">
+                  Loading...
+                </td>
+              </tr>
+            ) : items.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="py-8 text-center text-slate-400">
+                  No records found.
+                </td>
+              </tr>
+            ) : (
+              items.map((item) => (
+                <tr
+                  key={item.id}
+                  onClick={() => openDetail(item.id)}
+                  className="hover:bg-slate-50 cursor-pointer"
+                >
+                  <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.includes(item.id)}
+                      onChange={() => toggleSelect(item.id)}
+                    />
+                  </td>
+                  <td className="py-3 px-4 font-bold text-[#0B1F4D]">
+                    {isContacts ? item.name : item.addressLine1}
+                  </td>
+                  <td className="py-3 px-4 text-slate-600">
+                    {isContacts
+                      ? [item.email, item.phone].filter(Boolean).join(' • ') || '—'
+                      : [item.town, item.postcode].filter(Boolean).join(', ')}
+                  </td>
+                  <td className="py-3 px-4 text-slate-600">
+                    {isContacts ? (
+                      <span>
+                        {item.type}
+                        {item.company ? ` (${item.company.name})` : ''}
+                      </span>
+                    ) : (
+                      item.uprn || '—'
+                    )}
+                  </td>
+                  <td className="py-3 px-4 text-right font-bold text-[#2563EB]">
+                    {isContacts
+                      ? (item._count?.primaryJobs || 0) + (item._count?.agentJobs || 0)
+                      : item._count?.jobs || 0}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Pagination */}
+      <div className="flex items-center justify-between text-xs text-slate-500">
+        <span>Total: {total}</span>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => p - 1)}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white disabled:opacity-50 cursor-pointer"
+          >
+            Prev
+          </button>
+          <span className="py-1.5 px-2 font-bold">Page {page}</span>
+          <button
+            type="button"
+            disabled={page * 20 >= total}
+            onClick={() => setPage((p) => p + 1)}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white disabled:opacity-50 cursor-pointer"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+
+      {/* Detail Drawer / Modal */}
+      {detail && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-extrabold text-[#0B1F4D]">
+                {isContacts ? detail.name : `${detail.addressLine1}, ${detail.postcode}`}
+              </h2>
+              <button type="button" onClick={() => setDetail(null)} className="p-1 cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-xs font-bold uppercase text-slate-400">Linked Survey Jobs</h3>
+              {(isContacts ? detail.primaryJobs : detail.jobs)?.length ? (
+                (isContacts ? detail.primaryJobs : detail.jobs).map((j) => (
+                  <button
+                    key={j.id}
+                    type="button"
+                    onClick={() => navigate(`/admin/jobs/${j.id}`)}
+                    className="w-full text-left p-3 rounded-xl border border-slate-200 hover:bg-blue-50/50 flex justify-between items-center cursor-pointer"
+                  >
+                    <div>
+                      <div className="font-mono font-bold text-xs text-[#2563EB]">{j.reference}</div>
+                      <div className="text-xs text-slate-600">{j.propertyAddress} ({j.postcode})</div>
+                    </div>
+                    <span className="text-xs font-bold text-[#0B1F4D]">{j.stage}</span>
+                  </button>
+                ))
+              ) : (
+                <p className="text-xs text-slate-400">No linked jobs yet.</p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create Modal */}
+      {createOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+          <form onSubmit={handleCreate} className="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-extrabold text-[#0B1F4D]">
+                Add {isContacts ? 'Contact' : 'Property'}
+              </h2>
+              <button type="button" onClick={() => setCreateOpen(false)} className="cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            {isContacts ? (
+              <>
+                <input
+                  type="text"
+                  placeholder="Full Name *"
+                  value={form.name}
+                  onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                  className="w-full px-3 py-2 text-sm border rounded-xl"
+                  required
+                />
+                <input
+                  type="email"
+                  placeholder="Email"
+                  value={form.email}
+                  onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+                  className="w-full px-3 py-2 text-sm border rounded-xl"
+                />
+                <input
+                  type="tel"
+                  placeholder="Phone"
+                  value={form.phone}
+                  onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+                  className="w-full px-3 py-2 text-sm border rounded-xl"
+                />
+                <select
+                  value={form.type}
+                  onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}
+                  className="w-full px-3 py-2 text-sm border rounded-xl"
+                >
+                  <option value="CLIENT">CLIENT</option>
+                  <option value="AGENT">AGENT</option>
+                  <option value="SOLICITOR">SOLICITOR</option>
+                  <option value="OTHER">OTHER</option>
+                </select>
+              </>
+            ) : (
+              <>
+                <input
+                  type="text"
+                  placeholder="Address Line 1 *"
+                  value={form.addressLine1}
+                  onChange={(e) => setForm((f) => ({ ...f, addressLine1: e.target.value }))}
+                  className="w-full px-3 py-2 text-sm border rounded-xl"
+                  required
+                />
+                <input
+                  type="text"
+                  placeholder="Town"
+                  value={form.town}
+                  onChange={(e) => setForm((f) => ({ ...f, town: e.target.value }))}
+                  className="w-full px-3 py-2 text-sm border rounded-xl"
+                />
+                <input
+                  type="text"
+                  placeholder="Postcode *"
+                  value={form.postcode}
+                  onChange={(e) => setForm((f) => ({ ...f, postcode: e.target.value }))}
+                  className="w-full px-3 py-2 text-sm border rounded-xl"
+                  required
+                />
+                <input
+                  type="text"
+                  placeholder="UPRN (optional)"
+                  value={form.uprn}
+                  onChange={(e) => setForm((f) => ({ ...f, uprn: e.target.value }))}
+                  className="w-full px-3 py-2 text-sm border rounded-xl"
+                />
+              </>
+            )}
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-[#0B1F4D] text-white text-xs font-bold cursor-pointer"
+            >
+              Save
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Merge Modal */}
+      {mergeOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+          <form onSubmit={handleMerge} className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
+            <h2 className="text-base font-extrabold text-[#0B1F4D]">Merge Duplicate Records</h2>
+            <p className="text-xs text-slate-600">
+              Select the primary keeper record. All linked jobs and quotes will move to the keeper.
+            </p>
+            <select
+              value={keeperId}
+              onChange={(e) => setKeeperId(e.target.value)}
+              className="w-full px-3 py-2 text-sm border rounded-xl"
+            >
+              {items
+                .filter((i) => selectedIds.includes(i.id))
+                .map((i) => (
+                  <option key={i.id} value={i.id}>
+                    #{i.id} — {isContacts ? i.name : `${i.addressLine1} (${i.postcode})`}
+                  </option>
+                ))}
+            </select>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setMergeOpen(false)}
+                className="px-4 py-2 rounded-xl border text-xs font-bold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold cursor-pointer"
+              >
+                Confirm Merge
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+};

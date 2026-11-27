@@ -183,6 +183,7 @@ export const JobFilePage = () => {
   const [job, setJob] = useState(null);
   const [companies, setCompanies] = useState([]);
   const [surveyors, setSurveyors] = useState([]);
+  const [contacts, setContacts] = useState([]);
 
   // Modals
   const [sendTermsOpen, setSendTermsOpen] = useState(false);
@@ -222,6 +223,7 @@ export const JobFilePage = () => {
       setJob(data.job);
       setCompanies(data.companies || []);
       setSurveyors(data.surveyors || []);
+      setContacts(data.contacts || []);
     } catch (err) {
       setError(err?.message || 'Failed to load job file');
     } finally {
@@ -236,7 +238,7 @@ export const JobFilePage = () => {
   const handleInlineSave = async (field, rawValue) => {
     const prevJob = job;
     let payloadValue = rawValue;
-    if (field === 'surveyorId' || field === 'companyId') {
+    if (field === 'surveyorId' || field === 'companyId' || field === 'contactId' || field === 'propertyId' || field === 'agentCompanyId' || field === 'agentContactId') {
       payloadValue = rawValue ? Number(rawValue) : null;
     } else if (field === 'fee') {
       payloadValue = Number(rawValue);
@@ -843,13 +845,36 @@ export const JobFilePage = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               <div className="p-4 rounded-xl border border-slate-200 space-y-3">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">Client</h4>
+                <InlineEditField
+                  label="Linked CRM Contact"
+                  field="contactId"
+                  value={job.contactId ?? ''}
+                  options={[
+                    { value: '', label: 'Select CRM Contact...' },
+                    ...contacts.map((c) => ({ value: c.id, label: `${c.name}${c.email ? ` (${c.email})` : ''}` })),
+                  ]}
+                  onSave={handleInlineSave}
+                />
                 <InlineEditField label="Name" field="clientName" value={job.clientName} onSave={handleInlineSave} />
                 <InlineEditField label="Email" field="clientEmail" type="email" value={job.clientEmail} onSave={handleInlineSave} />
                 <InlineEditField label="Phone" field="clientPhone" type="tel" value={job.clientPhone} onSave={handleInlineSave} />
               </div>
 
               <div className="p-4 rounded-xl border border-slate-200 space-y-3">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">Estate Agent</h4>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">Estate Agent / Agency</h4>
+                <InlineEditField
+                  label="Linked Agency (Company)"
+                  field="agentCompanyId"
+                  value={job.agentCompanyId ?? job.companyId ?? ''}
+                  options={[
+                    { value: '', label: 'Select Agency / Company...' },
+                    ...companies.map((c) => ({
+                      value: c.id,
+                      label: c.branchName ? `${c.name} (${c.branchName})` : c.name,
+                    })),
+                  ]}
+                  onSave={handleInlineSave}
+                />
                 <InlineEditField label="Agent Name" field="estateAgentName" value={job.estateAgentName} onSave={handleInlineSave} />
                 <InlineEditField label="Agent Phone" field="estateAgentPhone" value={job.estateAgentPhone} onSave={handleInlineSave} />
                 <InlineEditField label="Agent Email" field="estateAgentEmail" value={job.estateAgentEmail} onSave={handleInlineSave} />
