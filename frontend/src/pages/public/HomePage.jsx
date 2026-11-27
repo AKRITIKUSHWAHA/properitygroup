@@ -16,6 +16,7 @@ import { ArchitecturalHero } from '../../components/hero/ArchitecturalHero';
 import { InstantQuoteCalculator } from '../../components/home/InstantQuoteCalculator';
 import { SurveySelector } from '../../components/home/SurveySelector';
 import { ReviewsSection } from '../../components/home/ReviewsSection';
+import { StructuredData } from '../../components/seo/StructuredData';
 import { siteConfig } from '../../config/siteConfig';
 import { teamMembers } from '../../config/teamConfig';
 
@@ -72,6 +73,19 @@ export function HomePage() {
 
   return (
     <div className="home-page luxury-site-canvas">
+      <StructuredData
+        schemas={[
+          {
+            '@context': 'https://schema.org',
+            '@type': 'FAQPage',
+            mainEntity: HOME_FAQS.map((item) => ({
+              '@type': 'Question',
+              name: item.q,
+              acceptedAnswer: { '@type': 'Answer', text: item.a },
+            })),
+          },
+        ]}
+      />
       {/* 1. HERO SECTION */}
       <ArchitecturalHero />
 
@@ -318,13 +332,20 @@ export function HomePage() {
                   <h3 className="text-base font-bold text-white">{area.name}</h3>
                 </div>
                 <p className="text-xs text-slate-300 mb-3">{area.description}</p>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-1.5 mb-3">
                   {area.principalTowns.map((town) => (
                     <span key={town} className="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-[11px] text-slate-300">
                       {town}
                     </span>
                   ))}
                 </div>
+                <Link
+                  to={`/locations/${area.id}`}
+                  className="inline-flex items-center gap-1 text-xs font-bold text-emerald-400 hover:text-emerald-300"
+                >
+                  <span>{area.name} Surveying Guide</span>
+                  <ArrowRight size={12} />
+                </Link>
               </div>
             ))}
           </div>

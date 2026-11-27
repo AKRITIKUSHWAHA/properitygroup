@@ -3,8 +3,13 @@ import { Link } from 'react-router-dom';
 import { ShieldCheck, Lock, FileText, Mail, Phone, MapPin, ArrowLeft } from 'lucide-react';
 import { Container } from '../../components/common/Container';
 import { siteConfig } from '../../config/siteConfig';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
 export function PrivacyPolicyPage() {
+  useDocumentTitle(
+    'Privacy Notice & Data Protection',
+    'UK GDPR privacy notice and data protection policy for NJS Property Group clients, survey enquiries, and portal users.'
+  );
   return (
     <div style={{ padding: 'var(--space-12) 0 var(--space-16) 0', backgroundColor: '#F8FAFC', minHeight: '80vh' }}>
       <Container>

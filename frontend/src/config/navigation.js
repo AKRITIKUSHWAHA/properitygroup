@@ -197,15 +197,15 @@ export const navigationCategories = {
         name: "London Property Surveys",
         shortName: "London",
         badge: "Greater London",
-        path: "/contact?area=london#coverage",
-        description: "All Central, North, South, East & West London boroughs."
+        path: "/locations/london",
+        description: "Ealing, Hillingdon, Barnet, Ilford & London boroughs."
       },
       {
         id: "surrey",
         name: "Surrey Building Surveys",
         shortName: "Surrey",
         badge: "Surrey County",
-        path: "/contact?area=surrey#coverage",
+        path: "/locations/surrey",
         description: "Guildford, Woking, Epsom, Farnham, Weybridge & Surrey Hills."
       },
       {
@@ -213,7 +213,7 @@ export const navigationCategories = {
         name: "Oxfordshire Property Valuations",
         shortName: "Oxfordshire",
         badge: "Thames Valley",
-        path: "/contact?area=oxfordshire#coverage",
+        path: "/locations/oxfordshire",
         description: "Oxford, Banbury, Bicester, Witney & period stone properties."
       },
       {
@@ -221,16 +221,16 @@ export const navigationCategories = {
         name: "Buckinghamshire Snagging Reports",
         shortName: "Buckinghamshire",
         badge: "Chilterns",
-        path: "/contact?area=buckinghamshire#coverage",
-        description: "Milton Keynes, Aylesbury, High Wycombe & Chiltern corridor."
+        path: "/locations/buckinghamshire",
+        description: "Iver, High Wycombe, Beaconsfield, Milton Keynes & Aylesbury."
       },
       {
         id: "berkshire",
         name: "Berkshire Damp Investigations",
         shortName: "Berkshire",
         badge: "Royal Berkshire",
-        path: "/contact?area=berkshire#coverage",
-        description: "Reading, Windsor, Maidenhead, Slough, Newbury & Ascot."
+        path: "/locations/berkshire",
+        description: "Langley, Reading, Windsor, Maidenhead, Slough & Ascot."
       }
     ],
     footerLink: {

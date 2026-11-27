@@ -141,7 +141,7 @@ const COMMON_DEFECTS = [
   },
 ];
 
-export function SampleReportsPage({ defaultLevel = 'level-2' }) {
+export function SampleReportsPage({ defaultLevel = 'level-2', pageMode = 'overview' }) {
   const [activeLevel, setActiveLevel] = useState(defaultLevel);
 
   useEffect(() => {
@@ -150,10 +150,21 @@ export function SampleReportsPage({ defaultLevel = 'level-2' }) {
 
   const specimen = SPECIMEN_REPORTS[activeLevel] || SPECIMEN_REPORTS['level-2'];
 
-  useDocumentTitle(
-    activeLevel === 'level-3' ? 'Level 3 Sample Survey Report (Specimen)' : 'Level 2 Sample Survey Report (Specimen)',
-    'Specimen layout for NJS Property Group Level 2 and Level 3 residential survey reports, condition ratings (1/2/3), and common defects guide.'
-  );
+  const docTitle =
+    pageMode === 'level-3' || activeLevel === 'level-3'
+      ? 'Level 3 Sample Survey Report (Specimen)'
+      : pageMode === 'level-2'
+        ? 'Level 2 Sample Survey Report (Specimen)'
+        : 'Sample Survey Reports — Level 2 & 3 (Specimen)';
+
+  const docDescription =
+    pageMode === 'level-3' || activeLevel === 'level-3'
+      ? 'Specimen layout for NJS Property Group RICS Level 3 Building Survey reports, structural fabric observations, condition ratings (1/2/3), and common defects.'
+      : pageMode === 'level-2'
+        ? 'Specimen layout for NJS Property Group RICS Level 2 Homebuyer Survey reports, condition ratings (1/2/3), and conveyancer highlights.'
+        : 'Specimen layouts for NJS Property Group Level 2 and Level 3 residential survey reports, condition ratings (1/2/3), and common defects guide.';
+
+  useDocumentTitle(docTitle, docDescription);
 
   return (
     <div className="sample-reports-page luxury-site-canvas text-white">

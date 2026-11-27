@@ -42,3 +42,14 @@ Cancellation and refund rules are read dynamically from `system_settings` (`canc
    - Practical plain-English copy has been prepared and marked `[FOR CLIENT REVIEW]`. Please review and approve the Homebuyer Checklist PDF, Level 2 vs Level 3 comparison, Damp & Condensation guide, and Maintenance advice before launch.
 4. **Independence & Construction Services Wording (flagged for P32 legal review):**
    - Unsupported `"zero contractor bias"` / `"free from contractor sales bias"` claims and unverified turnaround promises (`3–5 business days` / `48–72h`) have been removed. Please confirm approved turnaround expectations and independence wording alongside NJS's construction services.
+
+---
+
+# Questions for Client — SEO & Legacy Redirects (P28)
+
+1. **Legacy `njspropertygroup.com` URL List (`docs/SEO_REDIRECTS.md`):**
+   - Please export and share the list of old indexed URLs from the previous `njspropertygroup.com` website (Google Search Console / WordPress sitemap) so we can map exact `301` redirects without guessing.
+2. **Location Pages Copy (`/locations/london`, `surrey`, `oxfordshire`, `buckinghamshire`, `berkshire`):**
+   - Regional surveying pages have been created and marked `[FOR CLIENT REVIEW]`. Please review and approve the local housing context and borough/town lists.
+3. **GA4 Measurement ID (`VITE_GA4_MEASUREMENT_ID`):**
+   - Please provide the production Google Analytics 4 Measurement ID (`G-XXXXXXXXXX`) for Netlify environment variables.

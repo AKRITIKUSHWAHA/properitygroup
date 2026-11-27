@@ -2,8 +2,13 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Container } from '../../components/common/Container';
 import { siteConfig } from '../../config/siteConfig';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
 export function WebsiteTermsPage() {
+  useDocumentTitle(
+    'Website Terms of Use',
+    'Terms of use governing access to the NJS Property Group website and customer portal.'
+  );
   return (
     <section className="section py-12">
       <Container>

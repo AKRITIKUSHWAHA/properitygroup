@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { publicApi } from '../../api/publicApi';
 import { siteConfig } from '../../config/siteConfig';
+import { trackAnalyticsEvent } from '../../services/analyticsService';
 
 export function InstantQuoteCalculator({ onComplete }) {
   const [step, setStep] = useState(1);
@@ -104,6 +105,11 @@ export function InstantQuoteCalculator({ onComplete }) {
       const est2 = res2?.data?.data || res2?.data || null;
       const est3 = res3?.data?.data || res3?.data || null;
       setEstimates({ level2: est2, level3: est3 });
+      trackAnalyticsEvent('quote_estimated', {
+        postcode: cleanPostcode,
+        property_type: propertyType,
+        bedrooms: bedsNum,
+      });
       setStep(2);
     } catch (err) {
       setPostcodeError(err?.response?.data?.message || 'Could not calculate quote estimate. Please try again.');
@@ -145,6 +151,11 @@ export function InstantQuoteCalculator({ onComplete }) {
         mode,
       });
       const data = res?.data?.data || res?.data || {};
+      trackAnalyticsEvent('quote_accepted', {
+        service_type: activeServiceName,
+        mode,
+        postcode: postcode.trim().toUpperCase(),
+      });
       setResultData(data);
       setStep(3);
       if (onComplete) onComplete(data);

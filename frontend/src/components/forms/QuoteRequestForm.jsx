@@ -5,6 +5,7 @@ import { approvedServices } from '../../config/services';
 import { siteConfig } from '../../config/siteConfig';
 import { validateQuoteForm } from '../../utils/validation';
 import { publicApi } from '../../api/publicApi';
+import { trackAnalyticsEvent } from '../../services/analyticsService';
 import { FormField } from './FormField';
 import { Button } from '../common/Button';
 
@@ -131,6 +132,10 @@ export function QuoteRequestForm({ defaultServiceId = '', className = '' }) {
 
       setSubmissionReceipt(receipt);
       setIsSubmitting(false);
+      trackAnalyticsEvent('enquiry_submitted', {
+        service_id: formData.serviceId,
+        postcode: formData.propertyPostcode,
+      });
 
       // Instantly transition customer to Register page with prefilled information as requested
       navigate('/register', {
@@ -183,8 +188,8 @@ export function QuoteRequestForm({ defaultServiceId = '', className = '' }) {
     const selectedTimescale = timescaleOptions.find(t => t.value === data.timescale)?.label || 'Standard (1 – 2 weeks)';
     const selectedPropertyType = propertyTypes.find(p => p.value === data.propertyType)?.label;
     return (
-      <div 
-        className={`hero-card ${className} compact-quote-form quote-success-card`} 
+      <div
+        className={`hero-card ${className} compact-quote-form quote-success-card`}
         style={{ maxWidth: '580px', width: '100%', margin: '0 auto', backgroundColor: '#FFFFFF', color: '#0F172A', boxSizing: 'border-box' }}
       >
         {/* Success Header Strip - Responsive & Never Cut Off */}
