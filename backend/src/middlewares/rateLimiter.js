@@ -41,3 +41,21 @@ export const webhookRateLimiter = createLimiter({
   max: 60,
   message: 'Webhook rate limit exceeded. Please try again later.',
 });
+
+/**
+ * Password reset request rate limit: 5 requests per 15 minutes per IP + email
+ */
+export const forgotPasswordRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => process.env.NODE_ENV === 'test',
+  keyGenerator: (req) => `${req.ip || 'unknown'}:${String(req.body?.email || '').toLowerCase().trim()}`,
+  message: {
+    success: false,
+    statusCode: 429,
+    message: 'Too many password reset requests. Please wait 15 minutes before trying again.',
+    errors: [],
+  },
+});

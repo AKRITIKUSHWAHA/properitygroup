@@ -1573,6 +1573,40 @@ export const sendSupportTicketNotificationEmail = async ({
   }
 };
 
+export const sendPasswordResetEmail = async ({ to, clientName, resetUrl }) => {
+  const cleanName = capitalizeName(clientName || 'Valued User');
+  const subject = 'Reset Your Password — NJS Property Group';
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden;">
+      ${buildEmailHeader('NJS PROPERTY GROUP — SECURITY', 'Password Reset Request')}
+      <div style="padding: 28px; color: #1e293b; font-size: 14px; line-height: 1.6;">
+        <h2 style="color: #0B1F4D; font-size: 18px; margin-top: 0;">Dear ${escapeHtml(cleanName)},</h2>
+        <p>We received a request to reset the password for your NJS Property Group account. Click the button below to choose a new password. This link expires in <strong>60 minutes</strong> and can only be used once.</p>
+        <div style="margin: 24px 0; text-align: center;">
+          <a href="${escapeHtml(resetUrl)}" style="background: #0B1F4D; color: #ffffff; padding: 13px 28px; border-radius: 10px; font-weight: 700; text-decoration: none; display: inline-block; font-size: 14px;">Reset Password &rarr;</a>
+        </div>
+        <p style="font-size: 12px; color: #64748b;">If you did not request a password reset, you can safely ignore this email — your password will remain unchanged.</p>
+      </div>
+      ${buildEmailFooter()}
+    </div>
+  `;
+
+  const resend = getResend();
+  const SENDER_EMAIL = process.env.EMAIL_FROM || 'NJS Property Group <info@njspropertygroup.com>';
+  if (!resend) {
+    return await handleUnconfiguredOrFailedEmail({ to, subject, html, error: 'RESEND_API_KEY missing or invalid' });
+  }
+  try {
+    const response = await resend.emails.send({ from: SENDER_EMAIL, to: [to], subject, html });
+    if (response?.error) {
+      return await handleUnconfiguredOrFailedEmail({ to, subject, html, error: response.error.message || String(response.error) });
+    }
+    return { success: true, emailSent: true, messageId: response?.data?.id || response?.id, error: null };
+  } catch (err) {
+    return await handleUnconfiguredOrFailedEmail({ to, subject, html, error: err.message });
+  }
+};
+
 /**
  * Dispatch Portal Activation & Password Setup Email to Customer
  * Never logs or prints the token

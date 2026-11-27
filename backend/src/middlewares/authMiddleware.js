@@ -43,11 +43,16 @@ export const verifyJWT = async (req, res, next) => {
         role: true,
         status: true,
         avatar: true,
+        tokenVersion: true,
       },
     });
 
     if (!user) {
       throw ApiError.unauthorized('User not found or account no longer exists.');
+    }
+
+    if (typeof decoded.tokenVersion !== 'number' || decoded.tokenVersion !== user.tokenVersion) {
+      throw ApiError.unauthorized('Session has expired or been logged out. Please login again.');
     }
 
     if (user.status !== 'ACTIVE') {

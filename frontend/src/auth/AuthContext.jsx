@@ -43,6 +43,69 @@ export const AuthProvider = ({ children }) => {
   const navigate = useNavigate();
   const { addToast } = useToast();
 
+  // Verify existing token with backend on mount & handle 401 session invalidation
+  useEffect(() => {
+    const handleAuthExpired = () => {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(AUTH_TOKEN_KEY);
+      setUser(null);
+      const path = window.location.pathname || '';
+      if (path.startsWith('/admin') || path.startsWith('/superadmin') || path.startsWith('/staff')) {
+        navigate('/login/admin', { replace: true });
+      } else if (path.startsWith('/surveyor')) {
+        navigate('/login/surveyor', { replace: true });
+      } else if (path.startsWith('/customer')) {
+        navigate('/customer/login', { replace: true });
+      } else if (!path.includes('/login') && !path.includes('/forgot-password') && !path.includes('/reset-password')) {
+        navigate('/login', { replace: true });
+      }
+    };
+
+    window.addEventListener('njs_auth_expired', handleAuthExpired);
+
+    const token = localStorage.getItem(AUTH_TOKEN_KEY);
+    if (token) {
+      authApi.getMe()
+        .then((res) => {
+          const backendUser = res?.user || res?.data?.user;
+          if (backendUser?.email && backendUser?.role) {
+            const roleLower = backendUser.role.toLowerCase();
+            const mappedRole = roleLower === 'admin' ? 'super_admin' : roleLower;
+            const verifiedUser = {
+              id: `usr_${backendUser.id}`,
+              email: backendUser.email,
+              name: backendUser.name,
+              role: mappedRole,
+              roleLabel:
+                mappedRole === 'super_admin'
+                  ? 'Admin'
+                  : mappedRole === 'surveyor'
+                  ? (backendUser.surveyorProfile?.accreditation || 'Chartered Surveyor')
+                  : 'Property Client',
+              surveyorProfile: backendUser.surveyorProfile || null,
+              company: 'NJS Property Group',
+              phone: backendUser.phone || '',
+              avatar: backendUser.avatar || null,
+              token,
+              createdAt: backendUser.createdAt,
+            };
+            setUser(verifiedUser);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(verifiedUser));
+          }
+        })
+        .catch(() => {
+          // 401 is handled by apiClient njs_auth_expired event
+        });
+    } else if (localStorage.getItem(STORAGE_KEY)) {
+      localStorage.removeItem(STORAGE_KEY);
+      setUser(null);
+    }
+
+    return () => {
+      window.removeEventListener('njs_auth_expired', handleAuthExpired);
+    };
+  }, [navigate]);
+
   // Role switcher disabled for security (all authentication must go through real backend login)
   const switchRole = useCallback(async () => null, []);
 
@@ -408,6 +471,14 @@ export const AuthProvider = ({ children }) => {
     });
   };
 
+  const forgotPassword = useCallback(async (email) => {
+    return authApi.forgotPassword(email);
+  }, []);
+
+  const resetPassword = useCallback(async (token, password) => {
+    return authApi.resetPassword(token, password);
+  }, []);
+
   const hasRole = useCallback(
     (allowedRoles) => {
       if (!user) return false;
@@ -428,6 +499,8 @@ export const AuthProvider = ({ children }) => {
         isLoading,
         login,
         registerCustomer,
+        forgotPassword,
+        resetPassword,
         logout,
         updateProfile,
         switchRole,

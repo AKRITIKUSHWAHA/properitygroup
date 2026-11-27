@@ -15,13 +15,20 @@ export const ForgotPasswordPage = () => {
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [error, setError] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
     setIsLoading(true);
-    await forgotPassword(email);
-    setIsLoading(false);
-    setIsSubmitted(true);
+    try {
+      await forgotPassword(email);
+      setIsSubmitted(true);
+    } catch (err) {
+      setError(err?.message || 'Unable to process password reset request. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -44,13 +51,6 @@ export const ForgotPasswordPage = () => {
 
           <div className="pt-2 flex flex-col gap-2">
             <Link
-              to="/reset-password"
-              state={{ loginPath: location.state?.loginPath }}
-              className="py-2.5 px-4 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-xs transition-colors"
-            >
-              Simulate: Proceed to Set New Password
-            </Link>
-            <Link
               to={backTarget}
               className="py-2.5 px-4 rounded-xl border border-slate-200 text-slate-600 hover:text-slate-900 font-semibold text-xs transition-colors flex items-center justify-center gap-1.5"
             >
@@ -60,6 +60,11 @@ export const ForgotPasswordPage = () => {
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
+          {error && (
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+              {error}
+            </div>
+          )}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
               Account email address

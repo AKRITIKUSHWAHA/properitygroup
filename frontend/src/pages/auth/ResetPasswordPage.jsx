@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { Lock, Eye, EyeOff, Loader2, CheckCircle2, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import { AuthLayout } from '../../layouts/AuthLayout';
@@ -11,6 +11,8 @@ export const ResetPasswordPage = () => {
   const { addToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const resetToken = searchParams.get('token') || '';
   const redirectTarget =
     location.state?.loginPath ||
     (siteConfig.features?.showPublicPortalLogin ? '/login' : '/');
@@ -38,8 +40,13 @@ export const ResetPasswordPage = () => {
     e.preventDefault();
     setError('');
 
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters long.');
+    if (!resetToken) {
+      setError('Invalid or missing password reset token. Please request a new reset link.');
+      return;
+    }
+
+    if (password.length < 10) {
+      setError('Password must be at least 10 characters long.');
       return;
     }
     if (password !== confirmPassword) {
@@ -49,7 +56,7 @@ export const ResetPasswordPage = () => {
 
     setIsLoading(true);
     try {
-      await resetPassword(password);
+      await resetPassword(resetToken, password);
       setIsSuccess(true);
       addToast({
         type: 'success',
@@ -60,7 +67,7 @@ export const ResetPasswordPage = () => {
         navigate(redirectTarget, { replace: true });
       }, 1500);
     } catch (err) {
-      setError('Failed to update password. Please try again.');
+      setError(err?.message || 'Failed to update password. Please request a new reset link.');
     } finally {
       setIsLoading(false);
     }

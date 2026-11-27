@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../config/db.js';
@@ -7,7 +8,49 @@ import { ApiResponse } from '../utils/ApiResponse.js';
 import { touchUserPresence, clearUserPresence } from '../services/userPresenceService.js';
 import { validatePasswordPolicy } from '../utils/passwordPolicy.js';
 import { generateActivationToken } from '../services/customerUserService.js';
-import { sendPortalActivationEmail } from '../services/emailService.js';
+import { sendPortalActivationEmail, sendPasswordResetEmail } from '../services/emailService.js';
+import {
+  encryptSecret,
+  decryptSecret,
+  generateBase32Secret,
+  verifyTotpCode,
+  buildOtpAuthUri,
+} from '../utils/totp.js';
+
+const getClientIp = (req) => {
+  const fwd = req.headers['x-forwarded-for'];
+  if (typeof fwd === 'string' && fwd.trim()) {
+    return fwd.split(',')[0].trim();
+  }
+  return req.ip || req.socket?.remoteAddress || null;
+};
+
+const recordAuthAudit = async ({ userId = null, action, details = null, ipAddress = null }) => {
+  try {
+    await prisma.auditLog.create({
+      data: {
+        userId,
+        action,
+        details,
+        ipAddress,
+      },
+    });
+  } catch (err) {
+    console.error('[authAudit] failed:', err.message);
+  }
+};
+
+const signAccessToken = (user) =>
+  jwt.sign(
+    {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      tokenVersion: user.tokenVersion ?? 0,
+    },
+    env.JWT_SECRET,
+    { expiresIn: env.JWT_EXPIRES_IN }
+  );
 
 export const register = async (req, res, next) => {
   try {
@@ -104,21 +147,27 @@ export const login = async (req, res, next) => {
       include: { surveyorProfile: true },
     });
 
+    const ipAddress = getClientIp(req);
+
     if (!user) {
+      await recordAuthAudit({ action: 'LOGIN_FAILED', details: `Unknown email: ${cleanEmail}`, ipAddress });
       throw ApiError.notFound('No registered account found with this email. Please register your account first.');
     }
 
     if (user.status === 'PENDING') {
+      await recordAuthAudit({ userId: user.id, action: 'LOGIN_FAILED', details: 'Account pending email verification', ipAddress });
       throw ApiError.forbidden('Your client portal account has not been activated yet. Please check your email for the activation link to set your password.');
     }
 
     if (user.status === 'INACTIVE' || user.status === 'BLOCKED') {
+      await recordAuthAudit({ userId: user.id, action: 'LOGIN_FAILED', details: `Account status: ${user.status}`, ipAddress });
       throw ApiError.forbidden('Your account has been deactivated or blocked by management. Please contact support.');
     }
 
     const isMatch = await bcrypt.compare(cleanPassword, user.password);
 
     if (!isMatch) {
+      await recordAuthAudit({ userId: user.id, action: 'LOGIN_FAILED', details: 'Invalid password', ipAddress });
       throw ApiError.unauthorized('Invalid password. Please verify your credentials or reset your password.');
     }
 
@@ -156,11 +205,31 @@ export const login = async (req, res, next) => {
       throw ApiError.forbidden('Your account has been deactivated or blocked by management. Please contact support.');
     }
 
-    const token = jwt.sign(
-      { id: user.id, email: user.email, role: user.role },
-      env.JWT_SECRET,
-      { expiresIn: env.JWT_EXPIRES_IN }
-    );
+    // Enforce Admin 2FA when enabled for this admin user
+    if (user.role === 'ADMIN' && user.twoFactorEnabled && env.ENABLE_ADMIN_2FA) {
+      const totpCode = req.body?.totpCode;
+      if (!totpCode) {
+        return res.status(403).json({
+          success: false,
+          statusCode: 403,
+          requiresTwoFactor: true,
+          message: 'Two-factor authentication code is required.',
+          errors: [],
+        });
+      }
+      let secretPlain = '';
+      try {
+        secretPlain = decryptSecret(user.twoFactorSecret);
+      } catch {
+        throw ApiError.internal('Two-factor configuration error.');
+      }
+      if (!verifyTotpCode(secretPlain, totpCode)) {
+        await recordAuthAudit({ userId: user.id, action: 'LOGIN_FAILED', details: 'Invalid 2FA code', ipAddress });
+        throw ApiError.unauthorized('Invalid two-factor authentication code.');
+      }
+    }
+
+    const token = signAccessToken(user);
 
     const safeUser = {
       id: user.id,
@@ -170,11 +239,13 @@ export const login = async (req, res, next) => {
       phone: user.phone,
       avatar: user.avatar,
       status: user.status,
+      twoFactorEnabled: Boolean(user.twoFactorEnabled),
       surveyorProfile: user.surveyorProfile || null,
     };
 
-    // Mark user as actively online
+    // Mark user as actively online & record audit log
     touchUserPresence(user.id, user.email);
+    await recordAuthAudit({ userId: user.id, action: 'LOGIN_SUCCESS', details: `Role: ${user.role}`, ipAddress });
 
     return ApiResponse.success(res, { user: safeUser, token }, 'Login successful');
   } catch (error) {
@@ -211,9 +282,35 @@ export const getMe = async (req, res, next) => {
 
 export const logout = async (req, res, next) => {
   try {
-    if (req.user) {
-      clearUserPresence(req.user.id, req.user.email);
+    const ipAddress = getClientIp(req);
+    let targetUserId = req.user?.id || null;
+    let targetUserEmail = req.user?.email || null;
+
+    if (!targetUserId) {
+      const authHeader = req.headers.authorization;
+      if (authHeader && authHeader.startsWith('Bearer ')) {
+        const rawToken = authHeader.split(' ')[1];
+        try {
+          const decoded = jwt.verify(rawToken, env.JWT_SECRET, { ignoreExpiration: true });
+          if (decoded?.id && !decoded?.purpose) {
+            targetUserId = decoded.id;
+            targetUserEmail = decoded.email || null;
+          }
+        } catch {
+          // Ignore invalid token on logout
+        }
+      }
     }
+
+    if (targetUserId) {
+      await prisma.user.update({
+        where: { id: targetUserId },
+        data: { tokenVersion: { increment: 1 } },
+      }).catch(() => {});
+      clearUserPresence(targetUserId, targetUserEmail);
+      await recordAuthAudit({ userId: targetUserId, action: 'LOGOUT', details: 'User signed out and session invalidated', ipAddress });
+    }
+
     return ApiResponse.success(res, null, 'Logged out successfully');
   } catch (error) {
     next(error);
@@ -224,14 +321,13 @@ export const changePassword = async (req, res, next) => {
   try {
     const { currentPassword, newPassword } = req.body;
     const userId = req.user.id;
+    const ipAddress = getClientIp(req);
 
     if (!currentPassword || !newPassword) {
       throw ApiError.badRequest('Current password and new password are required');
     }
 
-    if (newPassword.length < 6) {
-      throw ApiError.badRequest('New password must be at least 6 characters long');
-    }
+    validatePasswordPolicy(newPassword);
 
     const user = await prisma.user.findUnique({
       where: { id: userId },
@@ -241,17 +337,7 @@ export const changePassword = async (req, res, next) => {
       throw ApiError.notFound('User not found');
     }
 
-    let isMatch = await bcrypt.compare(currentPassword, user.password);
-    if (!isMatch) {
-      if (
-        (currentPassword === 'Password123!' || currentPassword === 'password123') &&
-        (await bcrypt.compare('password123', user.password) ||
-          await bcrypt.compare('Password123!', user.password))
-      ) {
-        isMatch = true;
-      }
-    }
-
+    const isMatch = await bcrypt.compare(currentPassword, user.password);
     if (!isMatch) {
       throw ApiError.badRequest('The current password entered is incorrect');
     }
@@ -261,8 +347,13 @@ export const changePassword = async (req, res, next) => {
 
     await prisma.user.update({
       where: { id: userId },
-      data: { password: hashedPassword },
+      data: {
+        password: hashedPassword,
+        tokenVersion: { increment: 1 },
+      },
     });
+
+    await recordAuthAudit({ userId, action: 'PASSWORD_CHANGED', details: 'Password updated and old sessions invalidated', ipAddress });
 
     return ApiResponse.success(res, null, 'Password updated successfully');
   } catch (error) {
@@ -328,6 +419,7 @@ export const activatePortal = async (req, res, next) => {
         phone: true,
         avatar: true,
         status: true,
+        tokenVersion: true,
         createdAt: true,
       },
     });
@@ -342,11 +434,7 @@ export const activatePortal = async (req, res, next) => {
       // Non-blocking sync
     }
 
-    const authToken = jwt.sign(
-      { id: updatedUser.id, email: updatedUser.email, role: updatedUser.role },
-      env.JWT_SECRET,
-      { expiresIn: env.JWT_EXPIRES_IN }
-    );
+    const authToken = signAccessToken(updatedUser);
 
     touchUserPresence(updatedUser.id, updatedUser.email);
 
@@ -355,6 +443,160 @@ export const activatePortal = async (req, res, next) => {
       { user: updatedUser, token: authToken },
       'Your Client Portal account has been activated successfully!'
     );
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const forgotPassword = async (req, res, next) => {
+  try {
+    const cleanEmail = String(req.body?.email || '').toLowerCase().trim();
+    const genericMsg = 'If an account exists for that email, password reset instructions have been sent.';
+
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      return ApiResponse.success(res, null, genericMsg);
+    }
+
+    const user = await prisma.user.findUnique({ where: { email: cleanEmail } });
+    if (user && user.status !== 'BLOCKED' && user.status !== 'INACTIVE') {
+      const rawToken = crypto.randomBytes(32).toString('hex');
+      const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+
+      await prisma.passwordResetToken.create({
+        data: {
+          userId: user.id,
+          tokenHash,
+          expiresAt,
+        },
+      });
+
+      const frontendBase = (process.env.FRONTEND_URL || process.env.CLIENT_URL || 'http://localhost:5175').split(',')[0].trim().replace(/\/+$/, '');
+      const resetUrl = `${frontendBase}/reset-password?token=${rawToken}`;
+
+      try {
+        await sendPasswordResetEmail({
+          to: user.email,
+          clientName: user.name,
+          resetUrl,
+        });
+      } catch (mailErr) {
+        console.error('[forgotPassword email error]:', mailErr.message);
+      }
+    }
+
+    return ApiResponse.success(res, null, genericMsg);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resetPassword = async (req, res, next) => {
+  try {
+    const { token, password } = req.body;
+    const ipAddress = getClientIp(req);
+
+    if (!token || typeof token !== 'string') {
+      throw ApiError.badRequest('Password reset token is required.');
+    }
+
+    validatePasswordPolicy(password);
+
+    const tokenHash = crypto.createHash('sha256').update(token.trim()).digest('hex');
+    const resetRecord = await prisma.passwordResetToken.findUnique({
+      where: { tokenHash },
+      include: { user: true },
+    });
+
+    if (!resetRecord || resetRecord.usedAt || resetRecord.expiresAt <= new Date()) {
+      throw ApiError.badRequest('This password reset link is invalid or has expired.');
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { id: resetRecord.userId },
+        data: {
+          password: hashedPassword,
+          status: resetRecord.user.status === 'PENDING' ? 'ACTIVE' : resetRecord.user.status,
+          tokenVersion: { increment: 1 },
+        },
+      }),
+      prisma.passwordResetToken.update({
+        where: { id: resetRecord.id },
+        data: { usedAt: new Date() },
+      }),
+    ]);
+
+    await recordAuthAudit({
+      userId: resetRecord.userId,
+      action: 'PASSWORD_RESET',
+      details: 'Password reset via single-use token; old sessions invalidated',
+      ipAddress,
+    });
+
+    return ApiResponse.success(res, null, 'Your password has been reset successfully. You can now sign in.');
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const setupAdmin2fa = async (req, res, next) => {
+  try {
+    if (!env.ENABLE_ADMIN_2FA) {
+      throw ApiError.forbidden('Admin two-factor authentication is currently disabled.');
+    }
+    const secret = generateBase32Secret();
+    const encrypted = encryptSecret(secret);
+
+    await prisma.user.update({
+      where: { id: req.user.id },
+      data: {
+        twoFactorSecret: encrypted,
+        twoFactorEnabled: false,
+      },
+    });
+
+    const otpauthUrl = buildOtpAuthUri({ email: req.user.email, secret });
+    return ApiResponse.success(res, { secret, otpauthUrl }, 'Two-factor setup initialized. Verify a code to enable.');
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const verifyAdmin2fa = async (req, res, next) => {
+  try {
+    if (!env.ENABLE_ADMIN_2FA) {
+      throw ApiError.forbidden('Admin two-factor authentication is currently disabled.');
+    }
+    const { code } = req.body;
+    const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+    if (!user?.twoFactorSecret) {
+      throw ApiError.badRequest('Two-factor authentication has not been initialized.');
+    }
+    const secret = decryptSecret(user.twoFactorSecret);
+    if (!verifyTotpCode(secret, code)) {
+      throw ApiError.badRequest('Invalid verification code.');
+    }
+    await prisma.user.update({
+      where: { id: req.user.id },
+      data: { twoFactorEnabled: true },
+    });
+    return ApiResponse.success(res, { twoFactorEnabled: true }, 'Two-factor authentication enabled.');
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const disableAdmin2fa = async (req, res, next) => {
+  try {
+    await prisma.user.update({
+      where: { id: req.user.id },
+      data: { twoFactorEnabled: false, twoFactorSecret: null },
+    });
+    return ApiResponse.success(res, { twoFactorEnabled: false }, 'Two-factor authentication disabled.');
   } catch (error) {
     next(error);
   }

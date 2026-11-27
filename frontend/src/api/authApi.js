@@ -20,4 +20,24 @@ export const authApi = {
   activate: async (token, password) => {
     return api.post('/auth/activate', { token, password });
   },
+
+  forgotPassword: async (email) => {
+    return api.post('/auth/forgot-password', { email });
+  },
+
+  resetPassword: async (token, password) => {
+    return api.post('/auth/reset-password', { token, password });
+  },
+
+  setup2fa: async () => {
+    return api.post('/auth/2fa/setup');
+  },
+
+  verify2fa: async (code) => {
+    return api.post('/auth/2fa/verify', { code });
+  },
+
+  disable2fa: async () => {
+    return api.post('/auth/2fa/disable');
+  },
 };

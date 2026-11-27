@@ -105,6 +105,23 @@ export async function apiRequest(endpoint, { method = 'GET', body, headers = {},
     }
 
     if (!response.ok) {
+      if (
+        response.status === 401 &&
+        typeof window !== 'undefined' &&
+        !cleanEndpoint.startsWith('/auth/login') &&
+        !cleanEndpoint.startsWith('/auth/register') &&
+        !cleanEndpoint.startsWith('/auth/forgot-password') &&
+        !cleanEndpoint.startsWith('/auth/reset-password') &&
+        !cleanEndpoint.startsWith('/auth/activate')
+      ) {
+        try {
+          localStorage.removeItem('property_group_auth_token');
+          localStorage.removeItem('property_group_user_session');
+          window.dispatchEvent(new CustomEvent('njs_auth_expired'));
+        } catch {
+          // Ignore storage errors
+        }
+      }
       const errorMessage = data?.message || data || `Request failed with status ${response.status}`;
       throw new ApiError(errorMessage, response.status, data?.errors || []);
     }

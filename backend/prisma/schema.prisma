@@ -16,9 +16,13 @@ model User {
   phone           String?
   avatar          String?
   status          UserStatus       @default(ACTIVE)
+  tokenVersion    Int              @default(0)
+  twoFactorSecret String?
+  twoFactorEnabled Boolean         @default(false)
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   auditLogs       AuditLog[]
+  passwordResetTokens PasswordResetToken[]
   reviews         CustomerReview[]
   clientJobs      Job[]            @relation("ClientJobs")
   assignedJobs    Job[]            @relation("SurveyorJobs")
@@ -284,6 +288,19 @@ model AuditLog {
   @@index([jobId], map: "audit_logs_jobId_fkey")
   @@index([userId], map: "audit_logs_userId_fkey")
   @@map("audit_logs")
+}
+
+model PasswordResetToken {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
 }
 
 model SystemSetting {
