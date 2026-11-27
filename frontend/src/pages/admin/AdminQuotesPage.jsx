@@ -22,6 +22,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
+import { StatCard } from '../../components/common/StatCard';
 import { Tabs } from '../../components/common/Tabs';
 import { Table } from '../../components/common/Table';
 import { Modal } from '../../components/common/Modal';
@@ -1175,7 +1176,7 @@ export const AdminQuotesPage = () => {
   }, [displayQuotes]);
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6 pb-12">
       {/* Page Header */}
       <PageHeader
         title="Quotations & Payment Invoicing"
@@ -1192,67 +1193,30 @@ export const AdminQuotesPage = () => {
         </div>
       )}
 
-      {/* Top 3 Executive Metric Cards (Responsive 1/2/3 grid) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-        {/* Card 1: Settled Revenue */}
-        <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Settled Revenue (Paid)
-            </span>
-            <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-              <PoundSterling className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-xl sm:text-2xl font-bold tracking-tight text-emerald-700">
-              Â£{totalSettledRevenue.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </span>
-          </div>
-          <p className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">
-            Cleared via Bank Transfer / BACS Faster Payments
-          </p>
-        </div>
-
-        {/* Card 2: Outstanding Invoices */}
-        <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Outstanding Invoices
-            </span>
-            <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-              <Clock className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-xl sm:text-2xl font-bold tracking-tight text-amber-700">
-              Â£{totalOutstanding.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </span>
-          </div>
-          <p className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">
-            Awaiting client authorization &amp; deposit
-          </p>
-        </div>
-
-        {/* Card 3: Average Instruction Fee */}
-        <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow sm:col-span-2 lg:col-span-1">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Average Instruction Fee
-            </span>
-            <div className="w-7 h-7 rounded-lg bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0">
-              <TrendingUp className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-xl sm:text-2xl font-bold tracking-tight text-[#0B1F4D]">
-              Â£{averageQuoteFee.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </span>
-          </div>
-          <p className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">
-            {displayQuotes.length} Total Issued Proposals (inc. 20% UK VAT)
-          </p>
-        </div>
+      {/* Top 3 Executive Metric Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+        <StatCard
+          value={`£${totalSettledRevenue.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+          label="Settled Revenue (Paid)"
+          hint="Cleared via Bank Transfer / BACS Faster Payments"
+          tone="emerald"
+          icon={PoundSterling}
+        />
+        <StatCard
+          value={`£${totalOutstanding.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+          label="Outstanding Invoices"
+          hint="Awaiting client authorization & deposit"
+          tone="amber"
+          icon={Clock}
+        />
+        <StatCard
+          value={`£${averageQuoteFee.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+          label="Average Instruction Fee"
+          hint={`${displayQuotes.length} Total Issued Proposals (inc. 20% UK VAT)`}
+          tone="sky"
+          icon={TrendingUp}
+          className="col-span-2 lg:col-span-1"
+        />
       </div>
 
       {/* Tabs: Quotations, Invoices, Payments, Outstanding */}

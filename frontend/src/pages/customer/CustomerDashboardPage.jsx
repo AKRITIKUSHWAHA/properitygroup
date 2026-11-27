@@ -27,6 +27,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import { useToast } from '../../components/ToastContext';
+import { PageHeader } from '../../components/PageHeader';
+import { StatCard } from '../../components/common/StatCard';
 import { Modal } from '../../components/common/Modal';
 import { useJobs, getStoredJobs, saveStoredJobs } from '../../data/jobs';
 import { getStoredLeads, saveStoredLeads } from '../../data/leads';
@@ -619,85 +621,57 @@ export const CustomerDashboardPage = () => {
     status: 'Certified Copy',
   }));
 
+  const getStatTone = (colorClass = '') => {
+    if (colorClass.includes('emerald')) return 'emerald';
+    if (colorClass.includes('amber')) return 'amber';
+    if (colorClass.includes('indigo')) return 'indigo';
+    if (colorClass.includes('blue')) return 'sky';
+    return 'slate';
+  };
+
   return (
-    <div className="space-y-4 sm:space-y-5 max-w-7xl mx-auto pb-10">
-      {/* 1. GRADIENT WELCOME BANNER (Compact & Elegant) */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0B1F4D] via-[#162E6E] to-[#2563EB] p-5 sm:p-6 text-white shadow-lg shadow-[#0B1F4D]/15">
-        <div className="absolute right-0 top-0 -mt-10 -mr-10 h-64 w-64 rounded-full bg-blue-400/20 blur-3xl pointer-events-none" />
-        <div className="absolute left-1/2 bottom-0 h-36 w-36 rounded-full bg-indigo-500/20 blur-2xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1.5 max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 backdrop-blur-md text-[11px] font-bold text-blue-200 border border-white/15">
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              <span>Customer Survey Portal â€¢ RICS Regulated Practice</span>
-            </div>
-
-            <h1 className="text-xl sm:text-2xl font-black tracking-tight leading-tight">
-              Welcome back, {user?.name || 'Client'} ðŸ‘‹
-            </h1>
-
-            <p className="text-xs sm:text-[13px] text-blue-100/90 leading-relaxed max-w-xl">
-              Track real-time progress for your property instructions, sign RICS terms, and download accredited survey reports.
-            </p>
-          </div>
-
-          {/* Action Buttons: "Book a New Survey" & "Contact Support" */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0 w-full lg:w-auto">
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6 pb-12">
+      <PageHeader
+        title={`Welcome back, ${user?.name || 'Client'}`}
+        subtitle="Track real-time progress for your property instructions, sign RICS terms, and download accredited survey reports."
+        breadcrumb={['Customer Portal', 'Dashboard']}
+        badge="RICS Regulated Practice"
+        showDate={false}
+        actions={
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
             <button
+              type="button"
               onClick={() => setIsBookModalOpen(true)}
-              className="flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-[#0B1F4D] text-xs font-bold shadow-md transition-all min-h-[40px] cursor-pointer w-full sm:w-auto"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-[#0B1F4D] text-xs font-bold shadow-2xs transition-all cursor-pointer w-full sm:w-auto"
             >
               <Plus className="w-4 h-4 text-[#2563EB]" />
               <span>Book a New Survey</span>
             </button>
-
             <button
+              type="button"
               onClick={() => navigate('/customer/support')}
-              className="flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/25 backdrop-blur-sm transition-all min-h-[40px] cursor-pointer w-full sm:w-auto"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-[#0B1F4D] text-xs font-bold shadow-2xs transition-all cursor-pointer w-full sm:w-auto"
             >
-              <HelpCircle className="w-4 h-4 text-blue-200" />
+              <HelpCircle className="w-4 h-4 text-[#2563EB]" />
               <span>Contact Support</span>
             </button>
           </div>
-        </div>
-      </div>
+        }
+      />
 
-      {/* 2. FOUR METRIC CARDS in 2x2 grid on phone, 4 on desktop (Compact & Refined) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-        {statCards.map((card) => {
-          const Icon = card.icon;
-          return (
-            <div
-              key={card.id}
-              onClick={() => navigate(card.path)}
-              className="bg-white px-3 py-2.5 sm:px-3.5 sm:py-3 rounded-xl border border-slate-200/80 shadow-2xs hover:border-[#2563EB] hover:shadow-xs transition-all cursor-pointer group flex flex-col justify-between min-w-0"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[9.5px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wider truncate mr-1">
-                  {card.title}
-                </span>
-                <div className={`p-1 sm:p-1.5 rounded-lg ${card.color} group-hover:scale-105 transition-transform shrink-0`}>
-                  <Icon className="w-3 h-3" />
-                </div>
-              </div>
-
-              <div className="my-1">
-                <div className="text-base sm:text-lg font-bold text-[#0B1F4D] tracking-tight truncate">
-                  {card.value}
-                </div>
-                <div className="text-[10px] sm:text-[10.5px] text-slate-400 font-medium truncate mt-0.5">
-                  {card.subtext}
-                </div>
-              </div>
-
-              <div className="pt-1.5 border-t border-slate-100/90 flex items-center justify-between text-[10px] sm:text-[11px] font-semibold text-[#2563EB]">
-                <span>Manage</span>
-                <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
-              </div>
-            </div>
-          );
-        })}
+      {/* 2. FOUR METRIC CARDS in 2x2 grid on phone, 4 on desktop */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {statCards.map((card) => (
+          <StatCard
+            key={card.id}
+            value={card.value}
+            label={card.title}
+            hint={card.subtext}
+            tone={getStatTone(card.color)}
+            icon={card.icon}
+            onClick={() => navigate(card.path)}
+          />
+        ))}
       </div>
 
       {/* Multi-Instruction Switcher (Active Request vs History) */}

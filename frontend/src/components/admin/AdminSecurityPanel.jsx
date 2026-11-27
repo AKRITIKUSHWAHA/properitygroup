@@ -44,20 +44,20 @@ export const AdminSecurityPanel = () => {
       });
       setInviteName('');
       setInviteEmail('');
-      addToast('Admin invitation sent (forced 2FA setup on first login)', 'success');
+      addToast({ type: 'success', title: 'Invitation Sent', message: 'Admin invitation sent (forced 2FA setup on first login)' });
       await loadData();
     } catch (err) {
-      addToast(err?.message || 'Invite failed (Owner access required)', 'error');
+      addToast({ type: 'error', title: 'Error', message: err?.message || 'Invite failed (Owner access required)' });
     }
   };
 
   const handleAction = async (path, msg) => {
     try {
       await api.post(path, {});
-      addToast(msg, 'success');
+      addToast({ type: 'success', title: 'Success', message: msg });
       await loadData();
     } catch (err) {
-      addToast(err?.message || 'Action failed', 'error');
+      addToast({ type: 'error', title: 'Error', message: err?.message || 'Action failed' });
     }
   };
 
@@ -81,9 +81,9 @@ export const AdminSecurityPanel = () => {
               if (res?.data?.token) {
                 localStorage.setItem('property_group_token', res.data.token);
               }
-              addToast('Signed out all other sessions', 'success');
+              addToast({ type: 'success', title: 'Sessions Cleared', message: 'Signed out all other sessions' });
             } catch (err) {
-              addToast(err?.message || 'Failed to sign out other sessions', 'error');
+              addToast({ type: 'error', title: 'Error', message: err?.message || 'Failed to sign out other sessions' });
             }
           }}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-[#0B1F4D] hover:bg-slate-50 cursor-pointer"

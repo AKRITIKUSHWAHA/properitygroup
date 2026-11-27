@@ -16,24 +16,9 @@ import {
 } from 'lucide-react';
 import { adminDashboardApi } from '../../api/adminApi';
 import { useToast } from '../../components/ToastContext';
-
-const COUNTER_STYLES = {
-  rose: 'border-rose-200 bg-rose-50/70 text-rose-900 hover:bg-rose-100/80',
-  amber: 'border-amber-200 bg-amber-50/70 text-amber-900 hover:bg-amber-100/80',
-  indigo: 'border-indigo-200 bg-indigo-50/70 text-indigo-900 hover:bg-indigo-100/80',
-  sky: 'border-sky-200 bg-sky-50/70 text-sky-900 hover:bg-sky-100/80',
-  violet: 'border-violet-200 bg-violet-50/70 text-violet-900 hover:bg-violet-100/80',
-  emerald: 'border-emerald-200 bg-emerald-50/70 text-emerald-900 hover:bg-emerald-100/80',
-};
-
-const COUNTER_BADGE_STYLES = {
-  rose: 'text-rose-700',
-  amber: 'text-amber-700',
-  indigo: 'text-indigo-700',
-  sky: 'text-sky-700',
-  violet: 'text-violet-700',
-  emerald: 'text-emerald-700',
-};
+import { PageHeader } from '../../components/PageHeader';
+import { StatCard } from '../../components/common/StatCard';
+import { TileCard } from '../../components/common/TileCard';
 
 const TILE_ICONS = {
   quotes: CreditCard,
@@ -76,9 +61,9 @@ export const AdminDashboardPage = () => {
       const res = await adminDashboardApi.getSummary();
       const data = res?.data || res;
       setSummary(data);
-      if (isManual) addToast('Dashboard stats refreshed', 'success');
+      if (isManual) addToast({ type: 'success', title: 'Refreshed', message: 'Dashboard stats refreshed' });
     } catch (err) {
-      addToast(err?.message || 'Failed to load dashboard summary', 'error');
+      addToast({ type: 'error', title: 'Error', message: err?.message || 'Failed to load dashboard summary' });
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -108,85 +93,63 @@ export const AdminDashboardPage = () => {
 
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
-      {/* Header + Last Updated + Refresh */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-[#0B1F4D]">Operations Dashboard</h1>
-          <p className="text-xs sm:text-sm text-slate-500">
-            Click any counter to open the filtered work queue, or select a workspace tile below.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          {summary?.lastUpdated && (
-            <span className="text-xs text-slate-500 flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-              Last updated: {new Date(summary.lastUpdated).toLocaleTimeString('en-GB')}
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={() => loadSummary(true)}
-            disabled={refreshing}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-[#0B1F4D] hover:bg-slate-50 shadow-2xs cursor-pointer disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-            Refresh stats
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title="Operations Dashboard"
+        subtitle="Click any counter to open the filtered work queue, or select a workspace tile below."
+        breadcrumb={['Admin', 'Dashboard']}
+        showDate={false}
+        actions={
+          <div className="flex flex-wrap items-center gap-3">
+            {summary?.lastUpdated && (
+              <span className="text-xs text-slate-500 flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                Last updated: {new Date(summary.lastUpdated).toLocaleTimeString('en-GB')}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => loadSummary(true)}
+              disabled={refreshing}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-[#0B1F4D] hover:bg-slate-50 shadow-2xs cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+              Refresh stats
+            </button>
+          </div>
+        }
+      />
 
       {/* 6 Coloured Counters */}
       <section aria-label="Action counters">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
           {counters.map((c) => (
-            <button
+            <StatCard
               key={c.id}
-              type="button"
+              value={loading && !summary ? '—' : c.count}
+              label={c.label}
+              hint={COUNTER_HINTS[c.id]}
+              tone={c.color || 'sky'}
               onClick={() => navigate(c.route)}
               data-counter-id={c.id}
-              className={`text-left p-4 rounded-2xl border transition-all shadow-2xs cursor-pointer flex flex-col justify-between min-h-[104px] ${
-                COUNTER_STYLES[c.color] || COUNTER_STYLES.sky
-              }`}
-            >
-              <div className={`text-2xl sm:text-3xl font-black tabular-nums ${COUNTER_BADGE_STYLES[c.color] || ''}`}>
-                {loading && !summary ? '—' : c.count}
-              </div>
-              <div className="text-xs font-bold leading-snug mt-2">{c.label}</div>
-              {COUNTER_HINTS[c.id] && (
-                <div className="text-[10px] opacity-80 leading-tight mt-1">{COUNTER_HINTS[c.id]}</div>
-              )}
-            </button>
+            />
           ))}
         </div>
       </section>
 
       {/* 5 Big Workspace Tiles */}
       <section aria-label="Core workspaces">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
           {tiles.map((tile) => {
             const Icon = TILE_ICONS[tile.id] || ClipboardCheck;
             return (
-              <button
+              <TileCard
                 key={tile.id}
-                type="button"
+                icon={Icon}
+                label={tile.label}
+                count={loading && !summary ? '' : tile.count}
                 onClick={() => navigate(tile.route)}
                 data-tile-id={tile.id}
-                className="p-5 rounded-2xl bg-white border border-slate-200 hover:border-[#2563EB] hover:shadow-md transition-all text-left cursor-pointer group flex flex-col justify-between min-h-[130px]"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#2563EB] flex items-center justify-center group-hover:bg-[#0B1F4D] group-hover:text-white transition-colors">
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <span className="text-lg font-extrabold text-slate-400 tabular-nums">
-                    {loading && !summary ? '' : tile.count}
-                  </span>
-                </div>
-                <div className="mt-4">
-                  <div className="text-base font-extrabold text-[#0B1F4D]">{tile.label}</div>
-                  <div className="text-xs text-slate-500">Open {tile.label.toLowerCase()} →</div>
-                </div>
-              </button>
+              />
             );
           })}
         </div>

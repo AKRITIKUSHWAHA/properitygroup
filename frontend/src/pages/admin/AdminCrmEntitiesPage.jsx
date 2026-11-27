@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../api/apiClient';
 import { useToast } from '../../components/ToastContext';
+import { PageHeader } from '../../components/PageHeader';
 
 export const AdminCrmEntitiesPage = ({ mode = 'contacts' }) => {
   const navigate = useNavigate();
@@ -56,7 +57,7 @@ export const AdminCrmEntitiesPage = ({ mode = 'contacts' }) => {
       setItems(data.items || []);
       setTotal(data.total || 0);
     } catch (err) {
-      addToast(err?.message || 'Failed to load records', 'error');
+      addToast({ type: 'error', title: 'Error', message: err?.message || 'Failed to load records' });
     } finally {
       setLoading(false);
     }
@@ -72,7 +73,7 @@ export const AdminCrmEntitiesPage = ({ mode = 'contacts' }) => {
       const data = res?.data || res;
       setDetail(isContacts ? data.contact : data.property);
     } catch (err) {
-      addToast(err?.message || 'Failed to load detail', 'error');
+      addToast({ type: 'error', title: 'Error', message: err?.message || 'Failed to load detail' });
     }
   };
 
@@ -107,10 +108,10 @@ export const AdminCrmEntitiesPage = ({ mode = 'contacts' }) => {
         postcode: '',
         uprn: '',
       });
-      addToast(`${isContacts ? 'Contact' : 'Property'} created`, 'success');
+      addToast({ type: 'success', title: 'Created', message: `${isContacts ? 'Contact' : 'Property'} created` });
       await loadItems();
     } catch (err) {
-      addToast(err?.message || 'Create failed', 'error');
+      addToast({ type: 'error', title: 'Error', message: err?.message || 'Create failed' });
     }
   };
 
@@ -119,18 +120,18 @@ export const AdminCrmEntitiesPage = ({ mode = 'contacts' }) => {
     const kId = Number(keeperId);
     const dupIds = selectedIds.filter((id) => id !== kId);
     if (!kId || dupIds.length === 0) {
-      addToast('Select a keeper and at least one duplicate', 'error');
+      addToast({ type: 'error', title: 'Error', message: 'Select a keeper and at least one duplicate' });
       return;
     }
     try {
       await api.post(`${endpoint}/merge`, { keeperId: kId, duplicateIds: dupIds });
-      addToast('Duplicates merged & audit logged', 'success');
+      addToast({ type: 'success', title: 'Merged', message: 'Duplicates merged & audit logged' });
       setMergeOpen(false);
       setSelectedIds([]);
       setKeeperId('');
       await loadItems();
     } catch (err) {
-      addToast(err?.message || 'Merge failed', 'error');
+      addToast({ type: 'error', title: 'Error', message: err?.message || 'Merge failed' });
     }
   };
 
@@ -139,44 +140,40 @@ export const AdminCrmEntitiesPage = ({ mode = 'contacts' }) => {
   };
 
   return (
-    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          {isContacts ? <Users className="w-6 h-6 text-[#2563EB]" /> : <Home className="w-6 h-6 text-[#2563EB]" />}
-          <div>
-            <h1 className="text-xl font-extrabold text-[#0B1F4D]">
-              {isContacts ? 'Contacts' : 'Properties'}
-            </h1>
-            <p className="text-xs text-slate-500">
-              {isContacts
-                ? 'CRM contacts (Clients, Agents, Solicitors) — separate from portal login accounts.'
-                : 'Unique properties linked across survey jobs and quotes.'}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {selectedIds.length >= 2 && (
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
+      <PageHeader
+        title={isContacts ? 'Contacts' : 'Properties'}
+        subtitle={
+          isContacts
+            ? 'CRM contacts (Clients, Agents, Solicitors) — separate from portal login accounts.'
+            : 'Unique properties linked across survey jobs and quotes.'
+        }
+        breadcrumb={['Admin', isContacts ? 'Contacts' : 'Properties']}
+        showDate={false}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {selectedIds.length >= 2 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setKeeperId(String(selectedIds[0]));
+                  setMergeOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold hover:bg-amber-100 shadow-2xs cursor-pointer"
+              >
+                <GitMerge className="w-3.5 h-3.5" /> Merge Selected ({selectedIds.length})
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => {
-                setKeeperId(String(selectedIds[0]));
-                setMergeOpen(true);
-              }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold hover:bg-amber-700 cursor-pointer"
+              onClick={() => setCreateOpen(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-200 text-[#0B1F4D] text-xs font-bold hover:bg-slate-50 shadow-2xs cursor-pointer"
             >
-              <GitMerge className="w-3.5 h-3.5" /> Merge Selected ({selectedIds.length})
+              <Plus className="w-3.5 h-3.5 text-[#2563EB]" /> Add {isContacts ? 'Contact' : 'Property'}
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setCreateOpen(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0B1F4D] text-white text-xs font-bold hover:bg-[#142e6e] cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" /> Add {isContacts ? 'Contact' : 'Property'}
-          </button>
-        </div>
-      </div>
+          </div>
+        }
+      />
 
       {/* Search */}
       <div className="relative max-w-md">

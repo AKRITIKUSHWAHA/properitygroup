@@ -251,7 +251,7 @@ export const JobFilePage = () => {
     } else if (field === 'fee') {
       payloadValue = Number(rawValue);
       if (!Number.isFinite(payloadValue) || payloadValue < 0) {
-        addToast('Fee must be a valid non-negative number', 'error');
+        addToast({ type: 'error', title: 'Error', message: 'Fee must be a valid non-negative number' });
         throw new Error('Invalid fee');
       }
     }
@@ -263,11 +263,11 @@ export const JobFilePage = () => {
 
     try {
       await api.patch(`/survey-jobs/${jobId}/inline`, { [field]: payloadValue });
-      addToast('Saved & logged to audit timeline', 'success');
+      addToast({ type: 'success', title: 'Saved', message: 'Saved & logged to audit timeline' });
       await loadJobFile();
     } catch (err) {
       setJob(prevJob);
-      addToast(err?.message || 'Failed to save inline change', 'error');
+      addToast({ type: 'error', title: 'Error', message: err?.message || 'Failed to save inline change' });
       throw err;
     }
   };
@@ -279,10 +279,10 @@ export const JobFilePage = () => {
     try {
       await api.post(`/survey-jobs/${jobId}/notes`, { noteType, content: noteContent.trim() });
       setNoteContent('');
-      addToast(`${noteType === 'ACCESS' ? 'Access' : 'Internal'} note saved`, 'success');
+      addToast({ type: 'success', title: 'Note Saved', message: `${noteType === 'ACCESS' ? 'Access' : 'Internal'} note saved` });
       await loadJobFile();
     } catch (err) {
-      addToast(err?.message || 'Failed to add note', 'error');
+      addToast({ type: 'error', title: 'Error', message: err?.message || 'Failed to add note' });
     } finally {
       setSavingNote(false);
     }
@@ -291,17 +291,17 @@ export const JobFilePage = () => {
   const handlePaymentEmail = async (isReminder) => {
     try {
       await api.post(`/survey-jobs/${jobId}/payments/${isReminder ? 'reminder' : 'request'}`, {});
-      addToast(isReminder ? 'Payment reminder sent & logged' : 'Payment request sent & logged', 'success');
+      addToast({ type: 'success', title: 'Email Sent', message: isReminder ? 'Payment reminder sent & logged' : 'Payment request sent & logged' });
       await loadJobFile();
     } catch (err) {
-      addToast(err?.message || 'Failed to send payment email', 'error');
+      addToast({ type: 'error', title: 'Error', message: err?.message || 'Failed to send payment email' });
     }
   };
 
   const handleAddManualPayment = async (e) => {
     e.preventDefault();
     if (!payAmount || Number(payAmount) <= 0) {
-      addToast('Enter a valid payment amount', 'error');
+      addToast({ type: 'error', title: 'Error', message: 'Enter a valid payment amount' });
       return;
     }
     setSavingPayment(true);
@@ -315,10 +315,10 @@ export const JobFilePage = () => {
       setPayAmount('');
       setPayRef('');
       setPayNotes('');
-      addToast('Manual payment recorded', 'success');
+      addToast({ type: 'success', title: 'Payment Recorded', message: 'Manual payment recorded' });
       await loadJobFile();
     } catch (err) {
-      addToast(err?.message || 'Failed to record payment', 'error');
+      addToast({ type: 'error', title: 'Error', message: err?.message || 'Failed to record payment' });
     } finally {
       setSavingPayment(false);
     }
@@ -327,17 +327,17 @@ export const JobFilePage = () => {
   const handleVerifyPaid = async (invoiceId) => {
     try {
       await api.post(`/quotations-and-payments/invoices/${invoiceId}/settle-bacs`, {});
-      addToast('Invoice verified & marked PAID', 'success');
+      addToast({ type: 'success', title: 'Invoice Paid', message: 'Invoice verified & marked PAID' });
       await loadJobFile();
     } catch (err) {
-      addToast(err?.message || 'Failed to verify payment', 'error');
+      addToast({ type: 'error', title: 'Error', message: err?.message || 'Failed to verify payment' });
     }
   };
 
   const handleUploadDocument = async (e) => {
     e.preventDefault();
     if (!docFile) {
-      addToast('Please choose a file first', 'error');
+      addToast({ type: 'error', title: 'Error', message: 'Please choose a file first' });
       return;
     }
     setUploadingDoc(true);
@@ -350,10 +350,10 @@ export const JobFilePage = () => {
       await api.post('/documents/upload', fd);
       setDocFile(null);
       setDocVisible(false);
-      addToast('Document uploaded', 'success');
+      addToast({ type: 'success', title: 'Uploaded', message: 'Document uploaded' });
       await loadJobFile();
     } catch (err) {
-      addToast(err?.message || 'Failed to upload document', 'error');
+      addToast({ type: 'error', title: 'Error', message: err?.message || 'Failed to upload document' });
     } finally {
       setUploadingDoc(false);
     }
@@ -641,7 +641,7 @@ export const JobFilePage = () => {
                           if (signedDoc) {
                             downloadProtectedFile(`/documents/${signedDoc.id}/download`, signedDoc.originalName);
                           } else {
-                            addToast('Signed terms PDF is available via Documents once generated', 'info');
+                            addToast({ type: 'info', title: 'Terms PDF', message: 'Signed terms PDF is available via Documents once generated' });
                           }
                         }}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-[#0B1F4D] hover:bg-slate-50 cursor-pointer"
@@ -1103,10 +1103,10 @@ export const JobFilePage = () => {
                           onClick={async () => {
                             try {
                               await api.post(`/settings/email-logs/${em.id}/resend`, {});
-                              addToast('Email resend processed', 'success');
+                              addToast({ type: 'success', title: 'Email Resent', message: 'Email resend processed' });
                               await loadJobFile();
                             } catch (err) {
-                              addToast(err?.message || 'Resend failed', 'error');
+                              addToast({ type: 'error', title: 'Error', message: err?.message || 'Resend failed' });
                             }
                           }}
                           className="px-3 py-1.5 rounded-lg bg-[#0B1F4D] text-white text-xs font-bold hover:bg-[#142e6e] cursor-pointer"

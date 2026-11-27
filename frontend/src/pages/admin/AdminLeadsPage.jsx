@@ -31,6 +31,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
+import { StatCard } from '../../components/common/StatCard';
 import { Tabs } from '../../components/common/Tabs';
 import { StatusPill } from '../../components/common/StatusPill';
 import { Modal } from '../../components/common/Modal';
@@ -810,7 +811,7 @@ export const AdminLeadsPage = () => {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6 pb-12">
       {/* Page Header */}
       <PageHeader
         title="CRM & Leads Pipeline"
@@ -835,71 +836,29 @@ export const AdminLeadsPage = () => {
       </div>
 
       {/* 3 Compact Metric Highlight Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-        {/* Card 1: Inbound Inquiries */}
-        <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Inbound Inquiries
-            </span>
-            <div className="w-7 h-7 rounded-lg bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0">
-              <Target className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-xl sm:text-2xl font-bold tracking-tight text-[#0B1F4D]">
-              {leads.length}
-            </span>
-            <span className="text-xs font-semibold text-slate-500">
-              {leads.length === 1 ? 'Active Lead' : 'Active Leads'}
-            </span>
-          </div>
-          <p className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">
-            Local Surveyors Direct, Website, and Direct Enquiries
-          </p>
-        </div>
-
-        {/* Card 2: Quoted Deals Value */}
-        <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Quoted Deals Value
-            </span>
-            <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-              <TrendingUp className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-xl sm:text-2xl font-bold tracking-tight text-amber-700">
-              Â£{totalQuotedValue.toLocaleString('en-GB', { minimumFractionDigits: 2 })}
-            </span>
-            <span className="text-xs font-semibold text-slate-500">Quoted</span>
-          </div>
-          <p className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">
-            {quotedLeads.length} Fee proposals dispatched to clients
-          </p>
-        </div>
-
-        {/* Card 3: Won Conversions */}
-        <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Won Conversions
-            </span>
-            <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-xl sm:text-2xl font-bold tracking-tight text-emerald-700">
-              {convertedLeads.length}
-            </span>
-            <span className="text-xs font-semibold text-slate-500">Converted Jobs</span>
-          </div>
-          <p className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">
-            {((convertedLeads.length / (leads.length || 1)) * 100).toFixed(1)}% Conversion to live instructions
-          </p>
-        </div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+        <StatCard
+          value={leads.length}
+          label={leads.length === 1 ? 'Active Lead' : 'Inbound Inquiries'}
+          hint="Local Surveyors Direct, Website, and Direct Enquiries"
+          tone="sky"
+          icon={Target}
+        />
+        <StatCard
+          value={`£${totalQuotedValue.toLocaleString('en-GB', { minimumFractionDigits: 2 })}`}
+          label="Quoted Deals Value"
+          hint={`${quotedLeads.length} Fee proposals dispatched to clients`}
+          tone="amber"
+          icon={TrendingUp}
+        />
+        <StatCard
+          value={convertedLeads.length}
+          label="Won Conversions"
+          hint={`${((convertedLeads.length / (leads.length || 1)) * 100).toFixed(1)}% Conversion to live instructions`}
+          tone="emerald"
+          icon={CheckCircle2}
+          className="col-span-2 sm:col-span-1"
+        />
       </div>
 
       {/* Tabs */}

@@ -21,6 +21,7 @@ import {
   Building,
 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
+import { StatCard } from '../../components/common/StatCard';
 import { Modal } from '../../components/common/Modal';
 import { useToast } from '../../components/ToastContext';
 import { adminCompaniesApi } from '../../api/adminApi';
@@ -343,7 +344,7 @@ export const AdminCompaniesPage = () => {
   });
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6 pb-12">
       {/* Page Header */}
       <PageHeader
         title="Companies & Estate Agency Panels"
@@ -355,69 +356,29 @@ export const AdminCompaniesPage = () => {
       />
 
       {/* 3 Compact Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-        {/* Card 1: Partner Agencies */}
-        <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Partner Agencies
-            </span>
-            <div className="w-7 h-7 rounded-lg bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0">
-              <Building2 className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-xl sm:text-2xl font-bold tracking-tight text-[#0B1F4D]">
-              {companies.length}
-            </span>
-            <span className="text-xs font-semibold text-slate-500">Branches</span>
-          </div>
-          <p className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">
-            London &amp; Home Counties Network
-          </p>
-        </div>
-
-        {/* Card 2: Referred Survey Instructions */}
-        <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Referred Instructions
-            </span>
-            <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-              <TrendingUp className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-xl sm:text-2xl font-bold tracking-tight text-emerald-700">
-              {totalLeads}
-            </span>
-            <span className="text-xs font-semibold text-slate-500">Instructions</span>
-          </div>
-          <p className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">
-            B2B Agency Referral Inbound
-          </p>
-        </div>
-
-        {/* Card 3: Key Access Protocol */}
-        <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Key Access Protocol
-            </span>
-            <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-              <Key className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-              100%
-            </span>
-            <span className="text-xs font-semibold text-slate-500">Verified</span>
-          </div>
-          <p className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">
-            Surveyor RICS Photo ID Mandated
-          </p>
-        </div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+        <StatCard
+          value={companies.length}
+          label="Partner Agencies (Branches)"
+          hint="London & Home Counties Network"
+          tone="sky"
+          icon={Building2}
+        />
+        <StatCard
+          value={totalLeads}
+          label="Referred Instructions"
+          hint="B2B Agency Referral Inbound"
+          tone="emerald"
+          icon={TrendingUp}
+        />
+        <StatCard
+          value="100%"
+          label="Key Access Protocol Verified"
+          hint="Surveyor RICS Photo ID Mandated"
+          tone="amber"
+          icon={Key}
+          className="col-span-2 sm:col-span-1"
+        />
       </div>
 
       {/* Main Table Container */}

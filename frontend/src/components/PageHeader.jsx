@@ -10,6 +10,8 @@ export const PageHeader = ({
   onAction,
   actionIcon: ActionIcon,
   badge,
+  actions,
+  showDate = true,
 }) => {
   const [helpOpen, setHelpOpen] = useState(false);
   const isAdminPage = String(breadcrumb?.[0] || '').toLowerCase() === 'admin';
@@ -43,7 +45,7 @@ export const PageHeader = ({
         )}
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <h1 className="text-lg sm:text-2xl md:text-3xl font-extrabold text-[#0B1F4D] tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-[#0B1F4D] tracking-tight">
             {title}
           </h1>
           {badge && (
@@ -53,35 +55,39 @@ export const PageHeader = ({
           )}
         </div>
         {subtitle && (
-          <p className="text-xs sm:text-sm text-slate-600 mt-0.5 sm:mt-1 max-w-3xl leading-relaxed font-medium">
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5 max-w-3xl leading-relaxed">
             {subtitle}
           </p>
         )}
       </div>
 
-      <div className="flex items-center gap-2 sm:gap-3 shrink-0 w-full sm:w-auto">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0 w-full sm:w-auto sm:justify-end">
         {isAdminPage && (
           <button
             type="button"
             onClick={() => setHelpOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-300/80 text-xs font-bold text-[#0B1F4D] hover:bg-slate-50 shadow-2xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-[#0B1F4D] hover:bg-slate-50 shadow-2xs cursor-pointer"
           >
             <HelpCircle className="w-3.5 h-3.5 text-[#2563EB]" />
             <span>Help</span>
           </button>
         )}
 
-        <div className="hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-300/80 text-xs font-semibold text-slate-700 shadow-2xs">
-          <Calendar className="w-3.5 h-3.5 text-[#2563EB]" />
-          <span>{todayUK}</span>
-        </div>
+        {showDate && (
+          <div className="hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 shadow-2xs">
+            <Calendar className="w-3.5 h-3.5 text-[#2563EB]" />
+            <span>{todayUK}</span>
+          </div>
+        )}
+
+        {actions}
 
         {actionLabel && (
           <button
             onClick={onAction}
-            className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0B1F4D] hover:bg-[#162E6E] text-white text-xs sm:text-sm font-bold shadow-md shadow-[#0B1F4D]/20 transition-all min-h-[44px] cursor-pointer"
+            className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-[#0B1F4D] text-xs font-bold shadow-2xs transition-all cursor-pointer"
           >
-            {ActionIcon && <ActionIcon className="w-4 h-4 shrink-0" />}
+            {ActionIcon && <ActionIcon className="w-4 h-4 shrink-0 text-[#2563EB]" />}
             <span>{ActionIcon ? actionLabel.replace(/^\+\s*/, '') : actionLabel}</span>
           </button>
         )}
@@ -124,3 +130,5 @@ export const PageHeader = ({
     </div>
   );
 };
+
+export const PageTitle = PageHeader;

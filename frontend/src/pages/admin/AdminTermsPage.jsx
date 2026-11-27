@@ -21,6 +21,7 @@ import {
   Gavel,
 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
+import { StatCard } from '../../components/common/StatCard';
 import { Tabs } from '../../components/common/Tabs';
 import { Table } from '../../components/common/Table';
 import { Modal } from '../../components/common/Modal';
@@ -786,7 +787,7 @@ export const AdminTermsPage = () => {
   ];
 
   return (
-    <div className="space-y-6 sm:space-y-8">
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
       {/* Page Header */}
       <PageHeader
         title="Terms of Engagement & Legal Documents"
@@ -798,65 +799,29 @@ export const AdminTermsPage = () => {
       />
 
       {/* TOP 3 EXECUTIVE KPI METRIC CARDS */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4">
-        {/* Metric 1 */}
-        <div className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-xs transition-shadow flex items-center justify-between">
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-              Executed Legal Panel
-            </span>
-            <div className="text-2xl sm:text-3xl font-black text-[#0B1F4D] tracking-tight">
-              {kpiStats.signedCount}{' '}
-              <span className="text-xs font-semibold text-slate-500">/ {kpiStats.total}</span>
-            </div>
-            <div className="text-[11px] text-emerald-600 font-medium flex items-center gap-1 mt-1">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-              <span>Verified digital signatures</span>
-            </div>
-          </div>
-          <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-100/80 shadow-2xs">
-            <CheckCircle2 className="w-5 h-5" />
-          </div>
-        </div>
-
-        {/* Metric 2 */}
-        <div className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-xs transition-shadow flex items-center justify-between">
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-              Signed Compliance Rate
-            </span>
-            <div className="text-2xl sm:text-3xl font-black text-[#0B1F4D] tracking-tight">
-              {kpiStats.rate}%
-            </div>
-            <div className="text-[11px] text-[#2563EB] font-medium flex items-center gap-1 mt-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
-              <span>Average turnaround &lt; 18h</span>
-            </div>
-          </div>
-          <div className="w-11 h-11 rounded-2xl bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0 border border-blue-100/80 shadow-2xs">
-            <FileSignature className="w-5 h-5" />
-          </div>
-        </div>
-
-        {/* Metric 3 */}
-        <div className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-xs transition-shadow flex items-center justify-between">
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-              Pending Client Signatures
-            </span>
-            <div className="text-2xl sm:text-3xl font-black text-[#0B1F4D] tracking-tight">
-              {kpiStats.pendingCount}{' '}
-              <span className="text-xs font-semibold text-slate-500">Awaiting</span>
-            </div>
-            <div className="text-[11px] text-amber-600 font-medium flex items-center gap-1 mt-1">
-              <Clock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-              <span>Auto-reminders dispatched</span>
-            </div>
-          </div>
-          <div className="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-100/80 shadow-2xs">
-            <Clock className="w-5 h-5" />
-          </div>
-        </div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+        <StatCard
+          value={`${kpiStats.signedCount} / ${kpiStats.total}`}
+          label="Executed Legal Panel"
+          hint="Verified digital signatures"
+          tone="emerald"
+          icon={CheckCircle2}
+        />
+        <StatCard
+          value={`${kpiStats.rate}%`}
+          label="Signed Compliance Rate"
+          hint="Average turnaround < 18h"
+          tone="sky"
+          icon={FileSignature}
+        />
+        <StatCard
+          value={kpiStats.pendingCount}
+          label="Pending Client Signatures"
+          hint="Auto-reminders dispatched"
+          tone="amber"
+          icon={Clock}
+          className="col-span-2 sm:col-span-1"
+        />
       </div>
 
       {/* SECTION 1: ONE TERMS TEMPLATE PER SERVICE (6 SERVICES) */}

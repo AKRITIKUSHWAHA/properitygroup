@@ -667,7 +667,7 @@ export const AdminUsersPage = () => {
   ];
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-12">
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6 pb-12">
       <PageHeader
         title="Users & Access Roles"
         subtitle={

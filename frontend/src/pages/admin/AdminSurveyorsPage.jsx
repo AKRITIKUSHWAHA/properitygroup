@@ -22,6 +22,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
+import { StatCard } from '../../components/common/StatCard';
 import { Modal } from '../../components/common/Modal';
 import { useToast } from '../../components/ToastContext';
 import { adminSurveyorsApi } from '../../api/adminApi';
@@ -232,7 +233,7 @@ export const AdminSurveyorsPage = () => {
   });
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6 pb-12">
       {/* Page Header */}
       <PageHeader
         title="Chartered Surveyors Directory"
@@ -241,69 +242,29 @@ export const AdminSurveyorsPage = () => {
       />
 
       {/* 3 Compact Metric Highlight Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-        {/* Card 1: Accredited Panel */}
-        <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Accredited Panel
-            </span>
-            <div className="w-7 h-7 rounded-lg bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0">
-              <UserCheck className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-xl sm:text-2xl font-bold tracking-tight text-[#0B1F4D]">
-              {surveyorsList.length}
-            </span>
-            <span className="text-xs font-semibold text-slate-500">Surveyors</span>
-          </div>
-          <p className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">
-            Chartered MRICS / FRICS / AssocRICS
-          </p>
-        </div>
-
-        {/* Card 2: Active Monthly Load */}
-        <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Active Monthly Load
-            </span>
-            <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-              <TrendingUp className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-xl sm:text-2xl font-bold tracking-tight text-emerald-700">
-              {totalInspections}
-            </span>
-            <span className="text-xs font-semibold text-slate-500">Inspections</span>
-          </div>
-          <p className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">
-            Scheduled on-site visits across UK
-          </p>
-        </div>
-
-        {/* Card 3: PII Compliance */}
-        <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              PII Compliance
-            </span>
-            <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-              100%
-            </span>
-            <span className="text-xs font-semibold text-slate-500">Validated</span>
-          </div>
-          <p className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">
-            Professional Indemnity Insurance up to date
-          </p>
-        </div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+        <StatCard
+          value={surveyorsList.length}
+          label="Accredited Panel (Surveyors)"
+          hint="Chartered MRICS / FRICS / AssocRICS"
+          tone="sky"
+          icon={UserCheck}
+        />
+        <StatCard
+          value={totalInspections}
+          label="Active Monthly Load"
+          hint="Scheduled on-site visits across UK"
+          tone="emerald"
+          icon={TrendingUp}
+        />
+        <StatCard
+          value="100%"
+          label="PII Compliance Validated"
+          hint="Professional Indemnity Insurance up to date"
+          tone="indigo"
+          icon={ShieldCheck}
+          className="col-span-2 sm:col-span-1"
+        />
       </div>
 
       {/* Main Table / Directory Container */}

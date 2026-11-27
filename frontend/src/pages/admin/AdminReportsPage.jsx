@@ -23,6 +23,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
+import { StatCard } from '../../components/common/StatCard';
 import { Table } from '../../components/common/Table';
 import { Modal } from '../../components/common/Modal';
 import { useToast } from '../../components/ToastContext';
@@ -839,88 +840,35 @@ export const AdminReportsPage = () => {
       {activeTab === 'analytics' && (
         <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-150">
           {/* 4 TOP EXECUTIVE KPI METRIC CARDS */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            {/* KPI 1 */}
-            <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between">
-              <div className="flex items-center justify-between text-slate-500 mb-1.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Gross Invoiced</span>
-                <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                  <PoundSterling className="w-3.5 h-3.5" />
-                </div>
-              </div>
-              <div>
-                <div className="text-xl sm:text-2xl font-bold text-[#0B1F4D] tracking-tight">
-                  {kpiData.revenue}
-                </div>
-                <div className="text-[11px] font-semibold text-emerald-600 flex items-center gap-1 mt-0.5">
-                  <TrendingUp className="w-3 h-3 shrink-0" />
-                  <span>{kpiData.revChange}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* KPI 2 */}
-            <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between">
-              <div className="flex items-center justify-between text-slate-500 mb-1.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Inspections</span>
-                <div className="w-7 h-7 rounded-lg bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0">
-                  <ClipboardCheck className="w-3.5 h-3.5" />
-                </div>
-              </div>
-              <div>
-                <div className="text-xl sm:text-2xl font-bold text-[#0B1F4D] tracking-tight flex items-baseline gap-1.5">
-                  <span>{kpiData.surveysCount}</span>
-                  <span className="text-xs font-semibold text-slate-500">
-                    {kpiData.surveysUnit}
-                  </span>
-                </div>
-                <div className="text-[11px] font-semibold text-blue-600 flex items-center gap-1 mt-0.5">
-                  <TrendingUp className="w-3 h-3 text-[#2563EB] shrink-0" />
-                  <span>{kpiData.survChange}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* KPI 3 */}
-            <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between">
-              <div className="flex items-center justify-between text-slate-500 mb-1.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Conversion Rate</span>
-                <div className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                  <TrendingUp className="w-3.5 h-3.5" />
-                </div>
-              </div>
-              <div>
-                <div className="text-xl sm:text-2xl font-bold text-[#0B1F4D] tracking-tight">
-                  {kpiData.conversion}
-                </div>
-                <div className="text-[11px] font-semibold text-indigo-600 flex items-center gap-1 mt-0.5">
-                  <CheckCircle2 className="w-3 h-3 text-indigo-500 shrink-0" />
-                  <span>{kpiData.convChange}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* KPI 4 */}
-            <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between">
-              <div className="flex items-center justify-between text-slate-500 mb-1.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">SLA Turnaround</span>
-                <div className="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-                  <Clock className="w-3.5 h-3.5" />
-                </div>
-              </div>
-              <div>
-                <div className="text-xl sm:text-2xl font-bold text-[#0B1F4D] tracking-tight flex items-baseline gap-1.5">
-                  <span>{kpiData.slaCount}</span>
-                  <span className="text-xs font-semibold text-slate-500">
-                    {kpiData.slaUnit}
-                  </span>
-                </div>
-                <div className="text-[11px] font-semibold text-emerald-600 flex items-center gap-1 mt-0.5">
-                  <ShieldCheck className="w-3 h-3 text-emerald-600 shrink-0" />
-                  <span>{kpiData.slaNote}</span>
-                </div>
-              </div>
-            </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <StatCard
+              value={kpiData.revenue}
+              label="Gross Invoiced"
+              hint={kpiData.revChange}
+              tone="emerald"
+              icon={PoundSterling}
+            />
+            <StatCard
+              value={`${kpiData.surveysCount} ${kpiData.surveysUnit || ''}`.trim()}
+              label="Inspections"
+              hint={kpiData.survChange}
+              tone="sky"
+              icon={ClipboardCheck}
+            />
+            <StatCard
+              value={kpiData.conversion}
+              label="Conversion Rate"
+              hint={kpiData.convChange}
+              tone="indigo"
+              icon={TrendingUp}
+            />
+            <StatCard
+              value={`${kpiData.slaCount} ${kpiData.slaUnit || ''}`.trim()}
+              label="SLA Turnaround"
+              hint={kpiData.slaNote}
+              tone="violet"
+              icon={Clock}
+            />
           </div>
 
           {/* MIDDLE SECTION: SERVICE BREAKDOWN & SURVEYBOOKER PIPELINE SLAS */}

@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { User, Mail, Phone, Building2, Shield, Calendar, Save, Check, Camera, Trash2, UploadCloud } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import { useToast } from '../../components/ToastContext';
+import { PageHeader } from '../../components/PageHeader';
 
 export const ProfilePage = () => {
   const { user, updateProfile } = useAuth();
@@ -81,16 +82,13 @@ export const ProfilePage = () => {
   };
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-extrabold text-[#0B1F4D] tracking-tight">
-          My Profile
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Manage your personal details, UK contact preferences, and role credentials.
-        </p>
-      </div>
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
+      <PageHeader
+        title="My Profile"
+        subtitle="Manage your personal details, UK contact preferences, and role credentials."
+        breadcrumb={['Account', 'My Profile']}
+        showDate={false}
+      />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Left card: User summary */}

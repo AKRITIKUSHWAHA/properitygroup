@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { KeyRound, Lock, Eye, EyeOff, Save, Loader2 } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import { useToast } from '../../components/ToastContext';
+import { PageHeader } from '../../components/PageHeader';
 import { apiRequest } from '../../api/apiClient';
 
 export const ChangePasswordPage = () => {
@@ -56,17 +57,15 @@ export const ChangePasswordPage = () => {
   };
 
   return (
-    <div className="space-y-6 max-w-xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-extrabold text-[#0B1F4D] tracking-tight">
-          Change Password
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Keep your survey management account secure by updating your password regularly.
-        </p>
-      </div>
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
+      <PageHeader
+        title="Change Password"
+        subtitle="Keep your survey management account secure by updating your password regularly."
+        breadcrumb={['Account', 'Change Password']}
+        showDate={false}
+      />
 
-      <div className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm">
+      <div className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm max-w-xl">
         {error && (
           <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
             {error}

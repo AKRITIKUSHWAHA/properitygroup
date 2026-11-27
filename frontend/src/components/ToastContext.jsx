@@ -1,16 +1,32 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useRef } from 'react';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 
 const ToastContext = createContext(null);
 
 export const ToastProvider = ({ children }) => {
   const [toasts, setToasts] = useState([]);
+  const recentToastMapRef = useRef(new Map());
 
   const removeToast = useCallback((id) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
   const addToast = useCallback(({ type = 'info', title, message, duration = 4000 }) => {
+    const dedupKey = `${type}|${title || ''}|${message || ''}`;
+    const now = Date.now();
+    const lastShown = recentToastMapRef.current.get(dedupKey);
+    if (lastShown && now - lastShown < 3000) {
+      return;
+    }
+    recentToastMapRef.current.set(dedupKey, now);
+
+    // Prune stale entries older than 10s
+    if (recentToastMapRef.current.size > 30) {
+      for (const [k, ts] of recentToastMapRef.current.entries()) {
+        if (now - ts > 10000) recentToastMapRef.current.delete(k);
+      }
+    }
+
     const id = Date.now().toString() + Math.random().toString(36).substring(2, 7);
     const newToast = { id, type, title, message };
     setToasts((prev) => [...prev, newToast]);

@@ -36,9 +36,9 @@ export const StageEmailTemplatesPanel = () => {
         bodyHtml: tpl.bodyHtml,
         enabled: tpl.enabled,
       });
-      addToast(`Saved ${tpl.name}`, 'success');
+      addToast({ type: 'success', title: 'Template Saved', message: `Saved ${tpl.name}` });
     } catch (err) {
-      addToast(err?.message || 'Failed to save template', 'error');
+      addToast({ type: 'error', title: 'Error', message: err?.message || 'Failed to save template' });
     } finally {
       setSavingKey(null);
     }
@@ -48,9 +48,9 @@ export const StageEmailTemplatesPanel = () => {
     try {
       const res = await api.post(`/settings/stage-templates/${stageKey}/test-send`, {});
       const data = res?.data || res;
-      addToast(`Preview/test prepared for ${data.to}: "${data.subject}"`, 'success');
+      addToast({ type: 'success', title: 'Test Prepared', message: `Preview/test prepared for ${data.to}: "${data.subject}"` });
     } catch (err) {
-      addToast(err?.message || 'Test-send blocked (check template variables)', 'error');
+      addToast({ type: 'error', title: 'Error', message: err?.message || 'Test-send blocked (check template variables)' });
     }
   };
 
@@ -62,10 +62,10 @@ export const StageEmailTemplatesPanel = () => {
       fd.append('file', pdfFile);
       await api.post(`/settings/stage-attachments/${selectedSlug}`, fd);
       setPdfFile(null);
-      addToast(`Uploaded PDF to ${selectedSlug}`, 'success');
+      addToast({ type: 'success', title: 'Attachment Uploaded', message: `Uploaded PDF to ${selectedSlug}` });
       await loadData();
     } catch (err) {
-      addToast(err?.message || 'Attachment upload failed', 'error');
+      addToast({ type: 'error', title: 'Error', message: err?.message || 'Attachment upload failed' });
     }
   };
 

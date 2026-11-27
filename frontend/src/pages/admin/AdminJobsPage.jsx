@@ -33,6 +33,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
+import { StatCard } from '../../components/common/StatCard';
 import { Tabs } from '../../components/common/Tabs';
 import { StatusPill } from '../../components/common/StatusPill';
 import { SURVEYORS, useJobs } from '../../data/jobs';
@@ -720,7 +721,7 @@ export const AdminJobsPage = () => {
   }, [sortedJobs, effectivePage, pageSize]);
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6 pb-12">
       {/* Page Header */}
       <PageHeader
         title="Survey Jobs Master Register"
@@ -732,69 +733,29 @@ export const AdminJobsPage = () => {
       />
 
       {/* 3 Compact Metric Highlight Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-        {/* Card 1: Active Survey Register */}
-        <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Active Survey Register
-            </span>
-            <div className="w-7 h-7 rounded-lg bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0">
-              <FileText className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-xl sm:text-2xl font-bold tracking-tight text-[#0B1F4D]">
-              {jobs.length}
-            </span>
-            <span className="text-xs font-semibold text-slate-500">Active Instructions</span>
-          </div>
-          <p className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">
-            {completedJobs} completed reports issued this month
-          </p>
-        </div>
-
-        {/* Card 2: On-Site Appointments */}
-        <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              On-Site Appointments
-            </span>
-            <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-              <CalendarDays className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-xl sm:text-2xl font-bold tracking-tight text-emerald-700">
-              {scheduledCount}
-            </span>
-            <span className="text-xs font-semibold text-slate-500">Scheduled Visits</span>
-          </div>
-          <p className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">
-            Confirmed surveyor attendance across London &amp; Home Counties
-          </p>
-        </div>
-
-        {/* Card 3: Reports In Progress */}
-        <div className="p-3.5 sm:p-4 bg-white rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Reports In Progress
-            </span>
-            <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-              <FileCheck2 className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-xl sm:text-2xl font-bold tracking-tight text-amber-700">
-              {inProgressReports}
-            </span>
-            <span className="text-xs font-semibold text-slate-500">Drafting &amp; QA</span>
-          </div>
-          <p className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">
-            48h turnaround SLA from on-site inspection
-          </p>
-        </div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+        <StatCard
+          value={jobs.length}
+          label="Active Survey Register"
+          hint={`${completedJobs} completed reports issued this month`}
+          tone="sky"
+          icon={FileText}
+        />
+        <StatCard
+          value={scheduledCount}
+          label="On-Site Appointments"
+          hint="Confirmed surveyor attendance across London & Home Counties"
+          tone="emerald"
+          icon={CalendarDays}
+        />
+        <StatCard
+          value={inProgressReports}
+          label="Reports In Progress"
+          hint="48h turnaround SLA from on-site inspection"
+          tone="amber"
+          icon={FileCheck2}
+          className="col-span-2 sm:col-span-1"
+        />
       </div>
 
       {/* SurveyBooker Stage Tabs */}

@@ -15,6 +15,7 @@ import {
   Download,
 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
+import { TileCard } from '../../components/common/TileCard';
 import { useToast } from '../../components/ToastContext';
 import { Modal } from '../../components/common/Modal';
 import { useAuth } from '../../auth/AuthContext';
@@ -561,60 +562,25 @@ export const SurveyorDashboardPage = () => {
         </div>
 
         {/* 2. THREE QUICK ACTION CARDS */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+          <TileCard
+            icon={Calendar}
+            label="Surveyor Calendar"
+            hint="Inspect your diary schedule & weekly appointments →"
             onClick={() => navigate('/surveyor/my-calendar')}
-            className="p-6 rounded-3xl bg-white border border-slate-200/90 hover:border-blue-300 shadow-xs hover:shadow-md transition-all cursor-pointer space-y-3 group"
-          >
-            <div className="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-              <Calendar className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">Surveyor Calendar</h3>
-              <p className="text-xs text-slate-500 mt-1">
-                Inspect your diary schedule, weekly appointments, and external calendar sync.
-              </p>
-            </div>
-            <span className="text-xs font-bold text-blue-600 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-              Open Calendar â†’
-            </span>
-          </div>
-
-          <div
+          />
+          <TileCard
+            icon={Key}
+            label="Site Visits & Access"
+            hint="Key collection protocols & estate agent contacts →"
             onClick={() => navigate('/surveyor/site-visits')}
-            className="p-6 rounded-3xl bg-white border border-slate-200/90 hover:border-amber-300 shadow-xs hover:shadow-md transition-all cursor-pointer space-y-3 group"
-          >
-            <div className="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-              <Key className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">Site Visits & Access</h3>
-              <p className="text-xs text-slate-500 mt-1">
-                Check key collection protocols, concierge entry codes, and estate agent contacts.
-              </p>
-            </div>
-            <span className="text-xs font-bold text-amber-700 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-              View Site Visits â†’
-            </span>
-          </div>
-
-          <div
+          />
+          <TileCard
+            icon={Clock}
+            label="My Availability"
+            hint="Working days, capacity & postcodes covered →"
             onClick={() => navigate('/surveyor/my-availability')}
-            className="p-6 rounded-3xl bg-white border border-slate-200/90 hover:border-purple-300 shadow-xs hover:shadow-md transition-all cursor-pointer space-y-3 group"
-          >
-            <div className="w-11 h-11 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-              <Clock className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">My Availability</h3>
-              <p className="text-xs text-slate-500 mt-1">
-                Configure working days, max inspection capacity, and postcodes covered.
-              </p>
-            </div>
-            <span className="text-xs font-bold text-purple-700 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-              Set Availability â†’
-            </span>
-          </div>
+          />
         </div>
 
         {/* 3. OPERATIONAL RESTRICTION & PRIVACY NOTICE */}
@@ -642,7 +608,7 @@ export const SurveyorDashboardPage = () => {
   }
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto pb-16">
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6 pb-16">
       <PageHeader
         title="Surveyor Mobile Field Portal"
         subtitle="Manage allocated appointments, log site arrival & completion, record defect photos, and submit reports for QA."

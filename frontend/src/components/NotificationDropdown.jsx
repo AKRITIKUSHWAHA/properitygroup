@@ -106,6 +106,9 @@ export const getNotificationTimeTooltip = (item) => {
   return `${relative} • ${localDate}, ${localTime}`;
 };
 
+const getNotifFingerprint = (item) =>
+  `${String(item?.role || '').toUpperCase()}|${item?.title || ''}|${item?.desc || ''}|${item?.jobId || item?.jobRef || ''}`;
+
 export const NotificationDropdown = () => {
   const { user } = useAuth();
   const { addToast } = useToast();
@@ -142,7 +145,20 @@ export const NotificationDropdown = () => {
       // Sort newest first
       notifs.sort((a, b) => new Date(b.createdAt || b.time || 0) - new Date(a.createdAt || a.time || 0));
 
-      setNotifications(notifs);
+      setNotifications((prev) => {
+        const apiFingerprints = new Set(notifs.map((n) => getNotifFingerprint(n)));
+        const now = Date.now();
+        // Keep recent local client-* notifications only if their backend twin hasn't arrived yet
+        const pendingLocal = prev.filter((n) => {
+          if (!String(n.id || '').startsWith('client-')) return false;
+          if (apiFingerprints.has(getNotifFingerprint(n))) return false;
+          const ts = n.createdAt ? new Date(n.createdAt).getTime() : 0;
+          return ts && now - ts < 60000;
+        });
+        const merged = [...pendingLocal, ...notifs];
+        merged.sort((a, b) => new Date(b.createdAt || b.time || 0) - new Date(a.createdAt || a.time || 0));
+        return merged;
+      });
     } catch (err) {
       console.warn('Could not load notifications from API:', err?.message || err);
     } finally {
@@ -392,15 +408,32 @@ export const NotificationDropdown = () => {
     if (isLoading) return;
 
     if (initializedUserRef.current !== userKey) {
-      knownNotifIdsRef.current = new Set(visibleNotifications.map((n) => String(n.id)));
+      const initialKeys = new Set();
+      visibleNotifications.forEach((n) => {
+        initialKeys.add(String(n.id));
+        initialKeys.add(getNotifFingerprint(n));
+      });
+      knownNotifIdsRef.current = initialKeys;
       initializedUserRef.current = userKey;
       return;
     }
 
-    const newUnread = visibleNotifications.filter(
-      (n) => !n.read && !knownNotifIdsRef.current.has(String(n.id))
-    );
-    visibleNotifications.forEach((n) => knownNotifIdsRef.current.add(String(n.id)));
+    const newUnread = [];
+    const seenThisBatch = new Set();
+    for (const n of visibleNotifications) {
+      const idKey = String(n.id);
+      const fpKey = getNotifFingerprint(n);
+      const alreadyKnown =
+        knownNotifIdsRef.current.has(idKey) ||
+        knownNotifIdsRef.current.has(fpKey) ||
+        seenThisBatch.has(fpKey);
+      knownNotifIdsRef.current.add(idKey);
+      knownNotifIdsRef.current.add(fpKey);
+      seenThisBatch.add(fpKey);
+      if (!n.read && !alreadyKnown) {
+        newUnread.push(n);
+      }
+    }
 
     newUnread.slice(0, 3).forEach((item) => {
       addToast({

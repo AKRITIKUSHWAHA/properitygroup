@@ -11,14 +11,15 @@ import {
   PoundSterling,
 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
+import { StatCard } from '../../components/common/StatCard';
 import { SurveyBookerWorkflowBuckets } from '../../components/dashboard/SurveyBookerWorkflowBuckets';
 
 export const StaffDashboardPage = () => {
   const stats = [
-    { label: 'Unassigned Bookings', value: '5', subtext: 'Require surveyor allocation', icon: CalendarDays, color: 'text-amber-600 bg-amber-50' },
-    { label: 'Active Survey Jobs', value: '36', subtext: 'In field or in drafting', icon: ClipboardCheck, color: 'text-blue-600 bg-blue-50' },
-    { label: 'Uncontacted Leads', value: '14', subtext: 'SLA < 60 mins', icon: Target, color: 'text-purple-600 bg-purple-50' },
-    { label: 'Today\'s Payments', value: '£8,450', subtext: '12 client transactions', icon: PoundSterling, color: 'text-emerald-600 bg-emerald-50' },
+    { label: 'Unassigned Bookings', value: '5', subtext: 'Require surveyor allocation', icon: CalendarDays, tone: 'amber' },
+    { label: 'Active Survey Jobs', value: '36', subtext: 'In field or in drafting', icon: ClipboardCheck, tone: 'sky' },
+    { label: 'Uncontacted Leads', value: '14', subtext: 'SLA < 60 mins', icon: Target, tone: 'violet' },
+    { label: 'Today\'s Payments', value: '£8,450', subtext: '12 client transactions', icon: PoundSterling, tone: 'emerald' },
   ];
 
   const todayTasks = [
@@ -29,7 +30,7 @@ export const StaffDashboardPage = () => {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
       <PageHeader
         title="Operations & Staff Dashboard"
         subtitle="Manage daily surveyor dispatching, site access coordination, client bookings, and phone enquiries."
@@ -42,25 +43,18 @@ export const StaffDashboardPage = () => {
       {/* SurveyBooker 6 Action Buckets Strip (Video 1 Benchmark) */}
       <SurveyBookerWorkflowBuckets />
 
-      {/* KPI Cards (Compact & Refined) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {stats.map((s, idx) => {
-          const Icon = s.icon;
-          return (
-            <div key={idx} className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-shadow">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{s.label}</span>
-                <div className={`p-1.5 rounded-lg ${s.color}`}>
-                  <Icon className="w-3.5 h-3.5" />
-                </div>
-              </div>
-              <div className="text-xl sm:text-2xl font-bold text-[#0B1F4D] mt-1.5 tracking-tight">
-                {s.value}
-              </div>
-              <div className="text-[11px] text-slate-400 font-medium mt-0.5">{s.subtext}</div>
-            </div>
-          );
-        })}
+      {/* KPI Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {stats.map((s, idx) => (
+          <StatCard
+            key={idx}
+            value={s.value}
+            label={s.label}
+            hint={s.subtext}
+            tone={s.tone}
+            icon={s.icon}
+          />
+        ))}
       </div>
 
       {/* Operations Priority Board */}

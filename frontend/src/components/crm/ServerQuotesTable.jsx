@@ -90,7 +90,7 @@ export const ServerQuotesTable = ({ onAddQuote, onSoftDeleteQuote, reloadTick = 
       setTotal(data.total || 0);
       setTotalPages(data.totalPages || 1);
     } catch (err) {
-      addToast(err?.message || 'Failed to load quotes', 'error');
+      addToast({ type: 'error', title: 'Error', message: err?.message || 'Failed to load quotes' });
     } finally {
       setLoading(false);
     }
@@ -139,7 +139,7 @@ export const ServerQuotesTable = ({ onAddQuote, onSoftDeleteQuote, reloadTick = 
 
   const handleSaveView = async () => {
     if (!newViewName.trim()) {
-      addToast('Enter a view name first', 'error');
+      addToast({ type: 'error', title: 'Error', message: 'Enter a view name first' });
       return;
     }
     try {
@@ -151,9 +151,9 @@ export const ServerQuotesTable = ({ onAddQuote, onSoftDeleteQuote, reloadTick = 
       const created = res?.data?.view || res?.view;
       if (created) setViews((prev) => [created, ...prev]);
       setNewViewName('');
-      addToast('Table view saved', 'success');
+      addToast({ type: 'success', title: 'View Saved', message: 'Table view saved' });
     } catch (err) {
-      addToast(err?.message || 'Failed to save view', 'error');
+      addToast({ type: 'error', title: 'Error', message: err?.message || 'Failed to save view' });
     }
   };
 
@@ -175,7 +175,7 @@ export const ServerQuotesTable = ({ onAddQuote, onSoftDeleteQuote, reloadTick = 
   const handleExportCsv = () => {
     const qs = new URLSearchParams(buildQueryObj(1)).toString();
     downloadProtectedFile(`/quotations-and-payments/quotes/export?${qs}`, 'njs-quotes-export.csv');
-    addToast('Exporting filtered quotes CSV...', 'info');
+    addToast({ type: 'info', title: 'Exporting CSV', message: 'Exporting filtered quotes CSV...' });
   };
 
   const handleSort = (col) => {
@@ -416,7 +416,7 @@ export const ServerQuotesTable = ({ onAddQuote, onSoftDeleteQuote, reloadTick = 
                     key={q.id}
                     onClick={() => {
                       if (q.jobId) navigate(`/admin/jobs/${q.jobId}`);
-                      else addToast('No job linked to this quote yet', 'info');
+                      else addToast({ type: 'info', title: 'No Job Yet', message: 'No job linked to this quote yet' });
                     }}
                     className="hover:bg-blue-50/40 cursor-pointer transition-colors"
                   >
@@ -509,9 +509,9 @@ export const ServerQuotesTable = ({ onAddQuote, onSoftDeleteQuote, reloadTick = 
                                   setOpenMenuId(null);
                                   try {
                                     await api.post(`/survey-jobs/${q.jobId}/payments/request`, {});
-                                    addToast('Payment request sent', 'success');
+                                    addToast({ type: 'success', title: 'Payment Request', message: 'Payment request sent' });
                                   } catch (err) {
-                                    addToast(err?.message || 'Failed to send payment request', 'error');
+                                    addToast({ type: 'error', title: 'Error', message: err?.message || 'Failed to send payment request' });
                                   }
                                 }}
                                 className="w-full px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
@@ -524,9 +524,9 @@ export const ServerQuotesTable = ({ onAddQuote, onSoftDeleteQuote, reloadTick = 
                                   setOpenMenuId(null);
                                   try {
                                     await api.post(`/survey-jobs/${q.jobId}/payments/reminder`, {});
-                                    addToast('Payment reminder sent', 'success');
+                                    addToast({ type: 'success', title: 'Payment Reminder', message: 'Payment reminder sent' });
                                   } catch (err) {
-                                    addToast(err?.message || 'Failed to send reminder', 'error');
+                                    addToast({ type: 'error', title: 'Error', message: err?.message || 'Failed to send reminder' });
                                   }
                                 }}
                                 className="w-full px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
@@ -633,11 +633,11 @@ export const ServerQuotesTable = ({ onAddQuote, onSoftDeleteQuote, reloadTick = 
                   receivedDate: verifyDate,
                   bacsReference: verifyRef,
                 });
-                addToast('Payment verified & marked PAID; confirmation email dispatched', 'success');
+                addToast({ type: 'success', title: 'Payment Verified', message: 'Payment verified & marked PAID; confirmation email dispatched' });
                 setVerifyTarget(null);
                 await fetchQuotes();
               } catch (err) {
-                addToast(err?.message || 'Failed to verify payment', 'error');
+                addToast({ type: 'error', title: 'Error', message: err?.message || 'Failed to verify payment' });
               } finally {
                 setVerifying(false);
               }
