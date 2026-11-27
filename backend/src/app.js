@@ -61,6 +61,7 @@ app.use(
       return callback(new Error('Not allowed by CORS'));
     },
     credentials: true,
+    exposedHeaders: ['Retry-After'],
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: [
       'Content-Type',

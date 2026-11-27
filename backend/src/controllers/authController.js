@@ -9,6 +9,7 @@ import { touchUserPresence, clearUserPresence } from '../services/userPresenceSe
 import { validatePasswordPolicy } from '../utils/passwordPolicy.js';
 import { generateActivationToken } from '../services/customerUserService.js';
 import { sendPortalActivationEmail, sendPasswordResetEmail } from '../services/emailService.js';
+import { clearLoginLockoutForEmail } from '../middlewares/rateLimiter.js';
 import {
   encryptSecret,
   decryptSecret,
@@ -597,6 +598,31 @@ export const disableAdmin2fa = async (req, res, next) => {
       data: { twoFactorEnabled: false, twoFactorSecret: null },
     });
     return ApiResponse.success(res, { twoFactorEnabled: false }, 'Two-factor authentication disabled.');
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const unlockLoginForEmail = async (req, res, next) => {
+  try {
+    const cleanEmail = String(req.body?.email || '').toLowerCase().trim();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      throw ApiError.badRequest('A valid email address is required.');
+    }
+
+    const clearedCount = await clearLoginLockoutForEmail(cleanEmail);
+    await recordAuthAudit({
+      userId: req.user?.id || null,
+      action: 'LOGIN_LOCKOUT_CLEARED',
+      details: `Admin cleared login rate-limit lockout for ${cleanEmail} (${clearedCount} entries)`,
+      ipAddress: getClientIp(req),
+    });
+
+    return ApiResponse.success(
+      res,
+      { email: cleanEmail, clearedEntries: clearedCount },
+      `Login lockout cleared for ${cleanEmail}.`
+    );
   } catch (error) {
     next(error);
   }

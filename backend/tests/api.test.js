@@ -7,7 +7,7 @@ import { sendQuoteProposalEmail } from '../src/services/emailService.js';
 
 const signToken = (user) =>
   jwt.sign(
-    { id: user.id, email: user.email, role: user.role, name: user.name },
+    { id: user.id, email: user.email, role: user.role, name: user.name, tokenVersion: user.tokenVersion ?? 0 },
     process.env.JWT_SECRET,
     { expiresIn: '1d' }
   );

@@ -207,6 +207,12 @@ export const LoginPage = ({ roleProp = null, initialMode = null, initialTab = 'l
         setActiveTab('register');
         setRegData((prev) => ({ ...prev, email: email.trim().toLowerCase() }));
         setErrorMessage('No registered account found for this email. Please complete your registration below to create your account.');
+      } else if (err.status === 429 || err.retryAfter) {
+        const secs = Number(err.retryAfter) || 900;
+        const mins = Math.max(1, Math.ceil(secs / 60));
+        setErrorMessage(
+          msg || `Too many failed attempts. Please wait ${mins} minute${mins === 1 ? '' : 's'} and try again.`
+        );
       } else {
         setErrorMessage(
           msg || 'Authentication failed. Please verify your email and password.'

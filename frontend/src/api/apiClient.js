@@ -123,7 +123,12 @@ export async function apiRequest(endpoint, { method = 'GET', body, headers = {},
         }
       }
       const errorMessage = data?.message || data || `Request failed with status ${response.status}`;
-      throw new ApiError(errorMessage, response.status, data?.errors || []);
+      const apiErr = new ApiError(errorMessage, response.status, data?.errors || []);
+      const retryHeader = response.headers.get('Retry-After');
+      if (retryHeader || data?.retryAfter) {
+        apiErr.retryAfter = Number(data?.retryAfter || retryHeader) || null;
+      }
+      throw apiErr;
     }
 
     return data?.data !== undefined ? data.data : data;

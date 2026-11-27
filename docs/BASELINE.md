@@ -50,3 +50,9 @@ npm run build
     - **FAIL:** Flow 5 (`GET /api/v1/customer/terms-to-sign?quoteId=...` returned 500: `Unknown field 'serviceType' for select statement on model 'Quote'` at `customerTermsToSignController.js:63`), which cascaded to Flow 6 (BACS settle blocked because Terms not signed) and Flow 7 & 8 (Surveyor upload / QA blocked).
 - **Frontend (`npm run lint`):** Exit code `0` (PASS)
 - **Frontend (`npm run build`):** Exit code `0` (PASS, `vite build` completed in `3.44s`)
+
+---
+
+## 4. Production Proxy & Rate Limiting Notes (Railway)
+- `backend/src/app.js` sets `app.set('trust proxy', 1)` for Railway's single reverse-proxy hop so `req.ip` resolves to the real client IP rather than the internal proxy IP.
+- Auth rate limiters are split (`loginRateLimiter` keyed by `IP + email` with `skipSuccessfulRequests: true`, `registerRateLimiter` per IP, `forgotPasswordRateLimiter` per IP, `tokenActionRateLimiter` per `IP + token`), returning `Retry-After` headers. Emergency admin unlock: `POST /api/v1/auth/unlock-account`.
