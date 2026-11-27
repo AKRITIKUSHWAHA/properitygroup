@@ -7,6 +7,7 @@ import {
   deleteSurveyJob,
   updateJobStage,
   assignSurveyor,
+  allocateSurveyorToJob,
   rescheduleSurveyJob,
   triggerBookingReminders,
 } from '../controllers/surveyJobsController.js';
@@ -30,6 +31,7 @@ router.post('/', authorizeRoles('ADMIN', 'CUSTOMER'), createSurveyJob);
 router.delete('/:id', authorizeRoles('ADMIN'), deleteSurveyJob);
 router.patch('/:id/stage', updateJobStage);
 router.patch('/:id/assign-surveyor', authorizeRoles('ADMIN'), assignSurveyor);
+router.post('/:id/allocate', authorizeRoles('ADMIN'), allocateSurveyorToJob);
 router.patch('/:id/reschedule', rescheduleSurveyJob);
 router.post('/:id/reschedule', rescheduleSurveyJob);
 

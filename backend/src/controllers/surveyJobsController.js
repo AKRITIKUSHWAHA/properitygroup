@@ -3,6 +3,7 @@ import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { sendInspectionBookedEmail, sendReportReadyEmail, sendPostInspectionUpdateEmail } from '../services/emailService.js';
 import { runBookingReminderScan } from '../services/bookingReminderJob.js';
+import { getEligibleSurveyors } from '../services/availabilityService.js';
 import { generateJobReference } from '../utils/references.js';
 import { toCustomerJobDTO, toSurveyorJobDTO } from '../utils/dto.js';
 import {
@@ -768,6 +769,65 @@ export const triggerBookingReminders = async (req, res, next) => {
       minAgeHours,
     });
     return ApiResponse.success(res, summary, `Booking reminder scan completed (${summary.dispatched} dispatched)`);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const allocateSurveyorToJob = async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const { mode = 'auto', surveyorId } = req.body || {};
+
+    const job = await prisma.job.findUnique({ where: { id } });
+    if (!job) throw ApiError.notFound(`Job #${id} not found`);
+
+    let chosen = null;
+    let reasoning = '';
+
+    if (mode === 'manual') {
+      const sid = parseInt(surveyorId, 10);
+      if (!sid) throw ApiError.badRequest('surveyorId is required for manual allocation');
+      const profile = await prisma.surveyorProfile.findUnique({
+        where: { userId: sid },
+        include: { user: { select: { id: true, name: true, email: true, status: true, role: true } } },
+      });
+      if (!profile || profile.user.role !== 'SURVEYOR' || profile.user.status !== 'ACTIVE') {
+        throw ApiError.notFound('Surveyor not found or inactive');
+      }
+      if (!profile.piiValidated) {
+        throw ApiError.badRequest('Surveyor profile is not admin-verified (piiValidated=false) and is ineligible for allocation.');
+      }
+      chosen = profile.user;
+      reasoning = `Manual allocation by ${req.user.name} to verified surveyor ${chosen.name}`;
+    } else {
+      const eligible = await getEligibleSurveyors({ postcode: job.postcode, service: job.serviceType });
+      if (eligible.length === 0) {
+        throw ApiError.badRequest('No eligible, admin-verified surveyor available for this postcode/service/workload.');
+      }
+      chosen = eligible[0].surveyor;
+      reasoning = `Auto-allocated to ${chosen.name} (score ${eligible[0].score}/100): ${eligible[0].reasoning}`;
+    }
+
+    const updatedJob = await prisma.job.update({
+      where: { id: job.id },
+      data: { surveyorId: chosen.id },
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        jobId: job.id,
+        userId: req.user.id,
+        action: 'SURVEYOR_ALLOCATED',
+        details: reasoning,
+      },
+    });
+
+    return ApiResponse.success(
+      res,
+      { job: updatedJob, surveyor: { id: chosen.id, name: chosen.name, email: chosen.email }, mode, reasoning },
+      'Surveyor allocated'
+    );
   } catch (error) {
     next(error);
   }

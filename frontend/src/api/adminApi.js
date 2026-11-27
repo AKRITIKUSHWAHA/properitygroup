@@ -247,3 +247,17 @@ export const adminSettingsApi = {
   deletePricingRule: (id) => api.delete(`/settings/pricing-rules/${id}`),
 };
 
+export const availabilityApi = {
+  getSlots: (params) => api.get('/availability/slots', { params }),
+  bookSlot: (data) => api.post('/availability/book', data),
+  getDiary: (params) => api.get('/availability/diary', { params }),
+  rescheduleAppointment: (id, data) => api.patch(`/availability/appointments/${id}/reschedule`, data),
+  getScheduleConfig: (surveyorId) =>
+    api.get('/availability/schedule-config', { params: surveyorId ? { surveyorId } : {} }),
+  addWindow: (data) => api.post('/availability/windows', data),
+  deleteWindow: (id) => api.delete(`/availability/windows/${id}`),
+  addTimeOff: (data) => api.post('/availability/time-off', data),
+  deleteTimeOff: (id) => api.delete(`/availability/time-off/${id}`),
+  allocateJob: (jobId, data) => api.post(`/survey-jobs/${jobId}/allocate`, data),
+};
+

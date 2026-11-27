@@ -19,6 +19,7 @@ import postcodeRoutes from './postcodeRoutes.js';
 import publicRoutes from './publicRoutes.js';
 import notificationRoutes from './notificationRoutes.js';
 import searchRoutes from './searchRoutes.js';
+import availabilityRoutes from './availabilityRoutes.js';
 
 const router = Router();
 
@@ -80,6 +81,9 @@ router.use('/reports-and-analytics', reportsAndAnalyticsRoutes);
 
 // Superadmin Menu 11: Settings
 router.use('/settings', settingsRoutes);
+
+// Availability, Slots, Diary & Overlap-Safe Booking
+router.use('/availability', availabilityRoutes);
 
 // Customer Portal (All 14 Menus with Strict Data Isolation)
 router.use('/customer', customerRouter);

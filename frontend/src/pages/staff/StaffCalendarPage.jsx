@@ -1,6 +1,7 @@
 import React from 'react';
 import { PageHeader } from '../../components/PageHeader';
 import { BookingCalendar } from '../../components/calendar/BookingCalendar';
+import { AdminDiaryView } from '../../components/calendar/AdminDiaryView';
 
 export const StaffCalendarPage = () => {
   return (
@@ -11,6 +12,7 @@ export const StaffCalendarPage = () => {
         breadcrumb={['Operations', 'Booking Calendar']}
       />
       <BookingCalendar />
+      <AdminDiaryView />
     </div>
   );
 };

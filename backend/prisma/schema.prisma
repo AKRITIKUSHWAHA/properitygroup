@@ -38,6 +38,10 @@ model User {
   deletedQuotes     Quote[]         @relation("DeletedQuotes")
   customerConversations Conversation[] @relation("CustomerConversations")
   assignedConversations Conversation[] @relation("AssignedConversations")
+  availabilities        Availability[] @relation("SurveyorAvailabilities")
+  timeOffs              TimeOff[]      @relation("SurveyorTimeOffs")
+  surveyorAppointments  Appointment[]  @relation("SurveyorAppointments")
+  createdAppointments   Appointment[]  @relation("CreatedAppointments")
 
   @@map("users")
 }
@@ -51,6 +55,7 @@ model SurveyorProfile {
   piiExpiryDate    DateTime?
   piiValidated     Boolean   @default(false)
   postcodesCovered String    @default("SW, W, WC, EC, NW")
+  qualifications   String?   @db.Text
   activeLoad       Int       @default(0)
   maxLoad          Int       @default(10)
   rating           Float?
@@ -166,6 +171,12 @@ model Job {
   inspectionTime          String?
   keyCollectionDetails    String?          @db.Text
   specialInstructions     String?          @db.Text
+  estateAgentName         String?
+  estateAgentPhone        String?
+  estateAgentEmail        String?
+  vendorName              String?
+  vendorPhone             String?
+  accessInstructions      String?          @db.Text
   estimatedTurnaroundDays Int              @default(5)
   reportPdfUrl            String?
   reportGeneratedAt       DateTime?
@@ -184,6 +195,7 @@ model Job {
   surveyor                User?            @relation("SurveyorJobs", fields: [surveyorId], references: [id])
   messages                Message[]
   quotes                  Quote[]
+  appointments            Appointment[]
   supportTickets          SupportTicket[]
   terms                   Term[]
   documents               Document[]
@@ -610,4 +622,71 @@ model PricingRule {
 
   @@index([ruleType, active])
   @@map("pricing_rules")
+}
+
+model Availability {
+  id         Int      @id @default(autoincrement())
+  surveyorId Int
+  weekday    Int
+  startTime  String
+  endTime    String
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  surveyor   User     @relation("SurveyorAvailabilities", fields: [surveyorId], references: [id], onDelete: Cascade)
+
+  @@unique([surveyorId, weekday, startTime, endTime])
+  @@index([surveyorId, weekday])
+  @@map("availabilities")
+}
+
+model TimeOff {
+  id         Int      @id @default(autoincrement())
+  surveyorId Int
+  from       DateTime
+  to         DateTime
+  reason     String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  surveyor   User     @relation("SurveyorTimeOffs", fields: [surveyorId], references: [id], onDelete: Cascade)
+
+  @@index([surveyorId, from, to])
+  @@map("time_offs")
+}
+
+model Appointment {
+  id          Int      @id @default(autoincrement())
+  jobId       Int
+  surveyorId  Int
+  start       DateTime
+  end         DateTime
+  status      String   @default("SCHEDULED")
+  createdById Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  job         Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  surveyor    User     @relation("SurveyorAppointments", fields: [surveyorId], references: [id], onDelete: Cascade)
+  createdBy   User?    @relation("CreatedAppointments", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([surveyorId, start])
+  @@index([jobId])
+  @@index([surveyorId, start, end, status])
+  @@map("appointments")
+}
+
+model EmailLog {
+  id             Int      @id @default(autoincrement())
+  jobId          Int?
+  appointmentId  Int?
+  recipientEmail String
+  recipientRole  String?
+  templateKey    String
+  dedupeKey      String   @unique
+  status         String   @default("SENT")
+  errorMessage   String?  @db.Text
+  sentAt         DateTime @default(now())
+
+  @@index([jobId])
+  @@index([appointmentId])
+  @@map("email_logs")
 }
