@@ -709,6 +709,9 @@ model EmailLog {
   templateKey    String
   dedupeKey      String   @unique
   status         String   @default("SENT")
+  providerId     String?
+  subject        String?
+  htmlBody       String?  @db.LongText
   errorMessage   String?  @db.Text
   sentAt         DateTime @default(now())
 

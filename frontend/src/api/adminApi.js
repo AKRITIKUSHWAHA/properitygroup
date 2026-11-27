@@ -245,6 +245,10 @@ export const adminSettingsApi = {
   createPricingRule: (data) => api.post('/settings/pricing-rules', data),
   updatePricingRule: (id, data) => api.patch(`/settings/pricing-rules/${id}`, data),
   deletePricingRule: (id) => api.delete(`/settings/pricing-rules/${id}`),
+  getEmailLogs: (status) => api.get('/settings/email-logs', { params: status ? { status } : {} }),
+  resendEmailLog: (id) => api.post(`/settings/email-logs/${id}/resend`),
+  getEmailTemplates: () => api.get('/settings/email-templates'),
+  testSendEmailTemplate: (data) => api.post('/settings/email-templates/test-send', data),
 };
 
 export const availabilityApi = {
