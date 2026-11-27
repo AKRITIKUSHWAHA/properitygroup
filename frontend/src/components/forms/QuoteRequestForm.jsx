@@ -9,7 +9,7 @@ import { trackAnalyticsEvent } from '../../services/analyticsService';
 import { FormField } from './FormField';
 import { Button } from '../common/Button';
 
-export function QuoteRequestForm({ defaultServiceId = '', className = '' }) {
+export function QuoteRequestForm({ defaultServiceId = '', defaultPostcode = '', className = '' }) {
   const navigate = useNavigate();
   const [mounted, setMounted] = useState(false);
 
@@ -29,7 +29,7 @@ export function QuoteRequestForm({ defaultServiceId = '', className = '' }) {
   const [formData, setFormData] = useState({
     propertyType: '',
     propertyAddress: '',
-    propertyPostcode: '',
+    propertyPostcode: defaultPostcode || '',
     approxBedrooms: '3',
     serviceId: defaultServiceId || '',
     timescale: 'within-1-2-weeks',

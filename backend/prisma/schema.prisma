@@ -863,3 +863,28 @@ model CallRequest {
   @@index([surveyorId, status])
   @@map("call_requests")
 }
+
+model PropertyIntelligenceCache {
+  id          Int      @id @default(autoincrement())
+  postcode    String   @db.VarChar(16)
+  providerKey String   @db.VarChar(64)
+  payloadJson Json
+  dataAsOf    String?  @db.VarChar(64)
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([postcode, providerKey])
+  @@index([expiresAt])
+  @@map("property_intelligence_cache")
+}
+
+model PropertyIntelligenceLog {
+  id              Int      @id @default(autoincrement())
+  postcodePrefix  String   @db.VarChar(8)
+  providersLoaded Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("property_intelligence_logs")
+}

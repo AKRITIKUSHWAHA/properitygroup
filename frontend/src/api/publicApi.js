@@ -23,6 +23,9 @@ export const publicApi = {
   getWhatsAppConfig: async () => {
     return api.get('/public/whatsapp');
   },
+  getPropertyIntelligence: async (postcode) => {
+    return api.get(`/public/property-intelligence?postcode=${encodeURIComponent(postcode)}`);
+  },
 };
 
 export default publicApi;

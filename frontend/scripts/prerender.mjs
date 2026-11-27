@@ -23,6 +23,7 @@ export const PRERENDER_ROUTES = [
   { path: '/sample-reports/level-2', changefreq: 'monthly', priority: '0.8' },
   { path: '/sample-reports/level-3', changefreq: 'monthly', priority: '0.8' },
   { path: '/buyer-resources', changefreq: 'monthly', priority: '0.8' },
+  { path: '/property-intelligence', changefreq: 'weekly', priority: '0.8' },
   { path: '/locations/london', changefreq: 'monthly', priority: '0.8' },
   { path: '/locations/surrey', changefreq: 'monthly', priority: '0.8' },
   { path: '/locations/oxfordshire', changefreq: 'monthly', priority: '0.8' },

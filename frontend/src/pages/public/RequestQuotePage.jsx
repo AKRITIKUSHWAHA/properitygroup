@@ -10,6 +10,7 @@ import { QuoteRequestForm } from '../../components/forms/QuoteRequestForm';
 export function RequestQuotePage() {
   const [searchParams] = useSearchParams();
   const defaultServiceId = searchParams.get('service') || '';
+  const defaultPostcode = searchParams.get('postcode') || '';
 
   useDocumentTitle(
     'Request a Fixed-Fee Survey Quote',
@@ -172,7 +173,11 @@ export function RequestQuotePage() {
 
             {/* Right Column: Interactive Quote Request Form */}
             <div id="quote">
-              <QuoteRequestForm key={defaultServiceId || 'default'} defaultServiceId={defaultServiceId} />
+              <QuoteRequestForm
+                key={`${defaultServiceId || 'default'}-${defaultPostcode || ''}`}
+                defaultServiceId={defaultServiceId}
+                defaultPostcode={defaultPostcode}
+              />
             </div>
           </div>
         </Container>

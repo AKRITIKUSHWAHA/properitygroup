@@ -27,6 +27,7 @@ const WhichSurveyPage = lazyNamed(() => import('./pages/public/WhichSurveyPage')
 const SampleReportsPage = lazyNamed(() => import('./pages/public/SampleReportsPage'), 'SampleReportsPage');
 const BuyerResourcesPage = lazyNamed(() => import('./pages/public/BuyerResourcesPage'), 'BuyerResourcesPage');
 const LocationPage = lazyNamed(() => import('./pages/public/LocationPage'), 'LocationPage');
+const PropertyIntelligencePage = lazyNamed(() => import('./pages/public/PropertyIntelligencePage'), 'PropertyIntelligencePage');
 const AboutPage = lazyNamed(() => import('./pages/public/AboutPage'), 'AboutPage');
 const ContactPage = lazyNamed(() => import('./pages/public/ContactPage'), 'ContactPage');
 const RequestQuotePage = lazyNamed(() => import('./pages/public/RequestQuotePage'), 'RequestQuotePage');
@@ -146,6 +147,7 @@ function AppRoutes() {
           <Route path="/sample-reports/level-3" element={<SampleReportsPage defaultLevel="level-3" pageMode="level-3" />} />
           <Route path="/buyer-resources" element={<BuyerResourcesPage />} />
           <Route path="/locations/:slug" element={<LocationPage />} />
+          <Route path="/property-intelligence" element={<PropertyIntelligencePage />} />
           <Route path="/about-us" element={<AboutPage />} />
           <Route path="/about" element={<Navigate to="/about-us" replace />} />
           <Route path="/professional-standards-notice" element={<ProfessionalStandardsPage />} />
