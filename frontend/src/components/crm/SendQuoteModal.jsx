@@ -26,6 +26,7 @@ import {
   Calculator
 } from 'lucide-react';
 import { useToast } from '../ToastContext';
+import { useCompanySettings } from '../../context/CompanySettingsContext';
 import { useClientProfiles } from '../../data/clientProfiles';
 import { adminQuotationsAndPaymentsApi } from '../../api/adminApi';
 import { formatLeadReference } from '../../data/leads';
@@ -106,6 +107,9 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
     }
   }, [lead]);
 
+  const { companySettings } = useCompanySettings();
+  const vatRate = companySettings.vatStatus === 'REGISTERED' ? 0.2 : 0;
+
   if (!isOpen || !lead) return null;
 
   // Handle service type dropdown change: auto-suggest standard fee
@@ -122,12 +126,20 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
   const currentBaseFee = Math.max(0, parseFloat(baseFee) || 0);
 
   const subtotal = Math.max(0, currentBaseFee - discountAmount);
-  const vatAmount = subtotal * 0.2; // 20% UK VAT
+  const vatAmount = subtotal * vatRate;
   const totalAmount = subtotal + vatAmount;
   const combinedValuationAmount = totalAmount + 120.0;
 
   const handleSendQuote = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
+    if (!companySettings.vatConfirmed) {
+      addToast({
+        type: 'error',
+        title: 'VAT Status Not Confirmed',
+        message: 'Sending quotes is blocked until VAT status is confirmed in Admin Settings.',
+      });
+      return;
+    }
     if (isSubmitting || submittingRef.current) return;
     submittingRef.current = true;
 
@@ -214,7 +226,7 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
       <div className="bg-white rounded-3xl shadow-2xl border border-slate-200/90 w-full max-w-2xl overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-200">
-        
+
         {/* Header Banner */}
         <div className="bg-[#0B1F4D] text-white p-5 sm:p-6 shrink-0 flex items-start justify-between">
           <div className="flex items-center gap-3">
@@ -249,11 +261,10 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
           <button
             type="button"
             onClick={() => setModalMode('form')}
-            className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-all flex items-center gap-2 cursor-pointer -mb-px ${
-              modalMode === 'form'
+            className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-all flex items-center gap-2 cursor-pointer -mb-px ${modalMode === 'form'
                 ? 'border-[#0B1F4D] text-[#0B1F4D] bg-white rounded-t-xl shadow-xs'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
-            }`}
+              }`}
           >
             <SlidersHorizontal className="w-4 h-4 text-[#0B1F4D]" />
             <span>1. Configure Fee &amp; Scope</span>
@@ -262,11 +273,10 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
           <button
             type="button"
             onClick={() => setModalMode('preview')}
-            className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-all flex items-center gap-2 cursor-pointer -mb-px ${
-              modalMode === 'preview'
+            className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-all flex items-center gap-2 cursor-pointer -mb-px ${modalMode === 'preview'
                 ? 'border-[#0B1F4D] text-[#0B1F4D] bg-white rounded-t-xl shadow-xs'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
-            }`}
+              }`}
           >
             <Eye className="w-4 h-4 text-blue-600" />
             <span>2. Customer Email Preview</span>
@@ -278,7 +288,7 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
           <form id="send-quote-form" onSubmit={handleSendQuote} className="flex-1 flex flex-col overflow-hidden min-h-0 text-xs">
             {/* Scrollable inputs body */}
             <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
-              
+
               {/* Step 1: Client & Property Information Cards */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
@@ -420,10 +430,21 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
                 <div className="flex items-center justify-between pb-2 border-b border-slate-200">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                     <Calculator className="w-3.5 h-3.5 text-slate-600" />
-                    <span>Real-Time Fee &amp; UK VAT Calculation</span>
+                    <span>Real-Time Fee &amp; VAT Calculation</span>
                   </span>
-                  <span className="text-[10px] font-bold text-slate-400">UK Standard 20% VAT</span>
+                  <span className="text-[10px] font-bold text-slate-400">
+                    {companySettings.vatStatus === 'REGISTERED'
+                      ? 'UK Standard 20% VAT'
+                      : companySettings.vatConfirmed
+                        ? 'VAT Not Applicable (0%)'
+                        : 'VAT status not confirmed'}
+                  </span>
                 </div>
+                {!companySettings.vatConfirmed && (
+                  <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] font-semibold text-amber-900">
+                    VAT status not confirmed — VAT is not added and sending quotes is blocked until VAT status is set in Admin Settings.
+                  </div>
+                )}
 
                 {/* Base fee line */}
                 <div className="flex items-center justify-between text-slate-700 text-xs">
@@ -446,10 +467,12 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
                 </div>
 
                 {/* VAT line */}
-                <div className="flex items-center justify-between text-slate-500 text-xs">
-                  <span>UK VAT @ 20%:</span>
-                  <span className="font-mono font-bold text-slate-800">+Â£{vatAmount.toFixed(2)}</span>
-                </div>
+                {companySettings.vatStatus === 'REGISTERED' && (
+                  <div className="flex items-center justify-between text-slate-500 text-xs">
+                    <span>UK VAT @ 20%:</span>
+                    <span className="font-mono font-bold text-slate-800">+£{vatAmount.toFixed(2)}</span>
+                  </div>
+                )}
 
                 {/* Final Payable Total */}
                 <div className="pt-2.5 border-t border-slate-300 flex items-center justify-between">
@@ -458,7 +481,7 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
                       Total Amount Client Pays
                     </span>
                     <span className="text-[10px] text-slate-500">
-                      Gross figure quoted to customer (Inc. 20% VAT)
+                      Gross figure quoted to customer ({companySettings.vatLabel})
                     </span>
                   </div>
                   <div className="text-2xl font-black text-emerald-700 font-mono tracking-tight">
@@ -499,7 +522,7 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
                 </button>
                 <button
                   type="submit"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || !companySettings.vatConfirmed}
                   className="px-5 py-2.5 rounded-xl bg-[#0B1F4D] hover:bg-[#162E6E] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-xs flex items-center gap-2 shadow-md shadow-[#0B1F4D]/20 cursor-pointer transition-all"
                 >
                   <Send className={`w-4 h-4 text-amber-300 ${isSubmitting ? 'animate-pulse' : ''}`} />
@@ -517,7 +540,7 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
             <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 bg-slate-100/60">
               {/* Email Container Mockup */}
               <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden max-w-xl mx-auto">
-                
+
                 {/* Email Envelope Meta Bar */}
                 <div className="p-3 bg-slate-50 border-b border-slate-200 text-[11px] text-slate-600 space-y-1">
                   <div><strong>Subject:</strong> Official RICS Home Survey Quotation &mdash; {lead.property}</div>
@@ -588,14 +611,16 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
                   {/* Main Price Highlight Box */}
                   <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl text-center space-y-1">
                     <span className="text-[11px] font-bold text-emerald-900 uppercase block tracking-wider">
-                      Total Fixed Quotation Fee (Inclusive of 20% VAT)
+                      Total Fixed Quotation Fee ({companySettings.vatLabel})
                     </span>
                     <span className="text-3xl font-black text-emerald-700 font-mono block">
-                      Â£{totalAmount.toFixed(2)}
+                      £{totalAmount.toFixed(2)}
                     </span>
-                    <span className="text-[10px] text-emerald-800">
-                      Net: Â£{subtotal.toFixed(2)} + VAT @ 20%: Â£{vatAmount.toFixed(2)}
-                    </span>
+                    {companySettings.vatStatus === 'REGISTERED' && (
+                      <span className="text-[10px] text-emerald-800">
+                        Net: £{subtotal.toFixed(2)} + VAT @ 20%: £{vatAmount.toFixed(2)}
+                      </span>
+                    )}
                   </div>
 
                   {/* Alternative Valuation Offer */}
@@ -655,7 +680,7 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
               <button
                 type="button"
                 onClick={handleSendQuote}
-                disabled={isSubmitting}
+                disabled={isSubmitting || !companySettings.vatConfirmed}
                 className="px-6 py-2.5 rounded-xl bg-[#0B1F4D] hover:bg-[#162E6E] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-xs flex items-center gap-2 shadow-md cursor-pointer transition-all"
               >
                 <Send className={`w-4 h-4 text-amber-300 ${isSubmitting ? 'animate-pulse' : ''}`} />

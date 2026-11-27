@@ -1,7 +1,7 @@
 import { prisma } from '../config/db.js';
 import { Resend } from 'resend';
 import { env } from '../config/env.js';
-import { DEFAULT_COMPANY_CONFIG } from '../config/companyConfig.js';
+import { DEFAULT_COMPANY_CONFIG, getCompanyConfig } from '../config/companyConfig.js';
 import { sendViaProvider } from './emailProvider.js';
 
 const getFrontendBaseUrl = () => {
@@ -374,6 +374,8 @@ export const sendQuoteProposalEmail = async ({
   propertyAddress,
   quoteLink,
 }) => {
+  const company = await getCompanyConfig();
+  const vatSubtext = company.vatStatus === 'REGISTERED' ? '(inc. 20% UK VAT)' : company.vatStatus === 'NOT_REGISTERED' ? '(VAT not applicable)' : '';
   const cleanSurveyType = sanitizeSurveyStandard(surveyType) || 'RICS Home Survey';
   const formattedClientName = capitalizeName(clientName);
   const subject = `Your Formal RICS Survey Proposal: ${cleanSurveyType} — NJS Property Group`;
@@ -397,7 +399,7 @@ export const sendQuoteProposalEmail = async ({
             </tr>
             <tr>
               <td style="padding: 14px 0 6px 0; color: #475569; font-weight: 600; vertical-align: middle; width: 45%;">
-                Fixed Fee <span style="font-size: 11px; color: #64748b; font-weight: 400; display: block; margin-top: 2px;">(inc. 20% UK VAT)</span>
+                Fixed Fee ${vatSubtext ? `<span style="font-size: 11px; color: #64748b; font-weight: 400; display: block; margin-top: 2px;">${escapeHtml(vatSubtext)}</span>` : ''}
               </td>
               <td style="padding: 14px 0 6px 0; font-weight: 900; color: #059669; font-size: 18px; text-align: right; vertical-align: middle; width: 55%; white-space: nowrap;">£${escapeHtml(quoteAmount || '770.00')}</td>
             </tr>
@@ -411,7 +413,7 @@ export const sendQuoteProposalEmail = async ({
         </div>
 
         <p style="font-size: 12px; color: #64748b; margin-top: 24px; border-top: 1px solid #f1f5f9; padding-top: 16px;">
-          Need assistance? Our operations team is available at <strong>0333 305 2777</strong> or reply directly to this email.
+          Need assistance? Our operations team is available at <strong>${escapeHtml(company.phoneMain)}</strong> or reply directly to this email.
         </p>
       </div>
       
@@ -477,11 +479,15 @@ export const sendInvoiceReceiptEmail = async ({
   paymentMethod = 'Online Card (Stripe)',
   propertyAddress,
 }) => {
+  const company = await getCompanyConfig();
+  const isVatReg = company.vatStatus === 'REGISTERED';
   const formattedClientName = capitalizeName(clientName);
-  const subject = `Payment Confirmation & Official VAT Receipt: ${invoiceRef} — NJS Property Group`;
+  const subject = isVatReg
+    ? `Payment Confirmation & Official VAT Receipt: ${invoiceRef} — ${company.companyName}`
+    : `Payment Confirmation & Official Receipt: ${invoiceRef} — ${company.companyName}`;
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 12px rgba(11, 31, 77, 0.06);">
-      ${buildEmailHeader('NJS PROPERTY GROUP — OFFICIAL VAT RECEIPT', 'HMRC-Compliant Invoice Settlement')}
+      ${buildEmailHeader(isVatReg ? 'NJS PROPERTY GROUP — OFFICIAL VAT RECEIPT' : 'NJS PROPERTY GROUP — PAYMENT RECEIPT', isVatReg ? 'HMRC-Compliant Invoice Settlement' : 'Official Payment Settlement')}
       <div style="padding: 28px; color: #1e293b; font-size: 14px; line-height: 1.6;">
         <h2 style="color: #059669; font-size: 18px; margin-top: 0;">✓ Payment Confirmed</h2>
         <p>Dear ${escapeHtml(formattedClientName)}, thank you for settling your survey invoice. Your payment has been received and verified.</p>
@@ -500,7 +506,7 @@ export const sendInvoiceReceiptEmail = async ({
                 : ''
             }
             <tr>
-              <td style="padding: 6px 0; color: #64748b;">Total Settled (inc. VAT):</td>
+              <td style="padding: 6px 0; color: #64748b;">Total Settled${isVatReg ? ' (inc. VAT)' : ''}:</td>
               <td style="padding: 6px 0; font-weight: 900; color: #059669; font-size: 15px; text-align: right;">£${escapeHtml(amount)}</td>
             </tr>
             <tr>
@@ -509,7 +515,7 @@ export const sendInvoiceReceiptEmail = async ({
             </tr>
           </table>
         </div>
-        <p style="font-size: 13px; color: #334155;"><strong>Payment received. Next: choose your inspection date</strong> to allocate your chartered surveyor and schedule on-site attendance. You can also download your official HMRC 20% VAT receipt directly from your Customer Portal.</p>
+        <p style="font-size: 13px; color: #334155;"><strong>Payment received. Next: choose your inspection date</strong> to allocate your chartered surveyor and schedule on-site attendance. You can also download your ${isVatReg ? 'official HMRC 20% VAT receipt' : 'official payment receipt'} directly from your Customer Portal.</p>
         <div style="text-align: center; margin: 24px 0;">
           <a href="${getFrontendBaseUrl()}/customer/my-bookings" style="background: #0B1F4D; color: #ffffff; padding: 12px 26px; border-radius: 10px; font-weight: 700; text-decoration: none; display: inline-block; font-size: 13px;">Choose Inspection Date &rarr;</a>
         </div>

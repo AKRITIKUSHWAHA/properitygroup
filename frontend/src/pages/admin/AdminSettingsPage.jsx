@@ -13,6 +13,8 @@ import {
 import { PageHeader } from '../../components/PageHeader';
 import { Modal } from '../../components/common/Modal';
 import { useToast } from '../../components/ToastContext';
+import { useAuth } from '../../auth/AuthContext';
+import { useCompanySettings } from '../../context/CompanySettingsContext';
 import { adminSettingsApi } from '../../api/adminApi';
 import { siteConfig } from '../../config/siteConfig';
 import { RateCardManager } from '../../components/admin/RateCardManager';
@@ -35,6 +37,24 @@ const DEFAULT_EMAIL_CONFIG = {
 
 export const AdminSettingsPage = () => {
   const { addToast } = useToast();
+  const { user } = useAuth();
+  const { refreshCompanySettings } = useCompanySettings();
+  const isOwner = user?.adminLevel === 'OWNER' || !user?.adminLevel;
+
+  const [companyForm, setCompanyForm] = useState({
+    company_legal_name: siteConfig.legalName,
+    company_number: siteConfig.companyNumber,
+    registered_office_address: siteConfig.registeredOfficeAddress || '203 West Street, Fareham, PO16 0EN (England)',
+    trading_address: siteConfig.tradingAddress || siteConfig.contact.address.full,
+    phone_main: siteConfig.contact.telephoneDisplay,
+    phone_mobile: siteConfig.contact.mobileDisplay || '07444 918809',
+    email_info: siteConfig.contact.email,
+    rics_firm_number: '',
+    vat_status: '',
+    vat_number: '',
+    opening_hours: siteConfig.contact.openingHours,
+  });
+  const [savingCompany, setSavingCompany] = useState(false);
 
   const [emailConfig, setEmailConfig] = useState(DEFAULT_EMAIL_CONFIG);
 
@@ -49,6 +69,20 @@ export const AdminSettingsPage = () => {
       .then((res) => {
         const s = res?.data?.data?.settings || res?.data?.settings;
         if (s) {
+          setCompanyForm((prev) => ({
+            ...prev,
+            company_legal_name: s.company_legal_name ?? prev.company_legal_name,
+            company_number: s.company_number ?? prev.company_number,
+            registered_office_address: s.registered_office_address ?? prev.registered_office_address,
+            trading_address: s.trading_address ?? prev.trading_address,
+            phone_main: s.phone_main ?? prev.phone_main,
+            phone_mobile: s.phone_mobile ?? prev.phone_mobile,
+            email_info: s.email_info ?? prev.email_info,
+            rics_firm_number: s.rics_firm_number ?? '',
+            vat_status: s.vat_status ?? '',
+            vat_number: s.vat_number ?? '',
+            opening_hours: s.opening_hours ?? prev.opening_hours,
+          }));
           setEmailConfig((prev) => ({
             ...prev,
             apiKey: s.resend_api_key || s.smtp_password || prev.apiKey,
@@ -72,6 +106,37 @@ export const AdminSettingsPage = () => {
       ...prev,
       [field]: value,
     }));
+  };
+
+  const handleSaveCompanyDetails = async (e) => {
+    e?.preventDefault();
+    if (!isOwner) return;
+    if (companyForm.vat_status === 'REGISTERED' && !companyForm.vat_number.trim()) {
+      addToast({
+        type: 'error',
+        title: 'VAT Number Required',
+        message: 'Enter the official UK VAT number when VAT status is REGISTERED.',
+      });
+      return;
+    }
+    setSavingCompany(true);
+    try {
+      await adminSettingsApi.updateSettings(companyForm);
+      await refreshCompanySettings();
+      addToast({
+        type: 'success',
+        title: 'Company Details Saved',
+        message: 'Company, RICS, and VAT settings updated and audited.',
+      });
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Save Failed',
+        message: err?.response?.data?.message || 'Only OWNER admins can update company settings.',
+      });
+    } finally {
+      setSavingCompany(false);
+    }
   };
 
   // Save Resend Email Settings
@@ -172,9 +237,90 @@ export const AdminSettingsPage = () => {
     <div className="space-y-6 max-w-5xl mx-auto pb-12">
       <PageHeader
         title="System Governance & Settings"
-        subtitle="Configure Resend transactional email delivery credentials, sender identity, and statutory footer."
+        subtitle="Configure company details, VAT/RICS status, Resend transactional email delivery, and statutory footer."
         breadcrumb={['Admin', 'Settings']}
       />
+
+      {/* COMPANY, RICS & VAT SINGLE SOURCE OF TRUTH (OWNER ONLY) */}
+      <form onSubmit={handleSaveCompanyDetails} className="bg-white p-6 rounded-3xl border border-slate-200/90 shadow-xs space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+          <div>
+            <h3 className="text-base font-bold text-[#0B1F4D]">Company, RICS &amp; VAT Details (Single Source of Truth)</h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Used across website footer, quotes, invoices, PDFs, terms, and emails. {isOwner ? 'OWNER editable (audited).' : 'Read-only (OWNER only).'}
+            </p>
+          </div>
+          {isOwner && (
+            <button
+              type="submit"
+              disabled={savingCompany}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0B1F4D] hover:bg-[#162E6E] disabled:opacity-60 text-white text-xs font-bold transition-all cursor-pointer self-start"
+            >
+              <Save className="w-4 h-4" />
+              <span>{savingCompany ? 'Saving...' : 'Save Company Details'}</span>
+            </button>
+          )}
+        </div>
+
+        {!companyForm.vat_status && (
+          <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-900 font-semibold">
+            VAT status not confirmed — sending new quotes is blocked until VAT status is set to REGISTERED (with VAT number) or NOT_REGISTERED.
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[
+            ['company_legal_name', 'Legal Name'],
+            ['company_number', 'Company Number'],
+            ['registered_office_address', 'Registered Office Address (Legal Docs)'],
+            ['trading_address', 'Trading / Contact Address (Website)'],
+            ['phone_main', 'Main Phone'],
+            ['phone_mobile', 'Mobile (Terms Docs)'],
+            ['email_info', 'Info Email'],
+            ['opening_hours', 'Opening Hours'],
+            ['rics_firm_number', 'RICS Firm Number (leave blank if unconfirmed)'],
+          ].map(([key, label]) => (
+            <div key={key}>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">{label}</label>
+              <input
+                type="text"
+                disabled={!isOwner}
+                value={companyForm[key] || ''}
+                onChange={(e) => setCompanyForm((p) => ({ ...p, [key]: e.target.value }))}
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 disabled:opacity-60"
+              />
+            </div>
+          ))}
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">VAT Status</label>
+            <select
+              disabled={!isOwner}
+              value={companyForm.vat_status}
+              onChange={(e) => setCompanyForm((p) => ({ ...p, vat_status: e.target.value }))}
+              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 disabled:opacity-60"
+            >
+              <option value="">Not confirmed (quotes blocked)</option>
+              <option value="REGISTERED">REGISTERED (20% UK VAT)</option>
+              <option value="NOT_REGISTERED">NOT_REGISTERED (0% VAT)</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              VAT Number {companyForm.vat_status === 'REGISTERED' ? '(Required)' : '(Optional)'}
+            </label>
+            <input
+              type="text"
+              disabled={!isOwner || companyForm.vat_status !== 'REGISTERED'}
+              placeholder={companyForm.vat_status === 'REGISTERED' ? 'e.g. GB 123 4567 89' : 'Only required if VAT registered'}
+              value={companyForm.vat_number}
+              onChange={(e) => setCompanyForm((p) => ({ ...p, vat_number: e.target.value }))}
+              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 disabled:opacity-60"
+            />
+          </div>
+        </div>
+      </form>
 
       {/* RESEND TRANSACTIONAL EMAIL CONFIGURATION */}
       <form onSubmit={handleSaveEmailConfig} className="space-y-6">
@@ -344,7 +490,7 @@ export const AdminSettingsPage = () => {
               rows="2"
               value={emailConfig.footerText}
               onChange={(e) => handleInputChange('footerText', e.target.value)}
-              placeholder="RICS Regulated Practice • Belmont House, Uxbridge UB8 1QS"
+              placeholder="RICS Regulated Practice • 203 West Street, Fareham, PO16 0EN (England)"
               className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/40 transition-all"
             />
             <span className="text-[10px] text-slate-400 mt-1 block">

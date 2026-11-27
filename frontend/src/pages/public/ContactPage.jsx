@@ -231,7 +231,7 @@ export function ContactPage() {
               <div className="privacy-subcard" style={{ padding: '1rem', backgroundColor: '#F8FAFC', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
                 <h4 style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0F172A', marginBottom: '0.35rem' }}>1. Data Controller</h4>
                 <p style={{ fontSize: '0.8rem', color: '#475569', margin: 0, lineHeight: 1.5, fontWeight: 500 }}>
-                  {siteConfig.legalName} (Company No. {siteConfig.companyNumber}), Belmont House, Uxbridge, UB8 1QS. Contact: <a href="mailto:info@njspropertygroup.com" style={{ color: '#2563EB', textDecoration: 'underline' }}>info@njspropertygroup.com</a>.
+                  {siteConfig.legalName} (Company No. {siteConfig.companyNumber}), {siteConfig.tradingAddress || siteConfig.registeredOfficeAddress}. Contact: <a href={`mailto:${siteConfig.contact.email}`} style={{ color: '#2563EB', textDecoration: 'underline' }}>{siteConfig.contact.email}</a>.
                 </p>
               </div>
 

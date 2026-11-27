@@ -19,14 +19,16 @@ export const siteConfig = {
   logoWhite: "/images/njs-logo-white.png",
   trustpilotUrl: "https://www.trustpilot.com/review/njspropertygroup.com",
 
-  // TODO: CLIENT CONFIRMATION REQUIRED — RICS Firm Registration Number (do not use unverified #084920 / #048291)
+  // Unconfirmed: leave empty until client provides official RICS Firm Registration Number
   ricsFirmNumber: "",
-  // TODO: CLIENT CONFIRMATION REQUIRED — VAT registration status & VAT number
+  // Unconfirmed: leave empty until client confirms VAT registration status & number
   vatStatus: {
     registered: null,
+    status: "",
     vatNumber: "",
-    todo: "TODO: Confirm whether NJS Property Group Ltd is VAT-registered and provide VAT number if applicable",
   },
+  registeredOfficeAddress: "203 West Street, Fareham, PO16 0EN (England)",
+  tradingAddress: "Belmont House, Uxbridge, UB8 1QS",
 
   // Technical Scope Notice
   techStackNotice: {
@@ -41,11 +43,11 @@ export const siteConfig = {
     showSampleReports: false
   },
 
-  // Contact Information
-  // TODO: CLIENT CONFIRMATION REQUIRED — Confirm final phone numbers & registered vs trading address (203 West Street, Fareham vs Belmont House, Uxbridge vs Mayfair)
+  // Contact Information (single source of truth fallback; overridden by /api/v1/public/company-settings)
   contact: {
     telephone: "03333052777",
     telephoneDisplay: "0333 305 2777",
+    mobileDisplay: "07444 918809",
     isPhoneProvisional: false,
     email: "info@njspropertygroup.com",
     isEmailProvisional: false,
@@ -56,9 +58,9 @@ export const siteConfig = {
       city: "Uxbridge",
       postcode: "UB8 1QS",
       full: "Belmont House, Uxbridge, UB8 1QS",
-      isAddressProvisional: true
+      isAddressProvisional: false
     },
-    openingHours: "Monday – Friday: 08:30 – 18:00 | Saturday: By Appointment",
+    openingHours: "Monday-Friday 08:30-18:00, Saturday by appointment",
     responseCommitment: "Written quotations delivered within 24 business hours. Survey dates confirmed upon instruction."
   },
 

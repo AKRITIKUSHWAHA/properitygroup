@@ -53,6 +53,16 @@ describe('P18 Final E2E Acceptance Journey & Negative Security Tests', () => {
 
   beforeAll(async () => {
     process.env.LSD_WEBHOOK_SECRET = lsdSecret;
+    await prisma.systemSetting.upsert({
+      where: { key: 'vat_status' },
+      update: { value: 'REGISTERED' },
+      create: { key: 'vat_status', value: 'REGISTERED', category: 'FINANCIAL' },
+    });
+    await prisma.systemSetting.upsert({
+      where: { key: 'vat_number' },
+      update: { value: 'GB000000000' },
+      create: { key: 'vat_number', value: 'GB000000000', category: 'FINANCIAL' },
+    });
     const hash = await bcrypt.hash('StrongP18Pass!99', 10);
     adminUser = await prisma.user.create({
       data: { name: 'P18 Admin', email: adminEmail, password: hash, role: 'ADMIN', status: 'ACTIVE' },

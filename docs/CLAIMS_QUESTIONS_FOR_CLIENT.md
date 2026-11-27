@@ -20,3 +20,5 @@ Please review each item below with your legal/compliance adviser. We have not gu
    - Please review the UK GDPR Privacy Notice and confirm your preferred data retention period (`data_retention_months` in `system_settings`, currently defaulted to `72` months / 6 years).
 9. **Cancellation & 14-Day Cooling-Off Wording:**
    - Confirm cancellation notice window (`cancellation_notice_hours`), abortive fee (`cancellation_fee_percent`), and wording for immediate instruction vs 14-day statutory cooling-off rights.
+10. **Live Site Title & Meta ("Independent RICS-Aligned Surveyors" vs "Regulated by RICS"):**
+   - Please confirm whether the live site title, top bar, and meta tags should say `"Independent RICS-Aligned Surveyors"` or `"Regulated by RICS"` once your RICS firm regulation status is confirmed. Neither has been altered pending your confirmation.

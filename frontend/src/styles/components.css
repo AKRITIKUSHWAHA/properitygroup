@@ -345,7 +345,7 @@
 
 @media (max-width: 768px) {
   .header-topbar {
-    display: none !important; /* Hide dark top utility bar on mobile to give clean breathing room like e.surv */
+    display: none !important; /* Hide dark top utility bar on mobile to give clean breathing room */
   }
   .header-main {
     padding: 0.75rem 0;
@@ -2859,7 +2859,7 @@ select.form-input-compact {
   color: #FFFFFF !important;
 }
 
-/* Editorial Trust Section (e.surv Inspired Quality) */
+/* Editorial Trust Section */
 .independent-trust-section {
   background-color: #FFFFFF;
   padding-top: var(--space-16);
@@ -3203,7 +3203,7 @@ select.form-input-compact {
 
 /* ==========================================================================
    NOTICEABLE VISUAL TRANSFORMATION: EDITORIAL UK SURVEYING PRACTICE STYLES
-   Inspired by the Quality, Clarity & Editorial Prestige of e.surv
+   Inspired by Editorial Quality & Clarity
    ========================================================================== */
 
 /* 1. Header Topbar Utility Strip */
@@ -3307,7 +3307,7 @@ select.form-input-compact {
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 }
 
-/* Quick-Quote Interactive Bar (e.surv Signature Pattern) */
+/* Quick-Quote Interactive Bar */
 .hero-quick-quote-container {
   max-width: 860px;
   margin: 0 auto 2.25rem;
@@ -3531,7 +3531,7 @@ select.form-input-compact {
   border-color: #0A1624;
 }
 
-/* 4. "Which Survey Do I Need?" Interactive Matrix (e.surv Signature) */
+/* 4. "Which Survey Do I Need?" Interactive Matrix */
 .survey-comparison-section {
   background: #F8FAFC;
   padding: 5.5rem 0;
@@ -3717,7 +3717,7 @@ select.form-input-compact {
   transform: translateX(3px);
 }
 
-/* Mortgage Valuation vs Survey Table (e.surv Essential) */
+/* Mortgage Valuation vs Survey Table */
 .valuation-comparison-wrap {
   max-width: 980px;
   margin: 0 auto;
@@ -5811,7 +5811,7 @@ select.form-input-compact {
 
 
 /* ==========================================================================
-   WEBSITE MODERNIZATION (BENCHMARKED TO ESURV.CO.UK)
+   WEBSITE MODERNIZATION
    ========================================================================== */
 
 /* 1. Header Top Utility Bar */
@@ -6448,7 +6448,7 @@ select.form-input-compact {
   border-radius: 6px;
 }
 
-/* 6. Traffic-Light Condition Ratings Section (esurv Signature) */
+/* 6. Traffic-Light Condition Ratings Section */
 .traffic-light-section {
   background-color: #F8FAFC;
 }
@@ -8385,7 +8385,7 @@ select.form-input-compact {
 
 
 /* =============================================================
-   REFINED HEADER & DROPDOWN NAVIGATION (e.surv ALIGNED)
+   REFINED HEADER & DROPDOWN NAVIGATION
    ============================================================= */
 .site-header .nav-dropdown-wrapper {
   position: relative;
@@ -8873,7 +8873,7 @@ select.form-input-compact {
 }
 
 /* =============================================================
-   MEGA-MENU NAVIGATION SYSTEM (e.surv ARCHITECTURE)
+   MEGA-MENU NAVIGATION SYSTEM
    ============================================================= */
 .site-header .nav-mega-menu {
   min-width: 840px !important;
@@ -8996,7 +8996,7 @@ p.mega-action-sub {
 }
 
 /* =============================================================
-   HERO REFINEMENT (SPACIOUS e.surv STYLE)
+   HERO REFINEMENT (SPACIOUS EDITORIAL STYLE)
    ============================================================= */
 .hero-eyebrow-chip {
   display: inline-flex;

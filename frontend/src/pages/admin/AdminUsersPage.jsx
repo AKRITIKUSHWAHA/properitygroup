@@ -43,7 +43,7 @@ const DEFAULT_PLATFORM_USERS = [
     roleLabel: 'Admin',
     org: 'NJS Property Group HQ',
     status: 'Active',
-    phone: '+44 20 7946 0912',
+    phone: '0333 305 2777',
     createdAt: '19 Nov 2026',
     lastLogin: 'Active Now',
     clientJobsCount: 0,

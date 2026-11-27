@@ -1,6 +1,7 @@
 import { prisma } from '../config/db.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
+import { getCompanyConfig } from '../config/companyConfig.js';
 import { issueQuote } from '../services/quoteService.js';
 import {
   sendQuoteAcceptedEmail,
@@ -198,8 +199,9 @@ export const updateQuote = async (req, res, next) => {
       extrasTotal = extras.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0);
     }
 
+    const company = await getCompanyConfig();
     const subtotal = Math.max(0, currentFee + extrasTotal - currentDiscount);
-    const vatRate = 20.0;
+    const vatRate = company.vatStatus === 'REGISTERED' ? 20.0 : 0.0;
     const vatAmount = parseFloat(((subtotal * vatRate) / 100).toFixed(2));
     const totalAmount = parseFloat((subtotal + vatAmount).toFixed(2));
 
@@ -264,7 +266,7 @@ export const updateQuote = async (req, res, next) => {
     return ApiResponse.success(
       res,
       { quote: updated },
-      `Quotation ${quote.reference} updated to £${totalAmount.toFixed(2)} (inc. 20% VAT)`
+      `Quotation ${quote.reference} updated to £${totalAmount.toFixed(2)}${company.vatStatus === 'REGISTERED' ? ' (inc. 20% VAT)' : ''}`
     );
   } catch (error) {
     next(error);

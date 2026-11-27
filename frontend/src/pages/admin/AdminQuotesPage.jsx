@@ -2,6 +2,7 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { ServerQuotesTable } from '../../components/crm/ServerQuotesTable';
+import { useCompanySettings } from '../../context/CompanySettingsContext';
 import {
   Search,
   Plus,
@@ -1178,12 +1179,18 @@ export const AdminQuotesPage = () => {
       {/* Page Header */}
       <PageHeader
         title="Quotations & Payment Invoicing"
-        subtitle="Manage client fee proposals, 20% UK VAT calculations, bank transfer settlements, and official invoices."
+        subtitle="Manage client fee proposals, VAT calculations, bank transfer settlements, and official invoices."
         breadcrumb={['Admin', 'Quotations & Payments']}
         actionLabel="New Quotation"
         actionIcon={Plus}
         onAction={() => setIsNewQuoteModalOpen(true)}
       />
+
+      {!useCompanySettings().companySettings.vatConfirmed && (
+        <div className="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs font-semibold text-amber-900">
+          VAT status not confirmed — VAT is not added to new quotes and sending quotes is blocked until VAT status is set in Admin Settings.
+        </div>
+      )}
 
       {/* Top 3 Executive Metric Cards (Responsive 1/2/3 grid) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">

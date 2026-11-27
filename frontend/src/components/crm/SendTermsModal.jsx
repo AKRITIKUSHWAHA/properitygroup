@@ -885,7 +885,7 @@ export const SendTermsModal = ({
                   {selectedTemplate.name}
                 </h3>
                 <p className="text-[11px] text-slate-500">
-                  Company No. 14367377 &bull; Belmont House, Uxbridge, UB8 1QS &bull; Phone: 0333 305 2777
+                  Company No. {siteConfig.companyNumber} &bull; {siteConfig.registeredOfficeAddress} &bull; Phone: {siteConfig.contact.telephoneDisplay}
                 </p>
               </div>
 

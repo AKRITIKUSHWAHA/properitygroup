@@ -1,5 +1,6 @@
 import { prisma } from '../config/db.js';
 import { ApiError } from '../utils/ApiError.js';
+import { getCompanyConfig } from '../config/companyConfig.js';
 import { sendPortalActivationEmail } from './emailService.js';
 import { sendStage2QuoteIssuedEmail } from './twoStageEmailService.js';
 import { ensureCustomerUser, generateActivationToken } from './customerUserService.js';
@@ -61,7 +62,19 @@ export const issueQuote = async ({
     throw ApiError.badRequest('A valid client email address is required to issue a quotation.');
   }
 
-  // 2. Financial calculation
+  // 2. VAT status guard + Financial calculation
+  const company = await getCompanyConfig();
+  if (!company.vatConfirmed) {
+    throw ApiError.badRequest(
+      'VAT status not confirmed. Please confirm VAT status (REGISTERED or NOT_REGISTERED) in Admin Settings before sending quotes.'
+    );
+  }
+  if (company.vatStatus === 'REGISTERED' && !company.vatNumber) {
+    throw ApiError.badRequest(
+      'VAT number is required when VAT status is REGISTERED. Please update Admin Settings before sending quotes.'
+    );
+  }
+
   const parsedBaseFee = parseFloat(baseFee);
   if (isNaN(parsedBaseFee) || parsedBaseFee <= 0) {
     throw ApiError.badRequest('Valid positive quote base fee is required.');
@@ -69,7 +82,7 @@ export const issueQuote = async ({
 
   const parsedDiscount = parseFloat(discount || 0);
   const netFee = Math.max(0, Math.round((parsedBaseFee - parsedDiscount) * 100) / 100);
-  const vatRate = 0.20;
+  const vatRate = company.vatStatus === 'REGISTERED' ? 0.20 : 0;
   const vatAmount = Math.round(netFee * vatRate * 100) / 100;
   const totalAmount = Math.round((netFee + vatAmount) * 100) / 100;
   const validUntilDate = customValidUntil
@@ -130,7 +143,13 @@ export const issueQuote = async ({
         vatRate,
         vatAmount,
         totalAmount,
-        inclusions: inclusions || JSON.stringify(['Official RICS Regulated Inspection', 'Photographic Defect Schedule', 'HMRC 20% VAT Included']),
+        inclusions:
+          inclusions ||
+          JSON.stringify([
+            'Official RICS Regulated Inspection',
+            'Photographic Defect Schedule',
+            company.vatStatus === 'REGISTERED' ? '20% UK VAT Included' : 'VAT Not Applicable',
+          ]),
         status: 'SENT',
         validUntil: validUntilDate,
       },

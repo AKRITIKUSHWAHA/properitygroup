@@ -13,6 +13,16 @@ describe('P39: Two-Stage Enquiry Welcome & Quote Issued Emails, Templates, Attac
   let adminToken;
 
   beforeAll(async () => {
+    await prisma.systemSetting.upsert({
+      where: { key: 'vat_status' },
+      update: { value: 'REGISTERED' },
+      create: { key: 'vat_status', value: 'REGISTERED', category: 'FINANCIAL' },
+    });
+    await prisma.systemSetting.upsert({
+      where: { key: 'vat_number' },
+      update: { value: 'GB000000000' },
+      create: { key: 'vat_number', value: 'GB000000000', category: 'FINANCIAL' },
+    });
     const pwdHash = await bcrypt.hash('TestPass123!', 10);
     const admin = await prisma.user.upsert({
       where: { email: 'p39-admin@test.local' },

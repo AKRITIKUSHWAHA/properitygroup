@@ -1,31 +1,54 @@
 import { prisma } from '../config/db.js';
+import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { validateTrustpilotUrl } from '../services/trustpilotService.js';
+import { getCompanyConfig } from '../config/companyConfig.js';
 
 const DEFAULT_PRACTICE_SETTINGS = [
-  { key: 'practice_name', value: 'NJS Property Group Ltd', category: 'GENERAL' },
-  { key: 'rics_firm_number', value: 'RICS Regulated Practice', category: 'RICS' },
-  { key: 'vat_registration_number', value: 'GB 984 2190 44', category: 'FINANCIAL' },
-  { key: 'standard_vat_rate', value: '20.0', category: 'FINANCIAL' },
-  { key: 'registered_office_address', value: 'Belmont House, Uxbridge UB8 1QS', category: 'GENERAL' },
-  { key: 'operations_email', value: 'info@njspropertygroup.com', category: 'GENERAL' },
-  { key: 'operations_phone', value: '0333 305 2777', category: 'GENERAL' },
+  { key: 'company_legal_name', value: 'NJS Property Group Ltd', category: 'COMPANY' },
+  { key: 'company_number', value: '14367377', category: 'COMPANY' },
+  { key: 'registered_office_address', value: '203 West Street, Fareham, PO16 0EN (England)', category: 'COMPANY' },
+  { key: 'trading_address', value: 'Belmont House, Uxbridge, UB8 1QS', category: 'COMPANY' },
+  { key: 'phone_main', value: '0333 305 2777', category: 'COMPANY' },
+  { key: 'phone_mobile', value: '07444 918809', category: 'COMPANY' },
+  { key: 'email_info', value: 'info@njspropertygroup.com', category: 'COMPANY' },
+  { key: 'rics_firm_number', value: '', category: 'RICS' },
+  { key: 'vat_status', value: '', category: 'FINANCIAL' },
+  { key: 'vat_number', value: '', category: 'FINANCIAL' },
+  { key: 'opening_hours', value: 'Monday-Friday 08:30-18:00, Saturday by appointment', category: 'COMPANY' },
   { key: 'default_turnaround_days', value: '5', category: 'GENERAL' },
   { key: 'data_retention_months', value: '72', category: 'DATA_PROTECTION' },
   { key: 'email_notifications_active', value: 'true', category: 'NOTIFICATION' },
   { key: 'sms_reminders_active', value: 'true', category: 'NOTIFICATION' },
 ];
 
+const COMPANY_AUDIT_KEYS = new Set([
+  'company_legal_name',
+  'company_number',
+  'registered_office_address',
+  'trading_address',
+  'phone_main',
+  'phone_mobile',
+  'email_info',
+  'rics_firm_number',
+  'vat_status',
+  'vat_number',
+  'opening_hours',
+]);
+
 /**
- * Superadmin Menu 11: Settings (Practice Config, UK VAT Rate, RICS Credentials)
+ * Superadmin Menu 11: Settings (Practice Config, UK VAT Status, RICS Credentials)
  */
 export const getSettings = async (req, res, next) => {
   try {
     let settings = await prisma.systemSetting.findMany();
+    const existingKeys = new Set(settings.map((s) => s.key));
+    const missingDefaults = DEFAULT_PRACTICE_SETTINGS.filter((d) => !existingKeys.has(d.key));
 
-    if (settings.length === 0) {
+    if (missingDefaults.length > 0) {
       await prisma.systemSetting.createMany({
-        data: DEFAULT_PRACTICE_SETTINGS,
+        data: missingDefaults,
+        skipDuplicates: true,
       });
       settings = await prisma.systemSetting.findMany();
     }
@@ -41,23 +64,90 @@ export const getSettings = async (req, res, next) => {
   }
 };
 
+/**
+ * Public read-only endpoint returning non-sensitive company, RICS, and VAT settings.
+ */
+export const getPublicCompanySettings = async (_req, res, next) => {
+  try {
+    const config = await getCompanyConfig();
+    return ApiResponse.success(res, {
+      companyLegalName: config.companyLegalName,
+      companyName: config.companyName,
+      companyNumber: config.companyNumber,
+      registeredOfficeAddress: config.registeredOfficeAddress,
+      tradingAddress: config.tradingAddress,
+      displayAddress: config.displayAddress,
+      phoneMain: config.phoneMain,
+      phoneMainTel: config.phoneMainTel,
+      phoneMobile: config.phoneMobile,
+      emailInfo: config.emailInfo,
+      openingHours: config.openingHours,
+      ricsFirmNumber: config.ricsFirmNumber,
+      vatStatus: config.vatStatus,
+      vatNumber: config.vatNumber,
+      vatRate: config.vatRate,
+      vatConfirmed: config.vatConfirmed,
+      vatLabel: config.vatLabel,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const updateSettings = async (req, res, next) => {
   try {
-    const updates = req.body; // e.g. { operations_email: "...", default_turnaround_days: "3" }
+    const updates = { ...(req.body || {}) };
 
     if (updates.trustpilot_review_url !== undefined) {
       updates.trustpilot_review_url = validateTrustpilotUrl(updates.trustpilot_review_url);
     }
 
+    if (updates.vat_status !== undefined) {
+      const normalizedVatStatus = String(updates.vat_status || '').trim().toUpperCase();
+      if (!['', 'REGISTERED', 'NOT_REGISTERED'].includes(normalizedVatStatus)) {
+        throw ApiError.badRequest('vat_status must be "", "REGISTERED", or "NOT_REGISTERED".');
+      }
+      updates.vat_status = normalizedVatStatus;
+
+      if (normalizedVatStatus === 'REGISTERED') {
+        let candidateVatNum = updates.vat_number !== undefined ? String(updates.vat_number || '').trim() : null;
+        if (candidateVatNum === null) {
+          const existing = await prisma.systemSetting.findUnique({ where: { key: 'vat_number' } });
+          candidateVatNum = String(existing?.value || '').trim();
+        }
+        if (!candidateVatNum) {
+          throw ApiError.badRequest('vat_number is required when vat_status is REGISTERED.');
+        }
+      }
+    }
+
     const operations = Object.entries(updates).map(([key, value]) =>
       prisma.systemSetting.upsert({
         where: { key },
-        update: { value: String(value) },
-        create: { key, value: String(value) },
+        update: { value: String(value ?? '') },
+        create: {
+          key,
+          value: String(value ?? ''),
+          category: COMPANY_AUDIT_KEYS.has(key) ? 'COMPANY' : 'GENERAL',
+        },
       })
     );
 
     await Promise.all(operations);
+
+    const touchedCompanyKeys = Object.keys(updates).filter((k) => COMPANY_AUDIT_KEYS.has(k));
+    if (touchedCompanyKeys.length > 0) {
+      const safeSnapshot = {};
+      for (const k of touchedCompanyKeys) safeSnapshot[k] = updates[k];
+      await prisma.auditLog.create({
+        data: {
+          userId: req.user?.id || null,
+          action: 'COMPANY_SETTINGS_UPDATED',
+          details: JSON.stringify(safeSnapshot),
+          ipAddress: req.ip || null,
+        },
+      }).catch(() => {});
+    }
 
     return ApiResponse.success(res, null, 'Settings saved successfully');
   } catch (error) {

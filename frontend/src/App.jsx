@@ -2,6 +2,7 @@ import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ToastProvider } from './components/ToastContext';
 import { AuthProvider, useAuth } from './auth/AuthContext';
+import { CompanySettingsProvider } from './context/CompanySettingsContext';
 import { ProtectedRoute } from './auth/ProtectedRoute';
 import { siteConfig } from './config/siteConfig';
 
@@ -405,7 +406,9 @@ export default function App() {
     <BrowserRouter>
       <ToastProvider>
         <AuthProvider>
-          <AppRoutes />
+          <CompanySettingsProvider>
+            <AppRoutes />
+          </CompanySettingsProvider>
         </AuthProvider>
       </ToastProvider>
     </BrowserRouter>

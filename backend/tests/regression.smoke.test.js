@@ -34,6 +34,16 @@ describe('P0 Regression Smoke Tests (Happy Path Across All 9 Flows)', () => {
 
   beforeAll(async () => {
     await resetTestDb();
+    await prisma.systemSetting.upsert({
+      where: { key: 'vat_status' },
+      update: { value: 'REGISTERED' },
+      create: { key: 'vat_status', value: 'REGISTERED', category: 'FINANCIAL' },
+    });
+    await prisma.systemSetting.upsert({
+      where: { key: 'vat_number' },
+      update: { value: 'GB000000000' },
+      create: { key: 'vat_number', value: 'GB000000000', category: 'FINANCIAL' },
+    });
     const hashedPassword = await bcrypt.hash(TEST_PASSWORD, 10);
 
     await prisma.user.create({

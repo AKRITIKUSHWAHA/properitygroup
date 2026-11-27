@@ -12,6 +12,16 @@ describe('P44: "A Day in the Office" E2E + OWNER/STAFF RBAC + Historical Isolati
   let surveyorId;
 
   beforeAll(async () => {
+    await prisma.systemSetting.upsert({
+      where: { key: 'vat_status' },
+      update: { value: 'REGISTERED' },
+      create: { key: 'vat_status', value: 'REGISTERED', category: 'FINANCIAL' },
+    });
+    await prisma.systemSetting.upsert({
+      where: { key: 'vat_number' },
+      update: { value: 'GB000000000' },
+      create: { key: 'vat_number', value: 'GB000000000', category: 'FINANCIAL' },
+    });
     const pwdHash = await bcrypt.hash('TestPass123!', 10);
 
     const owner = await prisma.user.upsert({

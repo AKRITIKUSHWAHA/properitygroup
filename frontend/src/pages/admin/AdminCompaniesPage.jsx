@@ -197,7 +197,7 @@ export const AdminCompaniesPage = () => {
               address: c.address || 'London, UK',
               contact: c.contactName || 'Branch Contact',
               role: 'Partner Contact & Keyholder',
-              phone: c.contactPhone || '+44 20 7946 0888',
+              phone: c.contactPhone || '0333 305 2777',
               email: c.contactEmail || 'office@partner.com',
               leads: c.totalInstructions || c._count?.jobs || 0,
               status: c.status === 'ACTIVE' ? 'Active Partner' : (c.status || 'Active Partner'),

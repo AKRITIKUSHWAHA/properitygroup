@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { NJS_LOGO_BASE64 } from './njsLogoBase64';
+import { siteConfig } from '../config/siteConfig';
 
 /**
  * NJS Property Group - Client-Side Real PDF Generator Utility
@@ -81,7 +82,11 @@ const drawNJSFooter = (doc, pageNum = 1, totalPages = 1) => {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
   doc.setTextColor(148, 163, 184);
-  doc.text('NJS Property Group Ltd • Registered in England & Wales • Reg Office: Belmont House, Uxbridge, UB8 1QS', 15, y + 4.5);
+  doc.text(
+    `${siteConfig.legalName} • Company No. ${siteConfig.companyNumber} • Reg Office: ${siteConfig.registeredOfficeAddress}`,
+    15,
+    y + 4.5
+  );
   doc.text(`Page ${pageNum} of ${totalPages}`, 195, y + 4.5, { align: 'right' });
 };
 
@@ -93,7 +98,7 @@ export const downloadTermsPDF = ({
   clientName = 'Emma Watson',
   property = '14 Mayfair Gate, London W1K 2PB',
   surveyType = 'RICS Level 2 Home Survey',
-  agreedFee = '£780.00 (inc. 20% VAT)',
+  agreedFee = '£780.00',
   signedDate = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
   signedTime = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
   signatureType = 'typed',
@@ -342,9 +347,9 @@ export const downloadTermsPDF = ({
     doc.setFontSize(8);
     doc.setTextColor(51, 65, 85);
     const l22 = [
-      '2.1 Agreed fees (including 20% UK VAT) must be settled in full prior to site visit confirmation.',
+      '2.1 Agreed fees (including VAT where applicable) must be settled in full prior to site visit confirmation.',
       '2.2 Statutory 14-day cancellation right applies. Work commenced within this period upon express client request.',
-      '2.3 NJS Property Group Ltd (Company No. 14367377, Fareham PO16 0EN) is your contracting supplier.',
+      `2.3 ${siteConfig.legalName} (Company No. ${siteConfig.companyNumber}, ${siteConfig.registeredOfficeAddress}) is your contracting supplier.`,
     ];
     l22.forEach((l) => { doc.text(l, 15, curY); curY += 4.2; });
 

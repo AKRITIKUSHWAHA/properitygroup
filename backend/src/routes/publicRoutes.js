@@ -5,6 +5,7 @@ import { getPublicTrustpilotConfig, getPublicWhatsAppConfig } from '../controlle
 import { downloadBuyerChecklistPdf } from '../controllers/publicChecklistController.js';
 import { getPublicPropertyIntelligence } from '../controllers/publicIntelligenceController.js';
 import { getPublicPropertyPulse, getPublicPropertyPulseBySlug } from '../controllers/propertyPulseController.js';
+import { getPublicCompanySettings } from '../controllers/settingsController.js';
 import { publicEnquiryRateLimiter } from '../middlewares/rateLimiter.js';
 
 const router = Router();
@@ -20,6 +21,7 @@ router.get('/buyer-checklist.pdf', downloadBuyerChecklistPdf);
 router.get('/property-intelligence', publicEnquiryRateLimiter, getPublicPropertyIntelligence);
 router.get('/property-pulse', getPublicPropertyPulse);
 router.get('/property-pulse/:slug', getPublicPropertyPulseBySlug);
+router.get('/company-settings', getPublicCompanySettings);
 
 export default router;
 

@@ -7,7 +7,7 @@ export const DEFAULT_TRUSTPILOT_URL = 'https://www.trustpilot.com/review/njsprop
 
 /**
  * Strictly validates that a Trustpilot URL points to trustpilot.com and njspropertygroup.com.
- * Prevents external/competitor links (e.g. e.surv).
+ * Prevents external/competitor links.
  */
 export function validateTrustpilotUrl(rawUrl) {
   let parsed;
