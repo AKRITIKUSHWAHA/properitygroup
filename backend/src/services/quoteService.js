@@ -1,6 +1,7 @@
 import { prisma } from '../config/db.js';
 import { ApiError } from '../utils/ApiError.js';
-import { sendQuoteProposalEmail, sendPortalActivationEmail } from './emailService.js';
+import { sendPortalActivationEmail } from './emailService.js';
+import { sendStage2QuoteIssuedEmail } from './twoStageEmailService.js';
 import { ensureCustomerUser, generateActivationToken } from './customerUserService.js';
 import { generateQuoteReference } from '../utils/references.js';
 
@@ -180,25 +181,25 @@ export const issueQuote = async ({
     console.error('[issueQuote customer provisioning error]:', userErr.message);
   }
 
-  // 6. Dispatch Formal RICS Quote Proposal Email
+  // 6. P39 Stage 2: Dispatch Quote Issued Email to Customer ONLY (stored total, secure link)
   let emailSent = false;
   let emailError = null;
   try {
     const frontendBase = (process.env.CLIENT_URL || process.env.FRONTEND_URL || 'http://localhost:5175').split(',')[0];
     const targetQuoteLink = `${frontendBase}/customer/my-quotations?quoteRef=${encodeURIComponent(newQuote.reference)}&leadId=${parsedLeadId || ''}&jobId=${parsedJobId || ''}`;
 
-    const emailRes = await sendQuoteProposalEmail({
+    const emailRes = await sendStage2QuoteIssuedEmail({
+      quote: newQuote,
       to: clientEmail,
       clientName,
-      quoteAmount: totalAmount.toFixed(2),
-      surveyType: targetSurveyType,
       propertyAddress,
+      serviceType: targetSurveyType,
       quoteLink: targetQuoteLink,
     });
-    emailSent = Boolean(emailRes?.success);
+    emailSent = Boolean(emailRes?.sent || emailRes?.loggedFallback);
     emailError = emailRes?.error || null;
   } catch (emailErr) {
-    console.error('[sendQuoteProposalEmail issueQuote error]:', emailErr.message);
+    console.error('[sendStage2QuoteIssuedEmail issueQuote error]:', emailErr.message);
     emailError = emailErr.message;
   }
 

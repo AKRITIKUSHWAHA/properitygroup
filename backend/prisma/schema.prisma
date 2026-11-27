@@ -1050,3 +1050,17 @@ model ImportBatch {
 
   @@map("import_batches")
 }
+
+model EmailTemplate {
+  id          Int      @id @default(autoincrement())
+  stageKey    String   @unique @db.VarChar(64)
+  name        String   @db.VarChar(120)
+  subject     String   @db.VarChar(255)
+  bodyHtml    String   @db.LongText
+  enabled     Boolean  @default(true)
+  updatedById Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("email_templates")
+}

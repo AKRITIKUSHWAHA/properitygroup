@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs';
 import { prisma } from '../config/db.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
-import { sendWebsiteEnquiryNotificationEmail } from '../services/emailService.js';
+import { sendStage1WelcomeEmail } from '../services/twoStageEmailService.js';
 import { ensureCustomerUser } from '../services/customerUserService.js';
 import { notifyAdmins } from '../services/adminNotificationService.js';
 
@@ -67,7 +67,7 @@ export const submitPublicEnquiry = async (req, res, next) => {
     const isExistingUser = Boolean(customerUser && customerUser.status === 'ACTIVE');
 
     // Persist Lead information strictly to MySQL CRM leads table (Core data write: must succeed)
-    await prisma.lead.create({
+    const createdLead = await prisma.lead.create({
       data: {
         reference: referenceId,
         clientName: customerName,
@@ -83,30 +83,12 @@ export const submitPublicEnquiry = async (req, res, next) => {
     });
     const dbSaved = true;
 
-    // Dispatch notification email to info@njspropertygroup.com
+    // P39 Stage 1: Welcome / Enquiry Received email to customer ONLY (no price, no portal link, per-service attachments)
     let emailResult = null;
     try {
-      emailResult = await sendWebsiteEnquiryNotificationEmail({
-        referenceId,
-        enquiryCategory,
-        customerName,
-        customerEmail,
-        customerPhone,
-        serviceName,
-        propertyType,
-        propertyAddress,
-        propertyPostcode,
-        approxBedrooms,
-        timescale,
-        additionalNotes,
-        lawFirmName: body.lawFirmName,
-        disputeType: body.disputeType,
-        courtDeadline: body.courtDeadline,
-        isSingleJointExpert: body.isSingleJointExpert,
-        sourcePage: body.sourcePage,
-      });
+      emailResult = await sendStage1WelcomeEmail({ lead: createdLead });
     } catch (mailErr) {
-      console.error('[publicEnquiry] Email notification dispatch failed:', mailErr.message);
+      console.error('[publicEnquiry] Stage 1 welcome email failed:', mailErr.message);
       emailResult = { success: false, emailSent: false, error: mailErr.message };
     }
 

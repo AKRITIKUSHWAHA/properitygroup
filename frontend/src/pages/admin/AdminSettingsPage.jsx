@@ -17,6 +17,7 @@ import { adminSettingsApi } from '../../api/adminApi';
 import { siteConfig } from '../../config/siteConfig';
 import { RateCardManager } from '../../components/admin/RateCardManager';
 import { EmailLogsPanel } from '../../components/admin/EmailLogsPanel';
+import { StageEmailTemplatesPanel } from '../../components/admin/StageEmailTemplatesPanel';
 import { PropertyPulsePanel } from '../../components/admin/PropertyPulsePanel';
 
 // Standard Resend Outbound Email Configuration
@@ -462,6 +463,7 @@ export const AdminSettingsPage = () => {
       )}
       <RateCardManager />
       <EmailLogsPanel />
+      <StageEmailTemplatesPanel />
       <PropertyPulsePanel />
     </div>
   );
