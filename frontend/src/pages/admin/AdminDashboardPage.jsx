@@ -52,6 +52,15 @@ const MORE_ADMIN_TOOLS = [
   { label: 'Settings & Email Logs', path: '/admin/settings', icon: Settings },
 ];
 
+const COUNTER_HINTS = {
+  leadsNotViewed: 'Enquiries not opened by any admin yet',
+  quotesToSubmit: 'Leads waiting for a fee & Send Quote',
+  termsToSend: 'Accepted quotes without signed terms yet',
+  appointmentsToBook: 'Paid/signed jobs needing a survey date',
+  appointmentsToConfirm: 'Provisional bookings awaiting confirmation',
+  reportsToSubmit: 'Inspected jobs or rejected drafts needing upload',
+};
+
 export const AdminDashboardPage = () => {
   const navigate = useNavigate();
   const { addToast } = useToast();
@@ -144,6 +153,9 @@ export const AdminDashboardPage = () => {
                 {loading && !summary ? '—' : c.count}
               </div>
               <div className="text-xs font-bold leading-snug mt-2">{c.label}</div>
+              {COUNTER_HINTS[c.id] && (
+                <div className="text-[10px] opacity-80 leading-tight mt-1">{COUNTER_HINTS[c.id]}</div>
+              )}
             </button>
           ))}
         </div>

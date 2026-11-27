@@ -1,5 +1,6 @@
-import React from 'react';
-import { Calendar, ChevronRight } from 'lucide-react';
+import React, { useState } from 'react';
+import { Calendar, ChevronRight, HelpCircle, X } from 'lucide-react';
+import { resolveAdminHelpSection } from '../config/adminHelpContent';
 
 export const PageHeader = ({
   title,
@@ -10,6 +11,12 @@ export const PageHeader = ({
   actionIcon: ActionIcon,
   badge,
 }) => {
+  const [helpOpen, setHelpOpen] = useState(false);
+  const isAdminPage = String(breadcrumb?.[0] || '').toLowerCase() === 'admin';
+  const helpSection = isAdminPage
+    ? resolveAdminHelpSection(typeof window !== 'undefined' ? window.location.pathname : '', breadcrumb)
+    : null;
+
   const todayUK = new Intl.DateTimeFormat('en-GB', {
     weekday: 'long',
     day: 'numeric',
@@ -53,6 +60,17 @@ export const PageHeader = ({
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3 shrink-0 w-full sm:w-auto">
+        {isAdminPage && (
+          <button
+            type="button"
+            onClick={() => setHelpOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-300/80 text-xs font-bold text-[#0B1F4D] hover:bg-slate-50 shadow-2xs cursor-pointer"
+          >
+            <HelpCircle className="w-3.5 h-3.5 text-[#2563EB]" />
+            <span>Help</span>
+          </button>
+        )}
+
         <div className="hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-300/80 text-xs font-semibold text-slate-700 shadow-2xs">
           <Calendar className="w-3.5 h-3.5 text-[#2563EB]" />
           <span>{todayUK}</span>
@@ -68,6 +86,41 @@ export const PageHeader = ({
           </button>
         )}
       </div>
+
+      {helpOpen && helpSection && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" onClick={() => setHelpOpen(false)}>
+          <div
+            className="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-5 space-y-3 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <div className="flex items-center gap-2">
+                <HelpCircle className="w-4 h-4 text-[#2563EB]" />
+                <h3 className="text-sm font-extrabold text-[#0B1F4D]">{helpSection.title} — Quick Help</h3>
+              </div>
+              <button type="button" onClick={() => setHelpOpen(false)} className="text-slate-400 hover:text-slate-700 cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-600">{helpSection.summary}</p>
+            <ul className="space-y-1.5 text-xs text-slate-700 list-disc pl-4">
+              {helpSection.steps.map((step, i) => (
+                <li key={i}>{step}</li>
+              ))}
+            </ul>
+            <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-500 flex justify-between items-center">
+              <span>Full guide: docs/ADMIN_GUIDE.md</span>
+              <button
+                type="button"
+                onClick={() => setHelpOpen(false)}
+                className="px-3 py-1.5 rounded-lg bg-[#0B1F4D] text-white font-bold text-xs cursor-pointer"
+              >
+                Got it
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
