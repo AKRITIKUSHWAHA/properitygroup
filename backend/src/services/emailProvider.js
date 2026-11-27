@@ -126,21 +126,27 @@ export const sendViaProvider = async ({
     await writeLog(resObj);
     return resObj;
   }
-  const resend = new Resend(key);
-  const res = await resend.emails.send({
-    from,
-    to: recipients,
-    subject,
-    html,
-    reply_to: replyTo,
-    attachments,
-  });
-  if (res?.error) {
-    const resObj = { success: false, provider: 'resend', error: res.error.message || JSON.stringify(res.error), messageId: null };
+  try {
+    const resend = new Resend(key);
+    const res = await resend.emails.send({
+      from,
+      to: recipients,
+      subject,
+      html,
+      reply_to: replyTo,
+      attachments,
+    });
+    if (res?.error) {
+      const resObj = { success: false, provider: 'resend', error: res.error.message || JSON.stringify(res.error), messageId: null };
+      await writeLog(resObj);
+      return resObj;
+    }
+    const resObj = { success: true, provider: 'resend', messageId: res?.data?.id || null, error: null };
+    await writeLog(resObj);
+    return resObj;
+  } catch (err) {
+    const resObj = { success: false, provider: 'resend', error: err?.message || 'Resend request failed', messageId: null };
     await writeLog(resObj);
     return resObj;
   }
-  const resObj = { success: true, provider: 'resend', messageId: res?.data?.id || null, error: null };
-  await writeLog(resObj);
-  return resObj;
 };

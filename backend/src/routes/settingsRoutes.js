@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { getSettings, updateSettings, purgeTestData, getEmailStatus } from '../controllers/settingsController.js';
+import { getSettings, updateSettings, purgeTestData, getEmailStatus, sendTestEmail } from '../controllers/settingsController.js';
 import {
   listEmailLogs,
   resendEmailLog,
@@ -34,6 +34,7 @@ router.use(authorizeRoles('ADMIN'));
 router.get('/', getSettings);
 router.patch('/', authorizeOwner, updateSettings);
 router.get('/email-status', getEmailStatus);
+router.post('/test-email', sendTestEmail);
 router.get('/email-logs', listEmailLogs);
 router.post('/email-logs/:id/resend', resendEmailLog);
 const uploadPdf = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024 } });

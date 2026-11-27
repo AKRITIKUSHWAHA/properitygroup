@@ -3,6 +3,16 @@ import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { validateTrustpilotUrl } from '../services/trustpilotService.js';
 import { getCompanyConfig } from '../config/companyConfig.js';
+import { getActiveEmailProvider, isEmailProviderConfigured, sendViaProvider } from '../services/emailProvider.js';
+
+const FORBIDDEN_DB_SECRET_KEYS = new Set([
+  'resend_api_key',
+  'smtp_password',
+  'email_status',
+  'email_last_verified',
+  'smtp_status',
+  'smtp_last_verified',
+]);
 
 const DEFAULT_PRACTICE_SETTINGS = [
   { key: 'company_legal_name', value: 'NJS Property Group Ltd', category: 'COMPANY' },
@@ -55,10 +65,11 @@ export const getSettings = async (req, res, next) => {
 
     const settingsObject = {};
     for (const s of settings) {
+      if (FORBIDDEN_DB_SECRET_KEYS.has(s.key)) continue;
       settingsObject[s.key] = s.value;
     }
 
-    return ApiResponse.success(res, { settings: settingsObject, raw: settings });
+    return ApiResponse.success(res, { settings: settingsObject, raw: settings.filter((s) => !FORBIDDEN_DB_SECRET_KEYS.has(s.key)) });
   } catch (error) {
     next(error);
   }
@@ -97,6 +108,16 @@ export const getPublicCompanySettings = async (_req, res, next) => {
 export const updateSettings = async (req, res, next) => {
   try {
     const updates = { ...(req.body || {}) };
+
+    if (
+      (updates.resend_api_key !== undefined && String(updates.resend_api_key || '').trim() !== '') ||
+      (updates.smtp_password !== undefined && String(updates.smtp_password || '').trim() !== '')
+    ) {
+      throw ApiError.badRequest('Email provider API keys and passwords must be configured via environment variables, not stored in the database.');
+    }
+    for (const forbiddenKey of FORBIDDEN_DB_SECRET_KEYS) {
+      delete updates[forbiddenKey];
+    }
 
     if (updates.trustpilot_review_url !== undefined) {
       updates.trustpilot_review_url = validateTrustpilotUrl(updates.trustpilot_review_url);
@@ -156,26 +177,91 @@ export const updateSettings = async (req, res, next) => {
 };
 
 /**
- * Admin-only: Check Email Service configuration status
- * Returns whether provider is active and sender address, never exposing the secret key
+ * Admin-only: Check Email Service configuration status & real EmailLog delivery stats.
+ * Never exposes any secret API key.
  */
 export const getEmailStatus = async (req, res, next) => {
   try {
-    const key = (process.env.RESEND_API_KEY || '').trim();
-    const isConfigured = Boolean(key && key.startsWith('re_') && key.length >= 12);
+    const isConfigured = isEmailProviderConfigured();
+    const provider = isConfigured ? getActiveEmailProvider() : 'not_configured';
     const emailFrom = process.env.EMAIL_FROM || 'NJS Property Group <info@njspropertygroup.com>';
     const enquiryInbox = process.env.ENQUIRY_NOTIFICATION_EMAIL || 'info@njspropertygroup.com';
+
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const successStatuses = ['SENT', 'DELIVERED', 'OPENED', 'CLICKED'];
+    const failedStatuses = ['FAILED', 'BOUNCED', 'COMPLAINED'];
+
+    const [lastSuccessful, sentLast7Days, failedLast7Days, totalEmails] = await Promise.all([
+      prisma.emailLog.findFirst({
+        where: { status: { in: successStatuses } },
+        orderBy: { sentAt: 'desc' },
+        select: { sentAt: true, recipientEmail: true, provider: true },
+      }),
+      prisma.emailLog.count({
+        where: {
+          sentAt: { gte: sevenDaysAgo },
+          status: { in: successStatuses },
+        },
+      }),
+      prisma.emailLog.count({
+        where: {
+          sentAt: { gte: sevenDaysAgo },
+          status: { in: failedStatuses },
+        },
+      }),
+      prisma.emailLog.count(),
+    ]);
 
     return ApiResponse.success(
       res,
       {
         isConfigured,
-        provider: isConfigured ? 'resend' : 'not_configured',
+        provider,
         emailFrom,
         enquiryInbox,
+        lastSuccessfulSendAt: lastSuccessful?.sentAt || null,
+        sentLast7Days,
+        failedLast7Days,
+        totalEmails,
       },
       'Email provider status retrieved successfully'
     );
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Admin-only: Dispatch a real test email through the configured environment provider (Resend/SMTP).
+ * Returns the real provider result or error; never fakes success.
+ */
+export const sendTestEmail = async (req, res, next) => {
+  try {
+    const to = String(req.body?.to || '').trim();
+    if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
+      throw ApiError.badRequest('A valid recipient email address is required.');
+    }
+
+    const from = process.env.EMAIL_FROM || 'NJS Property Group <info@njspropertygroup.com>';
+    const ukTime = new Date().toLocaleString('en-GB', { timeZone: 'Europe/London' });
+    const result = await sendViaProvider({
+      from,
+      to,
+      subject: '[Test Email] NJS Property Group Email Delivery Check',
+      html: `<p>This is a real test email from <strong>NJS Property Group</strong>.</p><p>Sent at: ${ukTime} (UK time)</p>`,
+      templateKey: 'ADMIN_TEST_EMAIL',
+      recipientRole: 'ADMIN',
+    });
+
+    if (!result.success) {
+      return res.status(400).json({
+        success: false,
+        message: result.error || 'Email provider failed to send test email.',
+        data: result,
+      });
+    }
+
+    return ApiResponse.success(res, result, `Test email sent to ${to}`);
   } catch (error) {
     next(error);
   }

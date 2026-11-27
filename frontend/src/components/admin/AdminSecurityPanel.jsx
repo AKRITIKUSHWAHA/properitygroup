@@ -128,7 +128,10 @@ export const AdminSecurityPanel = () => {
 
       {/* Admin Team List */}
       <div className="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden">
-        {admins.map((a) => (
+        {admins.length === 0 ? (
+          <div className="p-3 text-xs text-slate-500 bg-white">No admin accounts found.</div>
+        ) : (
+          admins.map((a) => (
           <div key={a.id} className="p-3 flex flex-wrap items-center justify-between gap-2 text-xs bg-white">
             <div>
               <span className="font-bold text-[#0B1F4D]">{a.name}</span>{' '}
@@ -167,7 +170,8 @@ export const AdminSecurityPanel = () => {
               )}
             </div>
           </div>
-        ))}
+          ))
+        )}
       </div>
 
       {/* Activity Log */}
@@ -185,17 +189,21 @@ export const AdminSecurityPanel = () => {
           />
         </div>
         <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl">
-          {logs.slice(0, 50).map((l) => (
-            <div key={l.id} className="p-2.5 text-xs flex justify-between gap-3">
-              <div>
-                <span className="font-bold text-[#0B1F4D]">{l.action}</span>{' '}
-                <span className="text-slate-600">{l.details}</span>
+          {logs.length === 0 ? (
+            <div className="p-3 text-xs text-slate-500">No security activity logged yet.</div>
+          ) : (
+            logs.slice(0, 50).map((l) => (
+              <div key={l.id} className="p-2.5 text-xs flex justify-between gap-3">
+                <div>
+                  <span className="font-bold text-[#0B1F4D]">{l.action}</span>{' '}
+                  <span className="text-slate-600">{l.details}</span>
+                </div>
+                <span className="text-slate-400 whitespace-nowrap">
+                  {new Date(l.createdAt).toLocaleString('en-GB')}
+                </span>
               </div>
-              <span className="text-slate-400 whitespace-nowrap">
-                {new Date(l.createdAt).toLocaleString('en-GB')}
-              </span>
-            </div>
-          ))}
+            ))
+          )}
         </div>
       </div>
     </div>

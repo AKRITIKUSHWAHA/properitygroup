@@ -3,12 +3,10 @@ import {
   Mail,
   Save,
   CheckCircle2,
+  AlertCircle,
   RefreshCw,
-  Eye,
-  EyeOff,
   ShieldCheck,
   Send,
-  KeyRound,
 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
 import { Modal } from '../../components/common/Modal';
@@ -24,16 +22,12 @@ import { TermsMappingPanel } from '../../components/admin/TermsMappingPanel';
 import { AdminSecurityPanel } from '../../components/admin/AdminSecurityPanel';
 import { PropertyPulsePanel } from '../../components/admin/PropertyPulsePanel';
 
-// Standard Resend Outbound Email Configuration
+// Outbound Email Display Preferences (secrets live in environment variables only)
 const DEFAULT_EMAIL_CONFIG = {
-  provider: 'resend',
-  apiKey: '',
   fromName: siteConfig.companyName,
   fromEmail: siteConfig.contact.email,
   replyTo: siteConfig.contact.email,
   footerText: `RICS Regulated Practice • ${siteConfig.contact.address.full} • Tel: ${siteConfig.contact.telephoneDisplay}`,
-  status: 'Active',
-  lastVerified: '',
 };
 
 export const AdminSettingsPage = () => {
@@ -58,14 +52,27 @@ export const AdminSettingsPage = () => {
   const [savingCompany, setSavingCompany] = useState(false);
 
   const [emailConfig, setEmailConfig] = useState(DEFAULT_EMAIL_CONFIG);
-
-  const [showPassword, setShowPassword] = useState(false);
+  const [emailStatus, setEmailStatus] = useState(null);
   const [isTestModalOpen, setIsTestModalOpen] = useState(false);
-  const [testEmailAddress, setTestEmailAddress] = useState('admin@njspropertygroup.com');
+  const [testEmailAddress, setTestEmailAddress] = useState(user?.email || '');
   const [isSendingTest, setIsSendingTest] = useState(false);
+  const [testEmailResult, setTestEmailResult] = useState(null);
 
-  // Sync settings from backend API
+  const loadEmailStatus = () => {
+    adminSettingsApi
+      .getEmailStatus()
+      .then((res) => {
+        const d = res?.data?.data || res?.data;
+        if (d) setEmailStatus(d);
+      })
+      .catch((err) => {
+        console.warn('Failed to load email status:', err);
+      });
+  };
+
+  // Sync settings and real email status from backend API
   useEffect(() => {
+    loadEmailStatus();
     adminSettingsApi.getSettings()
       .then((res) => {
         const s = res?.data?.data?.settings || res?.data?.settings;
@@ -86,13 +93,10 @@ export const AdminSettingsPage = () => {
           }));
           setEmailConfig((prev) => ({
             ...prev,
-            apiKey: s.resend_api_key || s.smtp_password || prev.apiKey,
             fromName: s.from_name || s.smtp_from_name || s.practice_name || prev.fromName,
             fromEmail: s.email_from || s.smtp_from_email || s.operations_email || prev.fromEmail,
             replyTo: s.reply_to || s.smtp_reply_to || s.operations_email || prev.replyTo,
             footerText: s.footer_text || s.smtp_footer_text || prev.footerText,
-            status: s.email_status || s.smtp_status || prev.status,
-            lastVerified: s.email_last_verified || s.smtp_last_verified || prev.lastVerified,
           }));
         }
       })
@@ -140,8 +144,8 @@ export const AdminSettingsPage = () => {
     }
   };
 
-  // Save Resend Email Settings
-  const handleSaveEmailConfig = (e) => {
+  // Save Email Sender Identity & Footer Preferences
+  const handleSaveEmailConfig = async (e) => {
     e?.preventDefault();
     if (!emailConfig.fromEmail?.trim()) {
       addToast({
@@ -152,35 +156,33 @@ export const AdminSettingsPage = () => {
       return;
     }
 
-    // Sync with backend API
-    adminSettingsApi
-      .updateSettings({
-        resend_api_key: emailConfig.apiKey,
+    try {
+      await adminSettingsApi.updateSettings({
         email_from: emailConfig.fromEmail,
         from_name: emailConfig.fromName,
         reply_to: emailConfig.replyTo,
         footer_text: emailConfig.footerText,
-        email_status: emailConfig.status,
-        email_last_verified: emailConfig.lastVerified,
-        smtp_password: emailConfig.apiKey,
         smtp_from_name: emailConfig.fromName,
         smtp_from_email: emailConfig.fromEmail,
         smtp_reply_to: emailConfig.replyTo,
         smtp_footer_text: emailConfig.footerText,
-      })
-      .catch((err) => {
-        console.warn('Backend updateSettings non-blocking:', err);
       });
-
-    addToast({
-      type: 'success',
-      title: 'Email Configuration Saved',
-      message: `Resend configuration for ${emailConfig.fromEmail} saved successfully.`,
-    });
+      addToast({
+        type: 'success',
+        title: 'Email Configuration Saved',
+        message: `Sender preferences for ${emailConfig.fromEmail} saved.`,
+      });
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Save Failed',
+        message: err?.response?.data?.message || 'Only OWNER admins can update email settings.',
+      });
+    }
   };
 
-  // Send Test Email via Resend
-  const handleSendTestEmail = (e) => {
+  // Send Real Test Email via Backend Email Provider
+  const handleSendTestEmail = async (e) => {
     e.preventDefault();
     if (!testEmailAddress.trim()) {
       addToast({
@@ -192,46 +194,29 @@ export const AdminSettingsPage = () => {
     }
 
     setIsSendingTest(true);
-
-    setTimeout(() => {
+    setTestEmailResult(null);
+    try {
+      const res = await adminSettingsApi.sendTestEmail(testEmailAddress.trim());
+      const data = res?.data?.data || res?.data || {};
+      const msg = `Sent via ${data.provider || 'provider'} (ID: ${data.messageId || 'logged'}) to ${testEmailAddress.trim()}.`;
+      setTestEmailResult({ type: 'success', message: msg });
+      addToast({
+        type: 'success',
+        title: 'Test Email Sent',
+        message: msg,
+      });
+    } catch (err) {
+      const errMsg = err?.response?.data?.message || err?.response?.data?.data?.error || err?.message || 'Email provider failed to send test email.';
+      setTestEmailResult({ type: 'error', message: errMsg });
+      addToast({
+        type: 'error',
+        title: 'Test Email Failed',
+        message: errMsg,
+      });
+    } finally {
       setIsSendingTest(false);
-      setIsTestModalOpen(false);
-      const verifiedTimestamp =
-        new Date().toLocaleDateString('en-GB') +
-        ', ' +
-        new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-
-      const updated = {
-        ...emailConfig,
-        status: 'Active',
-        lastVerified: verifiedTimestamp,
-      };
-
-      setEmailConfig(updated);
-
-      adminSettingsApi
-        .updateSettings({
-          email_status: 'Active',
-          email_last_verified: verifiedTimestamp,
-          smtp_status: 'Active',
-          smtp_last_verified: verifiedTimestamp,
-        })
-        .then(() => {
-          addToast({
-            type: 'success',
-            title: 'Resend Test Email Dispatched',
-            message: `Verified delivery to ${testEmailAddress} via Resend Transactional API.`,
-          });
-        })
-        .catch((err) => {
-          console.error('Failed to update email status in settings:', err);
-          addToast({
-            type: 'error',
-            title: 'Settings Sync Failed',
-            message: 'Email test succeeded but failed to persist status in database.',
-          });
-        });
-    }, 900);
+      loadEmailStatus();
+    }
   };
 
   return (
@@ -328,21 +313,43 @@ export const AdminSettingsPage = () => {
         {/* Top Status & Overview Banner */}
         <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/90 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
+            <div className={`w-12 h-12 rounded-2xl border flex items-center justify-center shrink-0 ${emailStatus?.isConfigured ? 'bg-emerald-50 border-emerald-100 text-emerald-600' : 'bg-amber-50 border-amber-200 text-amber-700'}`}>
               <Mail className="w-6 h-6" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-base font-bold text-[#0B1F4D]">
-                  Resend Transactional Email Delivery
+                  Transactional Email Delivery
                 </h3>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                  {emailConfig.status || 'Active'}
-                </span>
+                {emailStatus === null ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                    Checking...
+                  </span>
+                ) : emailStatus.isConfigured ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                    <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                    Configured (Env)
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-200">
+                    <AlertCircle className="w-3 h-3 text-amber-700" />
+                    Not Configured
+                  </span>
+                )}
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                Provider: <span className="font-semibold text-slate-700">Resend API (Direct Delivery)</span> • Primary Inbox Rate: <span className="font-semibold text-emerald-600">99.9%</span>
+                Provider:{' '}
+                <span className="font-semibold text-slate-700">
+                  {emailStatus?.provider === 'smtp'
+                    ? 'SMTP (Environment)'
+                    : emailStatus?.isConfigured
+                      ? 'Resend API (Environment)'
+                      : 'Not Configured'}
+                </span>
+                {' • '}
+                {emailStatus && emailStatus.totalEmails > 0
+                  ? `Last 7 days: ${emailStatus.sentLast7Days} sent, ${emailStatus.failedLast7Days} failed`
+                  : 'No emails sent yet'}
               </p>
             </div>
           </div>
@@ -350,7 +357,10 @@ export const AdminSettingsPage = () => {
           <div className="flex items-center gap-2 self-start sm:self-auto">
             <button
               type="button"
-              onClick={() => setIsTestModalOpen(true)}
+              onClick={() => {
+                setTestEmailResult(null);
+                setIsTestModalOpen(true);
+              }}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
             >
               <Send className="w-3.5 h-3.5 text-[#2563EB]" />
@@ -369,55 +379,54 @@ export const AdminSettingsPage = () => {
 
         {/* Configuration Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* CARD 1: Resend API Connection & Key */}
+          {/* CARD 1: Environment Provider & Real EmailLog Delivery Stats */}
           <div className="bg-white p-6 rounded-3xl border border-slate-200/90 shadow-xs space-y-4">
             <h4 className="text-sm font-bold text-[#0B1F4D] flex items-center gap-2 pb-2 border-b border-slate-100">
-              <KeyRound className="w-4 h-4 text-[#2563EB]" />
-              <span>Resend API Connection &amp; Key</span>
+              <ShieldCheck className="w-4 h-4 text-[#2563EB]" />
+              <span>Email Provider Status (Environment Only)</span>
             </h4>
 
-            {/* Secret API Key */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Resend Secret API Key *
-              </label>
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  placeholder="re_xxxxxxxxxxxxxxxxxxxxxxxx"
-                  value={emailConfig.apiKey}
-                  onChange={(e) => handleInputChange('apiKey', e.target.value)}
-                  className="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/40 transition-all"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
+            <div className="space-y-2.5 text-xs">
+              <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between gap-3">
+                <span className="text-slate-500">API key configured:</span>
+                <span className={`font-mono font-bold ${emailStatus?.isConfigured ? 'text-emerald-700' : 'text-amber-700'}`}>
+                  {emailStatus === null ? 'Checking...' : emailStatus.isConfigured ? 'Yes' : 'No'}
+                </span>
               </div>
-              <span className="text-[10px] text-slate-400 mt-1 block">
-                Starts with <code className="font-mono text-slate-600">re_</code>. Securely used by backend services for all customer quote and report dispatches.
-              </span>
+
+              <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                <span className="text-slate-500 shrink-0">Verified sender address (env):</span>
+                <span className="font-mono font-bold text-slate-700 break-all">
+                  {emailStatus?.emailFrom || '—'}
+                </span>
+              </div>
+
+              <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between gap-3">
+                <span className="text-slate-500">Last successful send:</span>
+                <span className="font-mono font-bold text-slate-700">
+                  {emailStatus?.lastSuccessfulSendAt
+                    ? new Date(emailStatus.lastSuccessfulSendAt).toLocaleString('en-GB', { timeZone: 'Europe/London' })
+                    : 'No emails sent yet'}
+                </span>
+              </div>
+
+              <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between gap-3">
+                <span className="text-slate-500">Last 7 days (EmailLog):</span>
+                <span className="font-mono font-bold text-slate-700">
+                  {emailStatus === null
+                    ? 'Loading...'
+                    : emailStatus.totalEmails === 0
+                      ? 'No emails sent yet'
+                      : `Sent: ${emailStatus.sentLast7Days} • Failed: ${emailStatus.failedLast7Days}`}
+                </span>
+              </div>
             </div>
 
-            {/* API Dispatch Info Banner */}
             <div className="p-3 bg-blue-50/70 border border-blue-100 rounded-2xl flex items-start gap-2.5 text-blue-900 text-xs">
               <ShieldCheck className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <span className="font-bold block">Direct Resend REST API Dispatch</span>
-                <p className="text-[11px] text-blue-800 leading-relaxed">
-                  All outbound transactional emails bypass traditional port 587/465 SMTP firewall restrictions, dispatching directly via HTTPS to <code className="font-mono bg-blue-100 px-1 py-0.5 rounded text-blue-900">api.resend.com</code>.
-                </p>
-              </div>
-            </div>
-
-            {/* Last Verification Timestamp */}
-            <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between text-xs">
-              <span className="text-slate-400">Last Verified Dispatch:</span>
-              <span className="font-mono font-bold text-slate-700">{emailConfig.lastVerified || 'Active & Ready'}</span>
+              <p className="text-[11px] text-blue-800 leading-relaxed">
+                API keys (<code className="font-mono bg-blue-100 px-1 py-0.5 rounded text-blue-900">RESEND_API_KEY</code>) are read exclusively from server environment variables and are never stored in the database or exposed in the UI.
+              </p>
             </div>
           </div>
 
@@ -508,13 +517,10 @@ export const AdminSettingsPage = () => {
               setEmailConfig(DEFAULT_EMAIL_CONFIG);
               adminSettingsApi
                 .updateSettings({
-                  resend_api_key: DEFAULT_EMAIL_CONFIG.apiKey,
                   email_from: DEFAULT_EMAIL_CONFIG.fromEmail,
                   from_name: DEFAULT_EMAIL_CONFIG.fromName,
                   reply_to: DEFAULT_EMAIL_CONFIG.replyTo,
                   footer_text: DEFAULT_EMAIL_CONFIG.footerText,
-                  email_status: DEFAULT_EMAIL_CONFIG.status,
-                  email_last_verified: DEFAULT_EMAIL_CONFIG.lastVerified,
                 })
                 .then(() => {
                   addToast({
@@ -602,10 +608,23 @@ export const AdminSettingsPage = () => {
             </div>
 
             <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 space-y-1 font-mono text-[11px] text-slate-600">
-              <div>Sender: <span className="font-bold text-slate-900">{emailConfig.fromName} &lt;{emailConfig.fromEmail}&gt;</span></div>
-              <div>Delivery Engine: <span className="text-slate-900">Resend API (Direct REST HTTPS)</span></div>
-              <div>Subject: <span className="text-slate-900">[Resend Test] NJS Property Group Transactional Delivery</span></div>
+              <div>Sender (env): <span className="font-bold text-slate-900">{emailStatus?.emailFrom || `${emailConfig.fromName} <${emailConfig.fromEmail}>`}</span></div>
+              <div>Provider: <span className="text-slate-900">{emailStatus?.provider || 'not_configured'}</span></div>
+              <div>Subject: <span className="text-slate-900">[Test Email] NJS Property Group Email Delivery Check</span></div>
             </div>
+
+            {testEmailResult && (
+              <div
+                role="status"
+                className={`p-3 rounded-2xl border text-xs font-medium ${
+                  testEmailResult.type === 'success'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                    : 'bg-rose-50 border-rose-200 text-rose-800'
+                }`}
+              >
+                {testEmailResult.message}
+              </div>
+            )}
           </form>
         </Modal>
       )}
