@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { DEMO_USERS } from '../mock/users';
 import { ROLE_NAVIGATION } from '../mock/navigation';
 import { useToast } from '../components/ToastContext';
 import { authApi } from '../api/authApi';
@@ -44,44 +43,8 @@ export const AuthProvider = ({ children }) => {
   const navigate = useNavigate();
   const { addToast } = useToast();
 
-  // Fast role switcher for development/testing if needed
-  const switchRole = useCallback(async (newRole) => {
-    if (newRole === 'customer' && !isClientPortalEnabled()) {
-      return null;
-    }
-    const roleEmailMap = {
-      admin: { email: 'admin@demo.com', pw: 'admin123' },
-      super_admin: { email: 'admin@demo.com', pw: 'admin123' },
-      surveyor: { email: 'surveyor@demo.com', pw: 'surveyor123' },
-      customer: { email: 'customer@demo.com', pw: 'customer123' },
-    };
-    const target = roleEmailMap[newRole] || roleEmailMap.admin;
-    try {
-      const res = await authApi.login(target.email, target.pw);
-      if (res?.token && res?.user) {
-        localStorage.setItem(AUTH_TOKEN_KEY, res.token);
-        const mappedRole = res.user.role === 'ADMIN' ? 'super_admin' : res.user.role.toLowerCase();
-        const userObj = {
-          id: `usr_${res.user.id}`,
-          email: res.user.email,
-          name: res.user.name,
-          role: mappedRole,
-          token: res.token,
-        };
-        setUser(userObj);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(userObj));
-        return userObj;
-      }
-    } catch (err) {
-      console.warn('Role switch API call failed, falling back if demo:', err?.message || err);
-    }
-    const targetUser = DEMO_USERS[target.email];
-    if (targetUser) {
-      setUser(targetUser);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(targetUser));
-      return targetUser;
-    }
-  }, []);
+  // Role switcher disabled for security (all authentication must go through real backend login)
+  const switchRole = useCallback(async () => null, []);
 
   // Helper to determine the role default redirect path
   const getRoleDashboard = useCallback((role) => {
@@ -157,12 +120,10 @@ export const AuthProvider = ({ children }) => {
         apiErr.status === 404 ||
         apiErr.response?.status === 404
       ) {
-        if (!registeredCust) {
-          setIsLoading(false);
-          const notFoundErr = new Error(errMsg || 'No registered account found with this email. Please create an account first.');
-          notFoundErr.isNotRegistered = true;
-          throw notFoundErr;
-        }
+        setIsLoading(false);
+        const notFoundErr = new Error(errMsg || 'No registered account found with this email. Please create an account first.');
+        notFoundErr.isNotRegistered = true;
+        throw notFoundErr;
       }
 
       // If invalid password
@@ -175,65 +136,36 @@ export const AuthProvider = ({ children }) => {
         setIsLoading(false);
         throw new Error(errMsg || 'Invalid email or password. Please verify your credentials.');
       }
-    }
 
-    let matchedUser = null;
-
-    if (backendUser) {
-      const roleLower = (backendUser.role || 'customer').toLowerCase();
-      const mappedRole = roleLower === 'admin' ? 'super_admin' : roleLower;
-      matchedUser = {
-        id: `usr_${backendUser.id}`,
-        email: backendUser.email,
-        name: backendUser.name,
-        role: mappedRole,
-        roleLabel:
-          mappedRole === 'super_admin'
-            ? 'Admin'
-            : mappedRole === 'surveyor'
-            ? (backendUser.surveyorProfile?.accreditation || 'Chartered Surveyor')
-            : 'Property Client',
-        surveyorProfile: backendUser.surveyorProfile || null,
-        company: 'NJS Property Group',
-        phone: backendUser.phone || registeredCust?.phone || '',
-        avatar: backendUser.avatar || null,
-        token: authToken,
-        createdAt: backendUser.createdAt,
-      };
-    } else {
-      // Check demo users fallback with strict password verification
-      const demoUser = DEMO_USERS[trimmedEmail];
-      if (demoUser) {
-        const cleanPw = cleanPassword;
-        const validAdmin = (trimmedEmail === 'admin@demo.com' || trimmedEmail === 'njsadmin@gmail.com') && (cleanPw === 'admin123' || cleanPw === 'password123' || cleanPw === 'Password123!');
-        const validSurveyor = (trimmedEmail === 'surveyor@demo.com' || trimmedEmail === 'njssurveyor@gmail.com') && (cleanPw === 'surveyor123' || cleanPw === 'password123' || cleanPw === 'Password123!');
-        const validCustomer = (trimmedEmail === 'customer@demo.com') && (cleanPw === 'customer123' || cleanPw === 'password123');
-
-        if (!validAdmin && !validSurveyor && !validCustomer) {
-          setIsLoading(false);
-          throw new Error('Invalid password. Please verify your credentials.');
-        }
-        matchedUser = demoUser;
-      }
-
-      // Check registered customers
-      if (!matchedUser && registeredCust) {
-        matchedUser = registeredCust;
-      }
-
-      // If user does not exist in backend, demo users, or registered customers, strictly reject!
-      if (!matchedUser) {
-        setIsLoading(false);
-        const notFoundErr = new Error('No registered account found with this email. Please create an account first.');
-        notFoundErr.isNotRegistered = true;
-        throw notFoundErr;
-      }
-    }
-
-    if (!matchedUser) {
       setIsLoading(false);
-      throw new Error('Invalid email or password. Please verify your credentials.');
+      throw new Error(errMsg || 'Authentication failed. Please try again.');
     }
+
+    if (!backendUser || !authToken) {
+      setIsLoading(false);
+      throw new Error('Authentication failed. Please verify your credentials.');
+    }
+
+    const roleLower = (backendUser.role || 'customer').toLowerCase();
+    const mappedRole = roleLower === 'admin' ? 'super_admin' : roleLower;
+    const matchedUser = {
+      id: `usr_${backendUser.id}`,
+      email: backendUser.email,
+      name: backendUser.name,
+      role: mappedRole,
+      roleLabel:
+        mappedRole === 'super_admin'
+          ? 'Admin'
+          : mappedRole === 'surveyor'
+          ? (backendUser.surveyorProfile?.accreditation || 'Chartered Surveyor')
+          : 'Property Client',
+      surveyorProfile: backendUser.surveyorProfile || null,
+      company: 'NJS Property Group',
+      phone: backendUser.phone || '',
+      avatar: backendUser.avatar || null,
+      token: authToken,
+      createdAt: backendUser.createdAt,
+    };
 
     // ========================================================
     // STRICT PORTAL ROLE ISOLATION
@@ -316,8 +248,8 @@ export const AuthProvider = ({ children }) => {
     phone,
     address,
     postcode,
-    password = 'password123',
-    autoLogin = true,
+    password,
+    autoLogin = false,
   }) => {
     if (!isClientPortalEnabled()) {
       setIsLoading(false);
@@ -337,32 +269,27 @@ export const AuthProvider = ({ children }) => {
         phone,
         address,
         postcode,
-        role: 'CUSTOMER',
       });
       if (res?.user) {
         backendUser = res.user;
+      }
+      if (res?.token) {
         authToken = res.token;
-        if (authToken) {
-          localStorage.setItem(AUTH_TOKEN_KEY, authToken);
-        }
+        localStorage.setItem(AUTH_TOKEN_KEY, authToken);
       }
     } catch (err) {
-      console.warn('Backend registration API note:', err.message);
-      const msg = err.message || '';
-      if (
-        msg.toLowerCase().includes('already exists') ||
-        msg.toLowerCase().includes('existing password') ||
-        msg.toLowerCase().includes('sign in')
-      ) {
-        setIsLoading(false);
-        const existErr = new Error('An account with this email already exists. Please sign in with your password.');
-        existErr.alreadyRegistered = true;
-        throw existErr;
-      }
-      if (err.status && err.status !== 0) {
-        setIsLoading(false);
-        throw err;
-      }
+      setIsLoading(false);
+      throw err;
+    }
+
+    if (!authToken || !autoLogin) {
+      setIsLoading(false);
+      addToast({
+        type: 'success',
+        title: 'Verification Email Sent',
+        message: 'If this email can be registered, check your inbox to activate your account.',
+      });
+      return { pendingVerification: true, email: trimmedEmail };
     }
 
     const newCustomer = {

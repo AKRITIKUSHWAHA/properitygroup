@@ -30,6 +30,10 @@ export const verifyJWT = async (req, res, next) => {
       throw ApiError.unauthorized('Invalid security token payload.');
     }
 
+    if (decoded.purpose) {
+      throw ApiError.unauthorized('Invalid security token purpose.');
+    }
+
     const user = await prisma.user.findUnique({
       where: { id: decoded.id },
       select: {

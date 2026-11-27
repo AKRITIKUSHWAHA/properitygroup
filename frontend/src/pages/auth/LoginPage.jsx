@@ -233,8 +233,8 @@ export const LoginPage = ({ roleProp = null, initialMode = null, initialTab = 'l
       setErrorMessage('Passwords do not match. Please verify both password fields.');
       return;
     }
-    if (regData.password.length < 6) {
-      setErrorMessage('Password must be at least 6 characters long.');
+    if (regData.password.length < 10) {
+      setErrorMessage('Password must be at least 10 characters long.');
       return;
     }
     if (!regData.agreeTerms) {

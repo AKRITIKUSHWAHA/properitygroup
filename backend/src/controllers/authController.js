@@ -5,12 +5,15 @@ import { env } from '../config/env.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { touchUserPresence, clearUserPresence } from '../services/userPresenceService.js';
+import { validatePasswordPolicy } from '../utils/passwordPolicy.js';
+import { generateActivationToken } from '../services/customerUserService.js';
+import { sendPortalActivationEmail } from '../services/emailService.js';
 
 export const register = async (req, res, next) => {
   try {
-    const { name, email, password, role = 'CUSTOMER', phone, address, postcode } = req.body;
+    const { name, email, password, phone } = req.body;
 
-    if (!env.ENABLE_CLIENT_PORTAL_LOGIN && (!role || String(role).toUpperCase() === 'CUSTOMER')) {
+    if (!env.ENABLE_CLIENT_PORTAL_LOGIN) {
       throw ApiError.forbidden('Client portal registration is currently deactivated.');
     }
 
@@ -18,44 +21,35 @@ export const register = async (req, res, next) => {
       throw ApiError.badRequest('Name, email, and password are required');
     }
 
+    validatePasswordPolicy(password);
+
     const cleanEmail = email.toLowerCase().trim();
-    let existingUser = await prisma.user.findUnique({
+    const existingUser = await prisma.user.findUnique({
       where: { email: cleanEmail },
     });
 
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(password, salt);
+    const genericMsg = 'If this email can be registered, check your inbox';
 
     if (existingUser) {
-      // If user already exists in User table, update their password and ensure status ACTIVE
-      existingUser = await prisma.user.update({
-        where: { id: existingUser.id },
-        data: {
-          name: name ? name.trim() : existingUser.name,
-          password: hashedPassword,
-          phone: phone ? String(phone).trim() : existingUser.phone,
-          status: 'ACTIVE',
-        },
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          role: true,
-          phone: true,
-          status: true,
-          createdAt: true,
-        },
-      });
-
-      const token = jwt.sign(
-        { id: existingUser.id, email: existingUser.email, role: existingUser.role },
-        env.JWT_SECRET,
-        { expiresIn: env.JWT_EXPIRES_IN }
-      );
-
-      touchUserPresence(existingUser.id, existingUser.email);
-      return ApiResponse.success(res, { user: existingUser, token }, 'Registration completed successfully');
+      // Never overwrite existing password/status and never return a token.
+      // If an unverified PENDING customer from a lead exists, dispatch activation email.
+      if (existingUser.role === 'CUSTOMER' && existingUser.status === 'PENDING') {
+        try {
+          const activationToken = generateActivationToken(existingUser);
+          await sendPortalActivationEmail({
+            to: cleanEmail,
+            clientName: existingUser.name || name.trim(),
+            activationToken,
+          });
+        } catch (emailErr) {
+          console.error('[register activation email error]:', emailErr.message);
+        }
+      }
+      return ApiResponse.success(res, { pendingVerification: true }, genericMsg);
     }
+
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
 
     const user = await prisma.user.create({
       data: {
@@ -64,7 +58,7 @@ export const register = async (req, res, next) => {
         password: hashedPassword,
         role: 'CUSTOMER',
         phone: phone ? String(phone).trim() : null,
-        status: 'ACTIVE',
+        status: 'PENDING',
       },
       select: {
         id: true,
@@ -77,35 +71,18 @@ export const register = async (req, res, next) => {
       },
     });
 
-    // Link and sync lead details if quotation inquiry was made before registration
     try {
-      await prisma.lead.updateMany({
-        where: { clientEmail: cleanEmail },
-        data: {
-          clientName: user.name,
-          ...(user.phone ? { clientPhone: user.phone } : {}),
-        },
+      const activationToken = generateActivationToken(user);
+      await sendPortalActivationEmail({
+        to: cleanEmail,
+        clientName: user.name,
+        activationToken,
       });
-      await prisma.job.updateMany({
-        where: { clientEmail: cleanEmail },
-        data: {
-          clientId: user.id,
-          clientName: user.name,
-          ...(user.phone ? { clientPhone: user.phone } : {}),
-        },
-      });
-    } catch {
-      // Non-blocking sync
+    } catch (emailErr) {
+      console.error('[register activation email error]:', emailErr.message);
     }
 
-    const token = jwt.sign(
-      { id: user.id, email: user.email, role: user.role },
-      env.JWT_SECRET,
-      { expiresIn: env.JWT_EXPIRES_IN }
-    );
-
-    touchUserPresence(user.id, user.email);
-    return ApiResponse.created(res, { user, token }, 'Registration successful');
+    return ApiResponse.created(res, { pendingVerification: true }, genericMsg);
   } catch (error) {
     next(error);
   }
@@ -122,73 +99,10 @@ export const login = async (req, res, next) => {
       throw ApiError.badRequest('Email and password are required');
     }
 
-    let user = await prisma.user.findUnique({
+    const user = await prisma.user.findUnique({
       where: { email: cleanEmail },
       include: { surveyorProfile: true },
     });
-
-    // Demo account auto-provisioning is strictly disabled in production
-    if (process.env.NODE_ENV !== 'production') {
-      // 1. Auto-provision Admin account if not existing
-      if (!user && (cleanEmail === 'njsadmin@gmail.com' || cleanEmail === 'admin@demo.com')) {
-        try {
-          const salt = await bcrypt.genSalt(10);
-          const hashedPassword = await bcrypt.hash('admin123', salt);
-          user = await prisma.user.create({
-            data: {
-              name: cleanEmail === 'njsadmin@gmail.com' ? 'NJS Operations Admin' : 'Alexander Sterling',
-              email: cleanEmail,
-              password: hashedPassword,
-              role: 'ADMIN',
-              phone: '+44 20 7946 0912',
-              status: 'ACTIVE',
-            },
-          });
-        } catch {
-          user = await prisma.user.findUnique({ where: { email: cleanEmail } });
-        }
-      }
-
-      // 2. Auto-provision Surveyor account if not existing
-      if (!user && (cleanEmail === 'njssurveyor@gmail.com' || cleanEmail === 'surveyor@demo.com')) {
-        try {
-          const salt = await bcrypt.genSalt(10);
-          const hashedPassword = await bcrypt.hash('surveyor123', salt);
-          user = await prisma.user.create({
-            data: {
-              name: 'NJS Lead Surveyor',
-              email: cleanEmail,
-              password: hashedPassword,
-              role: 'SURVEYOR',
-              phone: '+44 7700 900456',
-              status: 'ACTIVE',
-            },
-          });
-        } catch {
-          user = await prisma.user.findUnique({ where: { email: cleanEmail } });
-        }
-      }
-
-      // 3. Auto-provision Demo Customer account if not existing
-      if (!user && cleanEmail === 'customer@demo.com') {
-        try {
-          const salt = await bcrypt.genSalt(10);
-          const hashedPassword = await bcrypt.hash('customer123', salt);
-          user = await prisma.user.create({
-            data: {
-              name: 'Eleanor Vance',
-              email: cleanEmail,
-              password: hashedPassword,
-              role: 'CUSTOMER',
-              phone: '+44 7700 900123',
-              status: 'ACTIVE',
-            },
-          });
-        } catch {
-          user = await prisma.user.findUnique({ where: { email: cleanEmail } });
-        }
-      }
-    }
 
     if (!user) {
       throw ApiError.notFound('No registered account found with this email. Please register your account first.');
@@ -202,30 +116,7 @@ export const login = async (req, res, next) => {
       throw ApiError.forbidden('Your account has been deactivated or blocked by management. Please contact support.');
     }
 
-    let isMatch = await bcrypt.compare(cleanPassword, user.password);
-
-    // Prefill demo password fallback is strictly disabled in production
-    if (!isMatch && process.env.NODE_ENV !== 'production') {
-      if (
-        user.role === 'ADMIN' &&
-        (cleanEmail === 'njsadmin@gmail.com' || cleanEmail === 'admin@demo.com') &&
-        (cleanPassword === 'admin123' || cleanPassword === 'password123' || cleanPassword === 'Password123!')
-      ) {
-        isMatch = true;
-      } else if (
-        user.role === 'SURVEYOR' &&
-        (cleanEmail === 'njssurveyor@gmail.com' || cleanEmail === 'surveyor@demo.com') &&
-        (cleanPassword === 'surveyor123' || cleanPassword === 'password123' || cleanPassword === 'Password123!')
-      ) {
-        isMatch = true;
-      } else if (
-        user.role === 'CUSTOMER' &&
-        cleanEmail === 'customer@demo.com' &&
-        (cleanPassword === 'customer123' || cleanPassword === 'password123')
-      ) {
-        isMatch = true;
-      }
-    }
+    const isMatch = await bcrypt.compare(cleanPassword, user.password);
 
     if (!isMatch) {
       throw ApiError.unauthorized('Invalid password. Please verify your credentials or reset your password.');
@@ -390,9 +281,7 @@ export const activatePortal = async (req, res, next) => {
       throw ApiError.badRequest('Activation token is required.');
     }
 
-    if (!password || password.length < 8) {
-      throw ApiError.badRequest('Password must be at least 8 characters long.');
-    }
+    validatePasswordPolicy(password);
 
     let payload;
     try {
@@ -442,6 +331,16 @@ export const activatePortal = async (req, res, next) => {
         createdAt: true,
       },
     });
+
+    // Link jobs only after email verification / portal activation
+    try {
+      await prisma.job.updateMany({
+        where: { clientEmail: updatedUser.email.toLowerCase().trim(), clientId: null },
+        data: { clientId: updatedUser.id },
+      });
+    } catch {
+      // Non-blocking sync
+    }
 
     const authToken = jwt.sign(
       { id: updatedUser.id, email: updatedUser.email, role: updatedUser.role },
