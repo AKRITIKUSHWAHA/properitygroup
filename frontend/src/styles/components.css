@@ -10323,3 +10323,25 @@ p.mega-action-sub {
     transform: translateY(-50%) !important;
   }
 }
+
+/* Prevent iOS Safari auto-zoom on mobile inputs (must override .compact-quote-form / .hero-card 0.8rem) */
+@media screen and (max-width: 767px) {
+  .hero-card input,
+  .hero-card select,
+  .hero-card textarea,
+  .hero-card .form-input,
+  .hero-card .form-select,
+  .hero-card .form-textarea,
+  .compact-quote-form input,
+  .compact-quote-form select,
+  .compact-quote-form textarea,
+  .compact-quote-form .form-input-compact,
+  .service-quote-sidebar .compact-quote-form .form-input-compact,
+  .service-quote-sidebar .compact-quote-form select.form-input-compact,
+  .form-input-compact,
+  .form-input,
+  .form-select,
+  .form-textarea {
+    font-size: 16px !important;
+  }
+}

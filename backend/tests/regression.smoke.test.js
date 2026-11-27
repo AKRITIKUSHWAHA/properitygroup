@@ -209,19 +209,25 @@ describe('P0 Regression Smoke Tests (Happy Path Across All 9 Flows)', () => {
       .send({});
     expect(completeVisitRes.status).toBe(200);
 
+    const minimalPdf = Buffer.from(
+      '%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n',
+      'utf8'
+    );
+
     const uploadRes = await request(app)
       .post(`/api/v1/surveyor/upload-reports/${createdJobId}`)
       .set('Authorization', `Bearer ${surveyorToken}`)
-      .send({
-        reportPdfUrl: '/uploads/reports/smoke-test-report.pdf',
-        conditionSummary: 'Smoke test inspection completed.',
-      });
+      .attach('reportFile', minimalPdf, {
+        filename: 'smoke-test-report.pdf',
+        contentType: 'application/pdf',
+      })
+      .field('conditionSummary', 'Smoke test inspection completed.');
     expect(uploadRes.status).toBe(200);
 
     const qaRes = await request(app)
       .patch(`/api/v1/reports-and-analytics/${createdJobId}/qa-approve`)
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({});
+      .send({ releaseNow: true });
     expect(qaRes.status).toBe(200);
 
     const custReportsRes = await request(app)
