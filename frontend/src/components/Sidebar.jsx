@@ -222,20 +222,19 @@ export const Sidebar = ({ isOpen, onClose }) => {
 
   return (
     <>
-      {/* Mobile Backdrop (below md) */}
+      {/* Drawer Backdrop (below 1024px) */}
       {isOpen && (
         <div
           onClick={onClose}
-          className="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm md:hidden transition-opacity duration-300"
+          className="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm lg:hidden transition-opacity duration-300"
           aria-hidden="true"
         />
       )}
 
       {/* 
         Sidebar Container:
-        - Mobile (< md): Off-canvas drawer (w-[260px] or w-[280px], translated)
-        - Tablet (md to lg): Icon rail w-16, expands to w-[240px] on hover
-        - Desktop (lg+): Fixed w-[240px] (15rem)
+        - Below 1024px (< lg): Slide-over drawer (w-[270px] sm:w-[280px])
+        - Desktop (1024px+ / lg+): Fixed w-[260px]
       */}
       <aside
         ref={drawerRef}
@@ -246,16 +245,9 @@ export const Sidebar = ({ isOpen, onClose }) => {
         onMouseLeave={() => setIsHovered(false)}
         className={`fixed top-0 bottom-0 left-0 z-50 flex flex-col bg-white text-slate-700 shadow-xl border-r border-slate-300/80 transition-all duration-300 ease-in-out
           ${
-            /* Mobile drawer toggle */
             isOpen
-              ? 'translate-x-0 w-[270px] sm:w-[280px]'
-              : '-translate-x-full md:translate-x-0'
-          }
-          ${
-            /* Tablet icon rail vs hover expansion */
-            isHovered
-              ? 'md:w-[260px] md:z-50'
-              : 'md:w-16 xl:w-[260px]'
+              ? 'translate-x-0 w-[270px] sm:w-[280px] lg:w-[260px]'
+              : '-translate-x-full lg:translate-x-0 lg:w-[260px]'
           }
         `}
       >
@@ -265,9 +257,8 @@ export const Sidebar = ({ isOpen, onClose }) => {
             <img
               src="/images/njs-logo.png"
               alt="NJS Property Group"
-              className={`object-contain transition-all duration-200 shrink-0 ${
-                isHovered ? 'h-14 w-auto' : 'h-10 md:w-11 xl:h-14 xl:w-auto'
-              }`}
+              className={`object-contain transition-all duration-200 shrink-0 ${isHovered ? 'h-14 w-auto' : 'h-10 md:w-11 xl:h-14 xl:w-auto'
+                }`}
               style={{ maxHeight: isHovered ? '56px' : undefined }}
             />
           </div>
@@ -286,7 +277,7 @@ export const Sidebar = ({ isOpen, onClose }) => {
         <div className="flex-1 px-2.5 py-3.5 space-y-1 overflow-y-auto overflow-x-hidden scrollbar-none">
           {menuItems.map((item) => {
             const IconComponent = ICON_MAP[item.icon] || Compass;
-            
+
             // Intelligent active matching for nested routes (e.g. /admin/jobs/:id belongs to survey-jobs)
             const currentPath = location.pathname;
             const isActive =
@@ -304,23 +295,20 @@ export const Sidebar = ({ isOpen, onClose }) => {
                 key={item.id}
                 to={item.path}
                 title={item.name}
-                className={`group relative flex items-center min-h-[44px] rounded-xl text-xs font-semibold transition-all duration-200 px-3 py-2.5 ${
-                  isActive
-                    ? 'bg-[#0B1F4D] text-white shadow-md shadow-[#0B1F4D]/25 font-bold'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-[#0B1F4D]'
-                }`}
+                className={`group relative flex items-center min-h-[44px] rounded-xl text-xs font-semibold transition-all duration-200 px-3 py-2.5 ${isActive
+                  ? 'bg-[#0B1F4D] text-white shadow-md shadow-[#0B1F4D]/25 font-bold'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-[#0B1F4D]'
+                  }`}
               >
                 <div className="flex items-center gap-3 truncate w-full">
                   <IconComponent
-                    className={`w-5 h-5 shrink-0 transition-transform group-hover:scale-105 ${
-                      isActive ? 'text-white' : 'text-slate-400 group-hover:text-[#0B1F4D]'
-                    }`}
+                    className={`w-5 h-5 shrink-0 transition-transform group-hover:scale-105 ${isActive ? 'text-white' : 'text-slate-400 group-hover:text-[#0B1F4D]'
+                      }`}
                   />
                   {/* Name label shown on mobile, desktop, and tablet when hovered */}
                   <span
-                    className={`truncate transition-opacity duration-200 ${
-                      isHovered ? 'md:inline' : 'md:hidden lg:inline'
-                    }`}
+                    className={`truncate transition-opacity duration-200 ${isHovered ? 'md:inline' : 'md:hidden lg:inline'
+                      }`}
                   >
                     {item.name}
                   </span>
@@ -329,19 +317,17 @@ export const Sidebar = ({ isOpen, onClose }) => {
                 {/* Dynamic Message Badge or standard badge */}
                 {item.id === 'messages' && unreadMsgCount > 0 ? (
                   <span
-                    className={`ml-auto px-1.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 transition-opacity bg-blue-600 text-white animate-pulse ${
-                      isHovered ? 'md:inline' : 'md:hidden lg:inline'
-                    }`}
+                    className={`ml-auto px-1.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 transition-opacity bg-blue-600 text-white animate-pulse ${isHovered ? 'md:inline' : 'md:hidden lg:inline'
+                      }`}
                   >
                     {unreadMsgCount}
                   </span>
                 ) : item.badge ? (
                   <span
-                    className={`ml-auto px-1.5 py-0.5 rounded-full text-[9px] font-bold shrink-0 transition-opacity ${
-                      isActive
-                        ? 'bg-white/20 text-white'
-                        : 'bg-slate-100 text-slate-600'
-                    } ${isHovered ? 'md:inline' : 'md:hidden lg:inline'}`}
+                    className={`ml-auto px-1.5 py-0.5 rounded-full text-[9px] font-bold shrink-0 transition-opacity ${isActive
+                      ? 'bg-white/20 text-white'
+                      : 'bg-slate-100 text-slate-600'
+                      } ${isHovered ? 'md:inline' : 'md:hidden lg:inline'}`}
                   >
                     {item.badge}
                   </span>

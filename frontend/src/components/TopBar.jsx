@@ -194,14 +194,14 @@ export const TopBar = ({ onToggleSidebar }) => {
       <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
         <button
           onClick={onToggleSidebar}
-          className="md:hidden p-2 text-slate-700 hover:text-[#0B1F4D] hover:bg-slate-100 rounded-xl transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
+          className="lg:hidden p-2 text-slate-700 hover:text-[#0B1F4D] hover:bg-slate-100 rounded-xl transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
           aria-label="Open navigation menu"
         >
           <Menu className="w-5 h-5" />
         </button>
 
-        {/* Mobile Brand Name (when sidebar is hidden) */}
-        <div className="md:hidden flex items-center gap-1.5 truncate">
+        {/* Mobile/Tablet Brand Name (when sidebar is a drawer below 1024px) */}
+        <div className="lg:hidden flex items-center gap-1.5 truncate">
           <span className="font-extrabold text-xs tracking-tight text-[#0B1F4D] truncate">
             NJS Property Group
           </span>
@@ -213,8 +213,8 @@ export const TopBar = ({ onToggleSidebar }) => {
           <span>INDEPENDENT RICS-ALIGNED SURVEYORS</span>
         </div>
 
-        {/* Global Search Bar (Tablet & Desktop) */}
-        <div className="relative w-full max-w-xs md:max-w-sm lg:max-w-md hidden sm:block" ref={searchContainerRef}>
+        {/* Global Search Bar (Desktop lg+) */}
+        <div className="relative w-full max-w-xs md:max-w-sm lg:max-w-md hidden lg:block" ref={searchContainerRef}>
           <div className="relative">
             <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
               {isSearching ? (

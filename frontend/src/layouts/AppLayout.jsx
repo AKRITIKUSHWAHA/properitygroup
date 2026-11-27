@@ -25,19 +25,19 @@ export const AppLayout = () => {
       <div
         className={
           isMessagesPage
-            ? 'h-screen max-h-screen overflow-hidden bg-[#D5DAE2] flex flex-col antialiased'
-            : 'min-h-screen bg-[#D5DAE2] flex flex-col antialiased'
+            ? 'h-screen max-h-screen overflow-hidden bg-[#D5DAE2] flex flex-col antialiased overflow-x-hidden'
+            : 'min-h-screen bg-[#D5DAE2] flex flex-col antialiased overflow-x-hidden'
         }
       >
         <a href="#portal-main-content" className="skip-link">
           Skip to main content
         </a>
-        {/* Sidebar: Mobile off-canvas drawer / Tablet icon rail (64px) / Desktop 240px */}
+        {/* Sidebar: Slide-over drawer below 1024px / Fixed 260px on lg+ */}
         <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
         {/* Main Content Area */}
         <div
-          className={`flex-1 flex flex-col md:pl-16 xl:pl-[260px] min-w-0 transition-all duration-300 ${
+          className={`flex-1 flex flex-col lg:pl-[260px] min-w-0 w-full transition-all duration-300 ${
             isMessagesPage ? 'h-full max-h-screen overflow-hidden' : ''
           }`}
         >

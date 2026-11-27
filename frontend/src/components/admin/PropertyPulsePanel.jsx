@@ -86,7 +86,7 @@ export function PropertyPulsePanel() {
           type="button"
           onClick={handleIngest}
           disabled={ingesting}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 disabled:opacity-60"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 disabled:opacity-60"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${ingesting ? 'animate-spin' : ''}`} />
           <span>{ingesting ? 'Refreshing...' : 'Refresh Approved Feeds'}</span>
@@ -134,7 +134,7 @@ export function PropertyPulsePanel() {
         <button
           type="submit"
           disabled={publishing}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 disabled:opacity-60"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 disabled:opacity-60"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>{publishing ? 'Publishing...' : 'Publish NJS Commentary'}</span>

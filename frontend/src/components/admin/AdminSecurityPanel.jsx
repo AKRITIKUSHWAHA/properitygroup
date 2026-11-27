@@ -93,13 +93,13 @@ export const AdminSecurityPanel = () => {
       </div>
 
       {/* Invite Admin */}
-      <form onSubmit={handleInvite} className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap gap-2 items-end">
+      <form onSubmit={handleInvite} className="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 items-end">
         <input
           type="text"
           placeholder="Full Name"
           value={inviteName}
           onChange={(e) => setInviteName(e.target.value)}
-          className="px-3 py-1.5 text-xs border rounded-lg bg-white"
+          className="w-full min-w-0 px-3 py-2 text-xs border rounded-lg bg-white"
           required
         />
         <input
@@ -107,20 +107,20 @@ export const AdminSecurityPanel = () => {
           placeholder="Email Address"
           value={inviteEmail}
           onChange={(e) => setInviteEmail(e.target.value)}
-          className="px-3 py-1.5 text-xs border rounded-lg bg-white"
+          className="w-full min-w-0 px-3 py-2 text-xs border rounded-lg bg-white"
           required
         />
         <select
           value={inviteLevel}
           onChange={(e) => setInviteLevel(e.target.value)}
-          className="px-3 py-1.5 text-xs border rounded-lg bg-white"
+          className="w-full min-w-0 px-3 py-2 text-xs border rounded-lg bg-white"
         >
           <option value="STAFF">STAFF (Restricted)</option>
           <option value="OWNER">OWNER (Full Access)</option>
         </select>
         <button
           type="submit"
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0B1F4D] text-white text-xs font-bold cursor-pointer"
+          className="w-full lg:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0B1F4D] text-white text-xs font-bold cursor-pointer"
         >
           <UserPlus className="w-3.5 h-3.5" /> Invite Admin
         </button>

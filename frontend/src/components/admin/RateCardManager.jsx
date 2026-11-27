@@ -120,9 +120,9 @@ export function RateCardManager() {
   };
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 mt-6">
-      <div className="flex items-center justify-between mb-4">
-        <div>
+    <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6 mt-6 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div className="min-w-0">
           <h2 className="text-lg font-bold text-slate-900">Quote Rate Cards &amp; Pricing Rules</h2>
           <p className="text-sm text-slate-500">
             All instant public quotes are computed from these database rate cards. Unmatched properties trigger manual review.
@@ -130,19 +130,19 @@ export function RateCardManager() {
         </div>
       </div>
 
-      <form onSubmit={handleCreateCard} className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-6 p-4 bg-slate-50 rounded-lg border border-slate-200">
+      <form onSubmit={handleCreateCard} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6 p-3 sm:p-4 bg-slate-50 rounded-lg border border-slate-200">
         <input
           type="text"
           placeholder="Service (e.g. RICS Level 2 Home Survey)"
           value={newCard.service}
           onChange={(e) => setNewCard((p) => ({ ...p, service: e.target.value }))}
-          className="px-3 py-2 border border-slate-300 rounded-md text-sm"
+          className="w-full min-w-0 px-3 py-2 border border-slate-300 rounded-md text-sm bg-white"
           required
         />
         <select
           value={newCard.propertyType}
           onChange={(e) => setNewCard((p) => ({ ...p, propertyType: e.target.value }))}
-          className="px-3 py-2 border border-slate-300 rounded-md text-sm"
+          className="w-full min-w-0 px-3 py-2 border border-slate-300 rounded-md text-sm bg-white"
         >
           <option value="all">All Property Types</option>
           <option value="flat">Flat / Apt</option>
@@ -169,7 +169,7 @@ export function RateCardManager() {
             className="w-1/2 px-3 py-2 border border-slate-300 rounded-md text-sm"
           />
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-col sm:flex-row gap-2 min-w-0">
           <input
             type="number"
             step="0.01"
@@ -177,12 +177,12 @@ export function RateCardManager() {
             placeholder="Base Fee Excl. VAT (£)"
             value={newCard.baseFee}
             onChange={(e) => setNewCard((p) => ({ ...p, baseFee: e.target.value }))}
-            className="flex-1 px-3 py-2 border border-slate-300 rounded-md text-sm"
+            className="w-full flex-1 min-w-0 px-3 py-2 border border-slate-300 rounded-md text-sm bg-white"
             required
           />
           <button
             type="submit"
-            className="inline-flex items-center gap-1 px-3 py-2 bg-emerald-700 text-white rounded-md text-sm font-medium hover:bg-emerald-800"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1 px-3 py-2 bg-emerald-700 text-white rounded-md text-sm font-medium hover:bg-emerald-800 shrink-0"
           >
             <Plus size={15} /> Add
           </button>
@@ -247,19 +247,19 @@ export function RateCardManager() {
       )}
 
       <h3 className="text-md font-semibold text-slate-800 mb-2">Pricing Surcharge Rules</h3>
-      <form onSubmit={handleCreateRule} className="grid grid-cols-1 md:grid-cols-5 gap-2 mb-4">
+      <form onSubmit={handleCreateRule} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 mb-4">
         <input
           type="text"
           placeholder="Rule Name"
           value={newRule.name}
           onChange={(e) => setNewRule((p) => ({ ...p, name: e.target.value }))}
-          className="px-3 py-2 border border-slate-300 rounded-md text-sm"
+          className="w-full min-w-0 px-3 py-2 border border-slate-300 rounded-md text-sm bg-white"
           required
         />
         <select
           value={newRule.ruleType}
           onChange={(e) => setNewRule((p) => ({ ...p, ruleType: e.target.value }))}
-          className="px-3 py-2 border border-slate-300 rounded-md text-sm"
+          className="w-full min-w-0 px-3 py-2 border border-slate-300 rounded-md text-sm bg-white"
         >
           <option value="POSTCODE_PREFIX">Postcode Prefix</option>
           <option value="LISTED_BUILDING">Listed Building</option>
@@ -271,17 +271,17 @@ export function RateCardManager() {
           placeholder="Match (e.g. SW1,W1 or 1900)"
           value={newRule.matchValue}
           onChange={(e) => setNewRule((p) => ({ ...p, matchValue: e.target.value }))}
-          className="px-3 py-2 border border-slate-300 rounded-md text-sm"
+          className="w-full min-w-0 px-3 py-2 border border-slate-300 rounded-md text-sm bg-white"
         />
         <select
           value={newRule.surchargeType}
           onChange={(e) => setNewRule((p) => ({ ...p, surchargeType: e.target.value }))}
-          className="px-3 py-2 border border-slate-300 rounded-md text-sm"
+          className="w-full min-w-0 px-3 py-2 border border-slate-300 rounded-md text-sm bg-white"
         >
           <option value="FIXED">Fixed (£)</option>
           <option value="PERCENT">Percent (%)</option>
         </select>
-        <div className="flex gap-2">
+        <div className="flex flex-col sm:flex-row gap-2 min-w-0">
           <input
             type="number"
             step="0.01"
@@ -289,12 +289,12 @@ export function RateCardManager() {
             placeholder="Amount"
             value={newRule.amount}
             onChange={(e) => setNewRule((p) => ({ ...p, amount: e.target.value }))}
-            className="flex-1 px-3 py-2 border border-slate-300 rounded-md text-sm"
+            className="w-full flex-1 min-w-0 px-3 py-2 border border-slate-300 rounded-md text-sm bg-white"
             required
           />
           <button
             type="submit"
-            className="px-3 py-2 bg-slate-800 text-white rounded-md text-sm font-medium hover:bg-slate-900"
+            className="w-full sm:w-auto px-3 py-2 bg-slate-800 text-white rounded-md text-sm font-medium hover:bg-slate-900 shrink-0"
           >
             Add
           </button>
