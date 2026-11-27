@@ -325,8 +325,6 @@ export const AdminReportsPage = () => {
     const list = realSurveyors.map((s) => {
       const assigned = s.assignedJobs || [];
       const completedCount = assigned.filter((j) => (j.stage || '').toUpperCase() === 'COMPLETE' || (j.status || '').toLowerCase() === 'complete').length;
-      const cleanEmail = (s.email || '').toLowerCase().trim();
-      const storedPhone = typeof window !== 'undefined' ? localStorage.getItem(`njs_user_phone_${cleanEmail}`) : null;
 
       return {
         id: `srv-${s.id}`,
@@ -343,7 +341,7 @@ export const AdminReportsPage = () => {
         onTimeRate: completedCount > 0 ? '100%' : '—',
         revenue: completedCount > 0 ? `£${(completedCount * 850).toLocaleString()}` : '£0',
         email: s.email,
-        phone: s.phone || storedPhone || '—',
+        phone: s.phone || '—',
         specialism: s.surveyorProfile?.specialism || 'RICS Level 2, Level 3 & Valuation',
       };
     });

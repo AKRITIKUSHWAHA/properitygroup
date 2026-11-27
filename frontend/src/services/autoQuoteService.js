@@ -76,15 +76,7 @@ export const dispatchAutoQuoteForLead = async (lead, customOverrides = {}) => {
   const propertyAddress = lead.property || lead.location || 'Subject Property, London';
 
   // 2. Fetch active email automation template for Trigger 1 (step-1: Quote)
-  let automations = DEFAULT_EMAIL_AUTOMATIONS;
-  try {
-    const rawAutomations = localStorage.getItem('property_group_email_automations_v1');
-    if (rawAutomations) {
-      automations = JSON.parse(rawAutomations);
-    }
-  } catch (e) {
-    console.warn('Error reading automations storage', e);
-  }
+  const automations = DEFAULT_EMAIL_AUTOMATIONS;
 
   const quoteAutomation = automations.find((a) => a.id === 'step-1' || a.stepIndex === 0) || automations[0];
 
@@ -181,16 +173,7 @@ export const dispatchAutoQuoteForLead = async (lead, customOverrides = {}) => {
     quoteRef: quoteRef,
   };
 
-  try {
-    const existingLogs = JSON.parse(localStorage.getItem('property_group_sent_emails_v1') || '[]');
-    localStorage.setItem(
-      'property_group_sent_emails_v1',
-      JSON.stringify([emailLogRecord, ...existingLogs.slice(0, 49)])
-    );
-    window.dispatchEvent(new Event('property_group_sent_emails_updated'));
-  } catch (err) {
-    console.warn('Error saving sent email log', err);
-  }
+  window.dispatchEvent(new Event('property_group_sent_emails_updated'));
 
   // 6. Update Lead with Green Auto-Quote Badge and Timestamp
   const updatedLead = {
@@ -275,15 +258,7 @@ export const dispatchQuoteAcceptance = async (quoteOrJob, customOverrides = {}) 
   const refNo = quoteOrJob.id || quoteOrJob.refNo || 'QUO-2026-080';
 
   // 1. Fetch active email automations to check Trigger 2 (step-quote-accepted)
-  let automations = DEFAULT_EMAIL_AUTOMATIONS;
-  try {
-    const rawAutomations = localStorage.getItem('property_group_email_automations_v1');
-    if (rawAutomations) {
-      automations = JSON.parse(rawAutomations);
-    }
-  } catch (e) {
-    console.warn('Error reading automations storage', e);
-  }
+  const automations = DEFAULT_EMAIL_AUTOMATIONS;
 
   const acceptanceAutomation =
     automations.find((a) => a.id === 'step-quote-accepted' || a.stepIndex === 10) || automations[1];
@@ -333,16 +308,7 @@ export const dispatchQuoteAcceptance = async (quoteOrJob, customOverrides = {}) 
     jobNo: refNo,
   };
 
-  try {
-    const existingLogs = JSON.parse(localStorage.getItem('property_group_sent_emails_v1') || '[]');
-    localStorage.setItem(
-      'property_group_sent_emails_v1',
-      JSON.stringify([emailLogRecord, ...existingLogs.slice(0, 49)])
-    );
-    window.dispatchEvent(new Event('property_group_sent_emails_updated'));
-  } catch (err) {
-    console.warn('Error saving sent email log', err);
-  }
+  window.dispatchEvent(new Event('property_group_sent_emails_updated'));
 
   // 3. Update in-memory Quotes store: mark as Accepted
   try {
@@ -507,15 +473,7 @@ export const dispatchUnbookedBookingReminder = async (jobOrQuote, customOverride
   const newCount = currentCount + 1;
 
   // 1. Fetch active email automations to check Trigger 3 (step-unbooked-reminder)
-  let automations = DEFAULT_EMAIL_AUTOMATIONS;
-  try {
-    const rawAutomations = localStorage.getItem('property_group_email_automations_v1');
-    if (rawAutomations) {
-      automations = JSON.parse(rawAutomations);
-    }
-  } catch (e) {
-    console.warn('Error reading automations storage', e);
-  }
+  const automations = DEFAULT_EMAIL_AUTOMATIONS;
 
   const reminderAutomation =
     automations.find((a) => a.id === 'step-unbooked-reminder' || a.stepIndex === 11) ||
@@ -588,67 +546,9 @@ Phone: 0333 305 2777 • Email: info@njspropertygroup.com`;
     jobNo: jobNo,
   };
 
-  try {
-    const existingLogs = JSON.parse(localStorage.getItem('property_group_sent_emails_v1') || '[]');
-    localStorage.setItem(
-      'property_group_sent_emails_v1',
-      JSON.stringify([emailLogRecord, ...existingLogs.slice(0, 49)])
-    );
-    window.dispatchEvent(new Event('property_group_sent_emails_updated'));
-  } catch (err) {
-    console.warn('Error saving sent email log', err);
-  }
-
-  // 3. Update Jobs Storage: mark bookingReminderSent: true & count
-  try {
-    const storedJobs = JSON.parse(localStorage.getItem('propertygroup_jobs') || '[]');
-    const updatedJobs = storedJobs.map((j) => {
-      const match =
-        j.id === jobOrQuote.id ||
-        j.jobNo === jobOrQuote.jobNo ||
-        j.jobNo === jobOrQuote.id ||
-        (j.customerEmail && j.customerEmail.toLowerCase().trim() === clientEmail);
-      if (match) {
-        return {
-          ...j,
-          bookingReminderSent: true,
-          bookingReminderCount: newCount,
-          bookingReminderSentAt: formattedTime,
-          lastFollowUpDate: formattedDate,
-        };
-      }
-      return j;
-    });
-    localStorage.setItem('propertygroup_jobs', JSON.stringify(updatedJobs));
-    window.dispatchEvent(new Event('propertygroup_jobs_updated'));
-  } catch (err) {
-    console.warn('Error updating jobs storage on booking reminder', err);
-  }
-
-  // 4. Update CRM Leads: append note if exists
-  try {
-    const storedLeads = JSON.parse(localStorage.getItem('propertygroup_crm_leads_v1') || '[]');
-    const updatedLeads = storedLeads.map((l) => {
-      const match =
-        l.id === jobOrQuote.id ||
-        (l.customerEmail && l.customerEmail.toLowerCase().trim() === clientEmail);
-      if (match) {
-        return {
-          ...l,
-          bookingReminderSent: true,
-          bookingReminderCount: newCount,
-          notes: l.notes
-            ? `${l.notes} • [Unbooked chase reminder (${newCount}/2) sent on ${formattedTime}]`
-            : `Unbooked chase reminder (${newCount}/2) sent on ${formattedTime}`,
-        };
-      }
-      return l;
-    });
-    localStorage.setItem('propertygroup_crm_leads_v1', JSON.stringify(updatedLeads));
-    window.dispatchEvent(new Event('propertygroup_leads_updated'));
-  } catch (err) {
-    console.warn('Error updating leads storage on booking reminder', err);
-  }
+  window.dispatchEvent(new Event('property_group_sent_emails_updated'));
+  window.dispatchEvent(new Event('propertygroup_jobs_updated'));
+  window.dispatchEvent(new Event('propertygroup_leads_updated'));
 
   return {
     success: true,
@@ -664,12 +564,7 @@ Phone: 0333 305 2777 • Email: info@njspropertygroup.com`;
  * for jobs unbooked after 48-72 hours (SurveyBooker Trigger 3 Engine)
  */
 export const scanAndDispatchUnbookedReminders = async (options = { maxReminders: 2, hoursThreshold: 48, forceAll: false }) => {
-  let storedJobs = [];
-  try {
-    storedJobs = JSON.parse(localStorage.getItem('propertygroup_jobs') || '[]');
-  } catch {
-    return { scanned: 0, dispatched: 0, jobs: [] };
-  }
+  const storedJobs = [];
 
   const now = Date.now();
   const dispatchedList = [];
@@ -784,15 +679,7 @@ export const dispatchPostInspectionUpdate = async (jobOrRecord, customOverrides 
   const jobNo = jobOrRecord.jobNo || jobOrRecord.id || 'JOB-2026-080';
 
   // 1. Fetch active email automations (step-5)
-  let automations = DEFAULT_EMAIL_AUTOMATIONS;
-  try {
-    const rawAutomations = localStorage.getItem('property_group_email_automations_v1');
-    if (rawAutomations) {
-      automations = JSON.parse(rawAutomations);
-    }
-  } catch (e) {
-    console.warn('Error reading automations storage', e);
-  }
+  const automations = DEFAULT_EMAIL_AUTOMATIONS;
 
   const inspectionAutomation =
     automations.find((a) => a.id === 'step-5' || a.stepIndex === 4) ||
@@ -861,43 +748,8 @@ Phone: 0333 305 2777 • Email: info@njspropertygroup.com`;
     jobNo: jobNo,
   };
 
-  try {
-    const existingLogs = JSON.parse(localStorage.getItem('property_group_sent_emails_v1') || '[]');
-    localStorage.setItem(
-      'property_group_sent_emails_v1',
-      JSON.stringify([emailLogRecord, ...existingLogs.slice(0, 49)])
-    );
-    window.dispatchEvent(new Event('property_group_sent_emails_updated'));
-  } catch (err) {
-    console.warn('Error saving sent email log', err);
-  }
-
-  // 3. Update Jobs Storage: set inspectionEmailSent: true & timelineStep: 8 (Drafting)
-  try {
-    const storedJobs = JSON.parse(localStorage.getItem('propertygroup_jobs') || '[]');
-    const updatedJobs = storedJobs.map((j) => {
-      const match =
-        j.id === jobOrRecord.id ||
-        j.jobNo === jobOrRecord.jobNo ||
-        j.jobNo === jobOrRecord.id ||
-        (j.customerEmail && j.customerEmail.toLowerCase().trim() === clientEmail);
-      if (match) {
-        return {
-          ...j,
-          status: j.status === 'Completed' ? 'Completed' : 'Drafting',
-          stage: 'PREPARING_REPORT',
-          timelineStep: Math.max(j.timelineStep || 0, 8),
-          inspectionEmailSent: true,
-          inspectionEmailSentAt: formattedTime,
-        };
-      }
-      return j;
-    });
-    localStorage.setItem('propertygroup_jobs', JSON.stringify(updatedJobs));
-    window.dispatchEvent(new Event('propertygroup_jobs_updated'));
-  } catch (err) {
-    console.warn('Error updating jobs storage on post-inspection', err);
-  }
+  window.dispatchEvent(new Event('property_group_sent_emails_updated'));
+  window.dispatchEvent(new Event('propertygroup_jobs_updated'));
 
   return {
     success: true,
@@ -947,15 +799,7 @@ export const dispatchFinalReportReadyEmail = async (jobOrRecord, customOverrides
   const jobNo = jobOrRecord.jobNo || jobOrRecord.id || 'JOB-2026-080';
 
   // 1. Fetch active email automations (step-6)
-  let automations = DEFAULT_EMAIL_AUTOMATIONS;
-  try {
-    const rawAutomations = localStorage.getItem('property_group_email_automations_v1');
-    if (rawAutomations) {
-      automations = JSON.parse(rawAutomations);
-    }
-  } catch (e) {
-    console.warn('Error reading automations storage', e);
-  }
+  const automations = DEFAULT_EMAIL_AUTOMATIONS;
 
   const reportReadyAutomation =
     automations.find((a) => a.id === 'step-6' || a.stepIndex === 5) ||
@@ -1029,48 +873,8 @@ Phone: 0333 305 2777 • Email: info@njspropertygroup.com`;
     jobNo: jobNo,
   };
 
-  try {
-    const existingLogs = JSON.parse(localStorage.getItem('property_group_sent_emails_v1') || '[]');
-    localStorage.setItem(
-      'property_group_sent_emails_v1',
-      JSON.stringify([emailLogRecord, ...existingLogs.slice(0, 49)])
-    );
-    window.dispatchEvent(new Event('property_group_sent_emails_updated'));
-  } catch (err) {
-    console.warn('Error saving sent email log', err);
-  }
-
-  // 3. Mark delivery in localStorage flags
-  localStorage.setItem('propertygroup_delivered', 'true');
-  localStorage.setItem(`propertygroup_delivered_${clientEmail}`, 'true');
-
-  // 4. Update Jobs Storage: set status: 'Completed', timelineStep: 10
-  try {
-    const storedJobs = JSON.parse(localStorage.getItem('propertygroup_jobs') || '[]');
-    const updatedJobs = storedJobs.map((j) => {
-      const match =
-        j.id === jobOrRecord.id ||
-        j.jobNo === jobOrRecord.jobNo ||
-        j.jobNo === jobOrRecord.id ||
-        (j.customerEmail && j.customerEmail.toLowerCase().trim() === clientEmail);
-      if (match) {
-        return {
-          ...j,
-          status: 'Completed',
-          stage: 'COMPLETE',
-          timelineStep: 10,
-          reportReadyEmailSent: true,
-          reportReadyEmailSentAt: formattedTime,
-          deliveredAt: formattedTime,
-        };
-      }
-      return j;
-    });
-    localStorage.setItem('propertygroup_jobs', JSON.stringify(updatedJobs));
-    window.dispatchEvent(new Event('propertygroup_jobs_updated'));
-  } catch (err) {
-    console.warn('Error updating jobs storage on report release', err);
-  }
+  window.dispatchEvent(new Event('property_group_sent_emails_updated'));
+  window.dispatchEvent(new Event('propertygroup_jobs_updated'));
 
   return {
     success: true,
@@ -1125,15 +929,7 @@ export const dispatchBookingConfirmationEmail = async (jobOrBooking, customOverr
   const jobNo = jobOrBooking.jobNo || jobOrBooking.id || 'JOB-2026-080';
 
   // 1. Fetch active email automations (step-4: Booked)
-  let automations = DEFAULT_EMAIL_AUTOMATIONS;
-  try {
-    const rawAutomations = localStorage.getItem('property_group_email_automations_v1');
-    if (rawAutomations) {
-      automations = JSON.parse(rawAutomations);
-    }
-  } catch (e) {
-    console.warn('Error reading automations storage', e);
-  }
+  const automations = DEFAULT_EMAIL_AUTOMATIONS;
 
   const bookingAutomation =
     automations.find((a) => a.id === 'step-4' || a.stepIndex === 3) ||
@@ -1231,26 +1027,7 @@ Head of Residential Surveying | NJS Property Group`;
     jobNo: jobNo,
   };
 
-  try {
-    const existingLogs = JSON.parse(localStorage.getItem('property_group_sent_emails_v1') || '[]');
-    localStorage.setItem(
-      'property_group_sent_emails_v1',
-      JSON.stringify([emailLogRecord, surveyorEmailLog, ...existingLogs.slice(0, 48)])
-    );
-    window.dispatchEvent(new Event('property_group_sent_emails_updated'));
-  } catch (err) {
-    console.warn('Error saving sent email log', err);
-  }
-
-  // 3. Persist flags in localStorage
-  try {
-    localStorage.setItem('propertygroup_booking_confirmed', 'true');
-    if (clientEmail) {
-      localStorage.setItem(`propertygroup_booking_confirmed_${clientEmail}`, 'true');
-    }
-  } catch (err) {
-    console.warn('Failed to persist booking confirmation flag:', err);
-  }
+  window.dispatchEvent(new Event('property_group_sent_emails_updated'));
 
   // 4. Also call backend API to assign surveyor / send backend email if backend job id is known
   try {

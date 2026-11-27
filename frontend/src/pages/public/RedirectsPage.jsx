@@ -92,9 +92,9 @@ export function RedirectsPage() {
     {
       source: '/buying-agent-enquiries',
       code: '301 Permanent',
-      target: '/partners',
-      targetName: 'Partners & Buying Agents Portal',
-      reason: 'Professional buying agents and estate agents routed to Partner Portal.'
+      target: '/contact',
+      targetName: 'Contact & Enquiries',
+      reason: 'Professional buying agents and estate agents routed to Contact & Enquiries.'
     }
   ];
 

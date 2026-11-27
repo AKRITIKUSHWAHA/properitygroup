@@ -106,9 +106,8 @@ export function QuoteRequestForm({ defaultServiceId = '', className = '' }) {
         sourcePage: typeof window !== 'undefined' ? window.location.pathname : '/contact',
       });
 
-      // Cache customer profile in local storage for instantaneous portal access
       const cleanEmail = formData.customerEmail.toLowerCase().trim();
-      const generatedRef = res?.referenceId || `NJS-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+      const generatedRef = res?.referenceId || res?.data?.referenceId || '';
 
       // Check whether customer was already registered with an active user account
       const alreadyRegistered = Boolean(
@@ -116,79 +115,9 @@ export function QuoteRequestForm({ defaultServiceId = '', className = '' }) {
         res?.data?.isExistingUser
       );
 
-      // Save new distinct lead into CRM leads storage
-      try {
-        const storedLeads = JSON.parse(localStorage.getItem('propertygroup_crm_leads_v1') || '[]');
-        const newLeadEntry = {
-          id: generatedRef,
-          reference: generatedRef,
-          customerName: formData.customerName || 'Private Client',
-          clientName: formData.customerName || 'Private Client',
-          customer: formData.customerName || 'Private Client',
-          customerEmail: cleanEmail,
-          clientEmail: cleanEmail,
-          customerPhone: formData.customerPhone || '',
-          property: formData.propertyAddress || formData.propertyLocation || '',
-          location: formData.propertyPostcode || '',
-          postcode: formData.propertyPostcode || '',
-          enquiry: serviceName || 'Homebuyer Survey — Level 2',
-          surveyType: serviceName || 'Homebuyer Survey — Level 2',
-          serviceType: serviceName || 'Homebuyer Survey — Level 2',
-          propertyType: formData.propertyType || '',
-          status: 'New',
-          stage: 'NEW',
-          source: 'Website Quote Form',
-          createdAt: new Date().toISOString(),
-        };
-        localStorage.setItem('propertygroup_crm_leads_v1', JSON.stringify([newLeadEntry, ...storedLeads.filter(l => l.id !== generatedRef)]));
-        // Remove email from deleted keys so it immediately appears in Admin Users & Roles
-        try {
-          const rawDel = localStorage.getItem('propertygroup_deleted_user_keys') || '[]';
-          const cleaned = JSON.parse(rawDel).filter((k) => String(k).toLowerCase().trim() !== cleanEmail);
-          localStorage.setItem('propertygroup_deleted_user_keys', JSON.stringify(cleaned));
-        } catch (err) {
-          console.warn('Failed to clean deleted user keys cache:', err);
-        }
-        window.dispatchEvent(new Event('propertygroup_leads_updated'));
-        window.dispatchEvent(new Event('propertygroup_users_updated'));
-      } catch (err) {
-        console.warn('Failed to cache quote lead locally:', err);
-      }
-
-      // Create new fresh job entry (Step 1 Enquiry) in customer jobs storage
-      try {
-        const storedJobs = JSON.parse(localStorage.getItem('propertygroup_jobs') || '[]');
-        const newJobEntry = {
-          id: generatedRef,
-          jobNo: generatedRef,
-          customer: formData.customerName,
-          customerEmail: cleanEmail,
-          customerPhone: formData.customerPhone || '',
-          surveyType: serviceName,
-          property: formData.propertyAddress || formData.propertyLocation || '',
-          location: formData.propertyPostcode || '',
-          postcode: formData.propertyPostcode || '',
-          surveyor: 'Pending Allocation',
-          surveyorId: null,
-          status: 'Enquiry',
-          stage: 'ENQUIRY',
-          termsStatus: 'Pending',
-          paymentStatus: 'Pending',
-          timelineStep: 1,
-          date: 'Date: TBD',
-          timeSlot: 'Time: TBD',
-          accessNotes: formData.additionalNotes || 'Customer online quote enquiry',
-          createdAt: new Date().toISOString(),
-          isNewInstruction: true,
-        };
-        // Prepend new job so it is the active one, keeping previous jobs in history
-        const updatedJobs = [newJobEntry, ...storedJobs.filter(j => j.id !== generatedRef)];
-        localStorage.setItem('propertygroup_jobs', JSON.stringify(updatedJobs));
-        localStorage.setItem(`propertygroup_active_job_${cleanEmail}`, generatedRef);
-        window.dispatchEvent(new Event('propertygroup_jobs_updated'));
-      } catch (err) {
-        console.warn('Failed to cache quote job locally:', err);
-      }
+      window.dispatchEvent(new Event('propertygroup_leads_updated'));
+      window.dispatchEvent(new Event('propertygroup_users_updated'));
+      window.dispatchEvent(new Event('propertygroup_jobs_updated'));
 
       const receipt = {
         timestamp: res?.timestamp || new Date().toISOString(),

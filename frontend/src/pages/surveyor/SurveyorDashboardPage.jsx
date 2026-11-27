@@ -158,35 +158,20 @@ export const SurveyorDashboardPage = () => {
     return () => clearInterval(timer);
   }, [primaryJob?.inspectedAt]);
 
-  // Photo & Note Upload State (DB-backed via AuditLog, with localStorage fallback)
+  // Photo & Note Upload State (DB-backed via AuditLog / siteEvidence)
   const [capturedPhotos, setCapturedPhotos] = useState(() => {
     if (Array.isArray(primaryJob?.siteEvidence) && primaryJob.siteEvidence.length > 0) {
       return primaryJob.siteEvidence;
     }
-    if (!primaryJob?.id) return [];
-    try {
-      const saved = localStorage.getItem(`surveyor_photos_${primaryJob.id}`);
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
+    return [];
   });
 
   useEffect(() => {
     if (!primaryJob?.id) return;
     if (Array.isArray(primaryJob.siteEvidence) && primaryJob.siteEvidence.length > 0) {
       setCapturedPhotos(primaryJob.siteEvidence);
-      return;
-    }
-    try {
-      const saved = localStorage.getItem(`surveyor_photos_${primaryJob.id}`);
-      if (saved) {
-        setCapturedPhotos(JSON.parse(saved));
-      } else {
-        setCapturedPhotos([]);
-      }
-    } catch (err) {
-      console.warn('Failed to load saved surveyor photos:', err);
+    } else {
+      setCapturedPhotos([]);
     }
   }, [primaryJob?.id, primaryJob?.siteEvidence]);
 
@@ -381,16 +366,9 @@ export const SurveyorDashboardPage = () => {
 
     const updated = [savedPhoto, ...capturedPhotos];
     setCapturedPhotos(updated);
-    try {
-      localStorage.setItem(`surveyor_photos_${primaryJob.id}`, JSON.stringify(updated));
-    } catch (err) {
-      console.warn('Failed to persist surveyor photos:', err);
-    }
 
     setIsPhotoModalOpen(false);
     setDefectNote('');
-
-    localStorage.setItem(`propertygroup_drafting_${primaryJob.id}`, 'true');
 
     if (primaryJob.id) {
       updateJob(primaryJob.id, {

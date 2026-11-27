@@ -30,16 +30,7 @@ const DEFAULT_EMAIL_CONFIG = {
 export const AdminSettingsPage = () => {
   const { addToast } = useToast();
 
-  // Load Resend email config from localStorage or defaults
-  const [emailConfig, setEmailConfig] = useState(() => {
-    try {
-      const saved = localStorage.getItem('propertygroup_resend_settings') || localStorage.getItem('propertygroup_smtp_settings');
-      if (saved) return { ...DEFAULT_EMAIL_CONFIG, ...JSON.parse(saved), provider: 'resend' };
-    } catch (e) {
-      console.error(e);
-    }
-    return DEFAULT_EMAIL_CONFIG;
-  });
+  const [emailConfig, setEmailConfig] = useState(DEFAULT_EMAIL_CONFIG);
 
   const [showPassword, setShowPassword] = useState(false);
   const [isTestModalOpen, setIsTestModalOpen] = useState(false);
@@ -87,13 +78,6 @@ export const AdminSettingsPage = () => {
         message: 'Sender Email Address is a mandatory field.',
       });
       return;
-    }
-
-    try {
-      localStorage.setItem('propertygroup_resend_settings', JSON.stringify(emailConfig));
-      localStorage.setItem('propertygroup_smtp_settings', JSON.stringify(emailConfig));
-    } catch (err) {
-      console.error(err);
     }
 
     // Sync with backend API
@@ -151,12 +135,6 @@ export const AdminSettingsPage = () => {
         lastVerified: verifiedTimestamp,
       };
 
-      try {
-        localStorage.setItem('propertygroup_resend_settings', JSON.stringify(updated));
-        localStorage.setItem('propertygroup_smtp_settings', JSON.stringify(updated));
-      } catch (err) {
-        console.error(err);
-      }
       setEmailConfig(updated);
 
       adminSettingsApi
@@ -375,8 +353,6 @@ export const AdminSettingsPage = () => {
             type="button"
             onClick={() => {
               setEmailConfig(DEFAULT_EMAIL_CONFIG);
-              localStorage.setItem('propertygroup_resend_settings', JSON.stringify(DEFAULT_EMAIL_CONFIG));
-              localStorage.setItem('propertygroup_smtp_settings', JSON.stringify(DEFAULT_EMAIL_CONFIG));
               adminSettingsApi
                 .updateSettings({
                   resend_api_key: DEFAULT_EMAIL_CONFIG.apiKey,

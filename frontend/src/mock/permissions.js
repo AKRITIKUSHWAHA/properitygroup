@@ -108,32 +108,15 @@ export const MENU_DESCRIPTIONS = {
   'specimen-report': 'Buyer sample RICS PDF specimen survey report download for estate agency clients.',
 };
 
-// Retrieve stored permissions or initialize with defaults
-export const getStoredPermissions = () => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      return {
-        ...DEFAULT_ROLE_PERMISSIONS,
-        ...parsed,
-        super_admin: { ...DEFAULT_ROLE_PERMISSIONS.super_admin, ...(parsed.super_admin || parsed.admin || {}) },
-        admin: { ...DEFAULT_ROLE_PERMISSIONS.admin, ...(parsed.admin || parsed.super_admin || {}) },
-        surveyor: { ...DEFAULT_ROLE_PERMISSIONS.surveyor, ...(parsed.surveyor || {}) },
-        customer: { ...DEFAULT_ROLE_PERMISSIONS.customer, ...(parsed.customer || {}) },
-        partner: { ...DEFAULT_ROLE_PERMISSIONS.partner, ...(parsed.partner || {}) },
-      };
-    }
-  } catch {
-    // ignore
-  }
-  return DEFAULT_ROLE_PERMISSIONS;
-};
+let inMemoryPermissions = { ...DEFAULT_ROLE_PERMISSIONS };
 
-// Save permissions to localStorage and trigger global sync + backend DB persistence
+// Retrieve in-memory permissions (synced from backend DB)
+export const getStoredPermissions = () => inMemoryPermissions;
+
+// Save permissions in-memory and trigger global sync + backend DB persistence
 export const persistPermissions = (newPermissions, syncBackend = true) => {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(newPermissions));
+    inMemoryPermissions = newPermissions;
     window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: newPermissions }));
     if (syncBackend) {
       adminUsersAndRolesApi.updatePermissions(newPermissions).catch((err) => {
@@ -165,21 +148,19 @@ export const useRolePermissions = () => {
             admin: { ...DEFAULT_ROLE_PERMISSIONS.admin, ...(serverPerms.admin || serverPerms.super_admin || {}) },
             surveyor: { ...DEFAULT_ROLE_PERMISSIONS.surveyor, ...(serverPerms.surveyor || {}) },
             customer: { ...DEFAULT_ROLE_PERMISSIONS.customer, ...(serverPerms.customer || {}) },
-            partner: { ...DEFAULT_ROLE_PERMISSIONS.partner, ...(serverPerms.partner || {}) },
           };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+          inMemoryPermissions = merged;
           setPermissions(merged);
         }
       })
       .catch(() => {
-        // Silently fallback to localStorage on network issue or guest mode
+        // Keep defaults on network issue or guest mode
       });
 
     const handleUpdate = () => {
       setPermissions(getStoredPermissions());
     };
     window.addEventListener(EVENT_NAME, handleUpdate);
-    window.addEventListener('storage', handleUpdate);
     return () => {
       isMounted = false;
       window.removeEventListener(EVENT_NAME, handleUpdate);

@@ -249,11 +249,7 @@ export const CustomerTermsPage = () => {
            (userName && (lName === userName || lName.includes(userName)));
   });
 
-  let regUser = {};
-  try {
-    const registered = JSON.parse(localStorage.getItem('property_group_registered_customers') || '{}');
-    regUser = registered[userEmail] || {};
-  } catch (err) { console.warn('Customer local state note:', err); }
+  const regUser = {};
 
   const leadTotal = userLead?.estimatedValue ? parseFloat(userLead.estimatedValue.replace(/[^0-9.]/g, '')) : null;
   const leadNet = leadTotal ? Math.round((leadTotal / 1.2) * 100) / 100 : null;
@@ -325,15 +321,12 @@ export const CustomerTermsPage = () => {
     currentAgreement?.signed ? 4 : 0
   );
 
-  const storedTermsSigned =
-    localStorage.getItem(`propertygroup_terms_signed_${userEmail}`) === 'true' ||
-    localStorage.getItem(`propertygroup_terms_signed_${userStorageKey}`) === 'true' ||
-    (currentJob?.id && localStorage.getItem(`propertygroup_terms_signed_${currentJob.id}`) === 'true');
+  const storedTermsSigned = Boolean(apiTerm?.signed || currentAgreement?.signed || (currentJob?.timelineStep || 0) >= 4);
 
-  const storedPaymentClaimed =
-    localStorage.getItem(`propertygroup_payment_claimed_${userEmail}`) === 'true' ||
-    localStorage.getItem(`propertygroup_payment_claimed_${userStorageKey}`) === 'true' ||
-    (currentJob?.id && localStorage.getItem(`propertygroup_payment_claimed_${currentJob.id}`) === 'true');
+  const storedPaymentClaimed = Boolean(
+    apiTerm?.job?.invoices?.some((i) => ['CLAIMED', 'PAID'].includes(String(i.status || '').toUpperCase())) ||
+    ['CLAIMED', 'PAID'].includes(String(currentJob?.paymentStatus || '').toUpperCase())
+  );
 
   // Once terms are actually signed in DB/local or job has moved past booking, mark signed.
   // Never auto-mark signed solely because payment/stage is 5 if apiTerm explicitly reports signed: false!
@@ -393,20 +386,8 @@ export const CustomerTermsPage = () => {
   const [signatureType, setSignatureType] = useState('typed'); // 'typed' | 'drawn'
   const [typedName, setTypedName] = useState(currentUser?.name || currentJob?.customer || '');
 
-  const [savedSignatureDataUrl, setSavedSignatureDataUrl] = useState(() => {
-    try {
-      return localStorage.getItem(`propertygroup_user_signature_${userStorageKey}`) || currentAgreement?.signatureValue || '';
-    } catch {
-      return currentAgreement?.signatureValue || '';
-    }
-  });
-  const [savedSignatureType, setSavedSignatureType] = useState(() => {
-    try {
-      return localStorage.getItem(`propertygroup_user_sig_type_${userStorageKey}`) || currentAgreement?.signatureType || 'typed';
-    } catch {
-      return currentAgreement?.signatureType || 'typed';
-    }
-  });
+  const [savedSignatureDataUrl, setSavedSignatureDataUrl] = useState(() => currentAgreement?.signatureValue || '');
+  const [savedSignatureType, setSavedSignatureType] = useState(() => currentAgreement?.signatureType || 'typed');
 
   // Canvas ref for drawn signature
   const canvasRef = useRef(null);
@@ -511,22 +492,12 @@ export const CustomerTermsPage = () => {
 
     setSavedSignatureDataUrl(capturedSignature);
     setSavedSignatureType(signatureType);
-    try {
-      localStorage.setItem(`propertygroup_user_signature_${userStorageKey}`, capturedSignature);
-      localStorage.setItem(`propertygroup_user_sig_type_${userStorageKey}`, signatureType);
-    } catch (err) { console.warn('Customer local state note:', err); }
 
-    // Immediately execute terms in state & storage so Step 4 registers immediately
+    // Immediately execute terms in state so Step 4 registers immediately
     const nowSignDate = new Date().toLocaleDateString('en-GB');
     const nowSignTime = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     const nowSignString = `${nowSignDate}, ${nowSignTime}`;
     const generatedAuditCode = `DOC-ESIGN-${Math.floor(10000 + Math.random() * 89999)}-VERIFIED`;
-
-    localStorage.setItem(`propertygroup_terms_signed_${userStorageKey}`, 'true');
-    localStorage.setItem(`propertygroup_terms_signed_date_${userStorageKey}`, nowSignString);
-    if (userEmail) {
-      localStorage.setItem(`propertygroup_terms_signed_${userEmail}`, 'true');
-    }
 
     if (currentAgreement?.id) {
       markAgreementSigned(currentAgreement.id, {
@@ -670,12 +641,6 @@ export const CustomerTermsPage = () => {
       const nowString = `${new Date().toLocaleDateString('en-GB')}, ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
       const generatedAuditCode = `DOC-ESIGN-${Math.floor(10000 + Math.random() * 89999)}-VERIFIED`;
 
-      // Persist payment claim so navigation maintains confirmed/payment state
-      localStorage.setItem(`propertygroup_payment_claimed_${userStorageKey}`, 'true');
-      if (userEmail) {
-        localStorage.setItem(`propertygroup_payment_claimed_${userEmail}`, 'true');
-      }
-
       // 1. Update in useTerms store
       if (currentAgreement?.id) {
         markAgreementSigned(currentAgreement.id, {
@@ -770,31 +735,6 @@ export const CustomerTermsPage = () => {
           },
         });
       }
-
-      // 3. Update quotes repository
-      try {
-        const storedQuotes = JSON.parse(localStorage.getItem('propertygroup_quotes') || '[]');
-        const updatedQuotes = storedQuotes.map((q) => {
-          if ((q.clientEmail || '').toLowerCase().trim() === userEmail || (q.client || '').toLowerCase().trim() === userName) {
-            return { ...q, termsStatus: 'Signed', paymentStatus: 'Claimed (Verification Pending)', timelineStep: 5 };
-          }
-          return q;
-        });
-        localStorage.setItem('propertygroup_quotes', JSON.stringify(updatedQuotes));
-      } catch (err) { console.warn('Customer local state note:', err); }
-
-      // 4. Update leads repository to Converted
-      try {
-        const storedLeads = JSON.parse(localStorage.getItem('propertygroup_crm_leads_v1') || '[]');
-        const updatedLeads = storedLeads.map((l) => {
-          if ((l.customerEmail || l.clientEmail || '').toLowerCase().trim() === userEmail || (l.customerName || l.clientName || '').toLowerCase().trim() === userName) {
-            return { ...l, status: 'Converted', termsStatus: 'Signed', paymentStatus: 'Claimed (Verification Pending)' };
-          }
-          return l;
-        });
-        localStorage.setItem('propertygroup_crm_leads_v1', JSON.stringify(updatedLeads));
-        window.dispatchEvent(new Event('propertygroup_leads_updated'));
-      } catch (err) { console.warn('Customer local state note:', err); }
 
       window.dispatchEvent(new Event('propertygroup_jobs_updated'));
       window.dispatchEvent(new Event('propertygroup_agreements_updated'));
@@ -909,9 +849,7 @@ export const CustomerTermsPage = () => {
     }) ||
     (currentJob && (currentJob.quoteStatus === 'Accepted' || currentJob.status === 'Accepted' || currentJob.stage === 'accepted' || currentJob.termsStatus === 'Signed' || (currentJob.timelineStep && currentJob.timelineStep >= 3))) ||
     (userQuote && (userQuote.status === 'Accepted' || userQuote.status === 'ACCEPTED' || userQuote.isAccepted || userQuote.termsStatus === 'Signed')) ||
-    (userLead && (userLead.status === 'Converted' || userLead.quoteAccepted)) ||
-    (userEmail && localStorage.getItem(`propertygroup_quote_accepted_${userEmail}`) === 'true') ||
-    (userStorageKey && localStorage.getItem(`propertygroup_quote_accepted_${userStorageKey}`) === 'true')
+    (userLead && (userLead.status === 'Converted' || userLead.quoteAccepted))
   );
 
   if (!isAcceptedQuote) {
@@ -1679,13 +1617,6 @@ export const CustomerBookingsPage = () => {
       updateJob(bookingModalJob.id, payload);
     }
 
-    if (userEmail) {
-      localStorage.setItem(`propertygroup_booking_confirmed_${userEmail}`, 'true');
-    }
-    if (bookingModalJob.id) {
-      localStorage.setItem(`propertygroup_booking_confirmed_${bookingModalJob.id}`, 'true');
-    }
-
     // Persist appointment booking in Backend DB (advances stage to BOOKED / Step 6)
     try {
       const targetRef = bookingModalJob.dbId || bookingModalJob.jobNo || bookingModalJob.id;
@@ -1699,17 +1630,7 @@ export const CustomerBookingsPage = () => {
       }
     } catch (err) { console.warn('Customer local state note:', err); }
 
-    try {
-      const storedJobs = JSON.parse(localStorage.getItem('propertygroup_jobs') || '[]');
-      const updatedJobs = storedJobs.map((j) => {
-        if (j.id === bookingModalJob.id) {
-          return { ...j, ...payload };
-        }
-        return j;
-      });
-      localStorage.setItem('propertygroup_jobs', JSON.stringify(updatedJobs));
-      window.dispatchEvent(new Event('propertygroup_jobs_updated'));
-    } catch (err) { console.warn('Customer local state note:', err); }
+    window.dispatchEvent(new Event('propertygroup_jobs_updated'));
 
     addToast({
       type: 'success',
@@ -1884,23 +1805,8 @@ export const CustomerQuotationsPage = () => {
   const [acceptedSuccessQuote, setAcceptedSuccessQuote] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  // Sync with live quote updates across tabs & local storage
+  // Sync with live quote updates across tabs
   useEffect(() => {
-    // Clean up any stale dummy fallback quotes from localStorage
-    try {
-      const rawQuotes = JSON.parse(localStorage.getItem('propertygroup_quotes') || '[]');
-      if (Array.isArray(rawQuotes)) {
-        const cleaned = rawQuotes.filter((q) => {
-          const prop = (q.property || '').toLowerCase();
-          const ref = String(q.id || '').toLowerCase();
-          return !prop.includes('hyderabad') && !prop.includes('gh12aa') && ref !== 'quo-2026-880';
-        });
-        if (cleaned.length !== rawQuotes.length) {
-          localStorage.setItem('propertygroup_quotes', JSON.stringify(cleaned));
-        }
-      }
-    } catch (err) { console.warn('Customer local state note:', err); }
-
     const handleSync = () => setRefreshKey((k) => k + 1);
     window.addEventListener('propertygroup_quotes_updated', handleSync);
     window.addEventListener('propertygroup_jobs_updated', handleSync);
@@ -1926,38 +1832,16 @@ export const CustomerQuotationsPage = () => {
   let userEmail = (user?.email || '').toLowerCase().trim();
   let userName = (user?.name || '').toLowerCase().trim();
 
-  // If email missing from user session, recover from URL or registered customers
+  // If email missing from user session, recover from URL
   const urlEmail = searchParams.get('email');
   if (urlEmail && !userEmail) {
     userEmail = urlEmail.toLowerCase().trim();
   }
 
-  if (!userEmail && userName) {
-    try {
-      const reg = JSON.parse(localStorage.getItem('property_group_registered_customers') || '{}');
-      const found = Object.values(reg).find((c) => (c.name || '').toLowerCase().trim() === userName);
-      if (found?.email) userEmail = found.email.toLowerCase().trim();
-    } catch (err) { console.warn('Customer local state note:', err); }
-  }
-
   const isDemo = userEmail === 'customer@demo.com';
 
-  // Read latest quotes from localStorage for instant reactive feedback
-  let effectiveStoredQuotes = storedQuotes;
-  try {
-    const rawQuotes = JSON.parse(localStorage.getItem('propertygroup_quotes') || '[]');
-    if (Array.isArray(rawQuotes) && rawQuotes.length > 0) {
-      effectiveStoredQuotes = rawQuotes;
-    }
-  } catch (err) { console.warn('Customer local state note:', err); }
-
-  let effectiveJobs = jobs;
-  try {
-    const rawJobs = JSON.parse(localStorage.getItem('propertygroup_jobs') || '[]');
-    if (Array.isArray(rawJobs) && rawJobs.length > 0) {
-      effectiveJobs = rawJobs;
-    }
-  } catch (err) { console.warn('Customer local state note:', err); }
+  const effectiveStoredQuotes = storedQuotes;
+  const effectiveJobs = jobs;
 
   const myJobs = effectiveJobs
     .filter((j) => isJobForCustomer(j, user))
@@ -2247,11 +2131,7 @@ export const CustomerQuotationsPage = () => {
 
       const result = await dispatchQuoteAcceptance(payload);
 
-      try {
-        localStorage.setItem(`propertygroup_quote_accepted_${userEmail}`, 'true');
-        localStorage.setItem('propertygroup_quote_accepted', 'true');
-        window.dispatchEvent(new Event('propertygroup_agreements_updated'));
-      } catch (err) { console.warn('Customer local state note:', err); }
+      window.dispatchEvent(new Event('propertygroup_agreements_updated'));
 
       addToast({
         type: 'success',
@@ -2387,11 +2267,7 @@ export const CustomerQuotationsPage = () => {
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                       <button
                         onClick={() => {
-                          try {
-                            localStorage.setItem(`propertygroup_quote_accepted_${userEmail}`, 'true');
-                            localStorage.setItem('propertygroup_quote_accepted', 'true');
-                            window.dispatchEvent(new Event('propertygroup_agreements_updated'));
-                          } catch (err) { console.warn('Customer local state note:', err); }
+                          window.dispatchEvent(new Event('propertygroup_agreements_updated'));
                           navigate('/customer/terms-to-sign', {
                             state: {
                               quoteId: q.id,
@@ -2459,11 +2335,7 @@ export const CustomerQuotationsPage = () => {
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       onClick={() => {
-                        try {
-                          localStorage.setItem(`propertygroup_quote_accepted_${userEmail}`, 'true');
-                          localStorage.setItem('propertygroup_quote_accepted', 'true');
-                          window.dispatchEvent(new Event('propertygroup_agreements_updated'));
-                        } catch (err) { console.warn('Customer local state note:', err); }
+                        window.dispatchEvent(new Event('propertygroup_agreements_updated'));
                         navigate('/customer/terms-to-sign', {
                           state: {
                             quoteId: q.id,
@@ -2769,9 +2641,7 @@ export const CustomerInvoicesPage = () => {
         apiTracking?.currentStage === 'COMPLETE' ||
         (apiTracking?.currentStep || 0) >= 10 ||
         j.status === 'Completed' ||
-        j.status === 'Delivered' ||
-        (uEmail && localStorage.getItem(`propertygroup_delivered_${uEmail}`) === 'true') ||
-        (jRef && localStorage.getItem(`propertygroup_delivered_${jRef}`) === 'true');
+        j.status === 'Delivered';
 
       // In RICS standards, once an instruction is booked, inspected, or delivered (Stage 5+), payment is settled & cleared
       const isPaid =
@@ -2779,9 +2649,7 @@ export const CustomerInvoicesPage = () => {
         apiTracking?.currentStage === 'COMPLETE' ||
         (apiTracking?.currentStep || 0) >= 5 ||
         j.paymentStatus === 'Paid' ||
-        isJobDone ||
-        (uEmail && localStorage.getItem(`propertygroup_payment_paid_${uEmail}`) === 'true') ||
-        (jRef && localStorage.getItem(`propertygroup_payment_paid_${jRef}`) === 'true');
+        isJobDone;
 
       const isClaimed =
         !isPaid &&
@@ -2818,14 +2686,11 @@ export const CustomerInvoicesPage = () => {
   const balanceDue = totalInvoiced - totalSettled;
 
   const handleDownloadInvoice = (inv) => {
-    const userStorageKey = (user?.email || 'guest').toLowerCase().trim();
-    const storedSig = localStorage.getItem(`propertygroup_user_signature_${userStorageKey}`);
-    const storedSigType = localStorage.getItem(`propertygroup_user_sig_type_${userStorageKey}`);
     const relatedAgr = agreements.find(
       (a) => a.jobNo === inv.jobRef || a.client === user?.name || a.signerEmail === user?.email
     );
-    const signatureVal = relatedAgr?.signatureValue || storedSig || null;
-    const signatureType = relatedAgr?.signatureType || storedSigType || (signatureVal?.startsWith('data:image') ? 'drawn' : 'typed');
+    const signatureVal = relatedAgr?.signatureValue || null;
+    const signatureType = relatedAgr?.signatureType || (signatureVal?.startsWith('data:image') ? 'drawn' : 'typed');
 
     downloadInvoicePDF({
       invoiceNo: inv.invNo,
@@ -2887,25 +2752,7 @@ export const CustomerInvoicesPage = () => {
         ],
       });
 
-      // 2. Also update localStorage so all tabs reflect immediately
-      try {
-        const storedJobs = JSON.parse(localStorage.getItem('propertygroup_jobs') || '[]');
-        const updatedJobs = storedJobs.map((j) => {
-          if (j.id === settlingInvoice.jobRef) {
-            return {
-              ...j,
-              paymentStatus: 'Claimed (Verification Pending)',
-              paymentMethod: 'Bank Transfer (BACS Faster Payments)',
-              transferReference: transferProofRef || '',
-              canBook: true,
-              timelineStep: 5,
-            };
-          }
-          return j;
-        });
-        localStorage.setItem('propertygroup_jobs', JSON.stringify(updatedJobs));
-        window.dispatchEvent(new Event('propertygroup_jobs_updated'));
-      } catch (err) { console.warn('Customer local state note:', err); }
+      window.dispatchEvent(new Event('propertygroup_jobs_updated'));
 
       setIsProcessing(false);
       setSettlingInvoice(null);
@@ -3353,12 +3200,10 @@ export const CustomerInvoicesPage = () => {
               </div>
               <div>
                 {(() => {
-                  const userStorageKey = (user?.email || 'guest').toLowerCase().trim();
-                  const storedSig = localStorage.getItem(`propertygroup_user_signature_${userStorageKey}`);
                   const relatedAgr = agreements.find(
                     (a) => a.jobNo === viewingReceipt.jobRef || a.client === user?.name || a.signerEmail === user?.email
                   );
-                  const sig = relatedAgr?.signatureValue || storedSig;
+                  const sig = relatedAgr?.signatureValue || null;
                   if (sig && sig.startsWith('data:image')) {
                     return (
                       <img
@@ -3711,62 +3556,7 @@ export const CustomerTrackSurveyPage = () => {
       const dashPayload = dashRes.status === 'fulfilled' ? (dashRes.value?.activeJob ? dashRes.value : (dashRes.value?.data || dashRes.value)) : null;
       if (dashPayload?.activeJob) {
         setApiDashboardJob(dashPayload.activeJob);
-        try {
-          const storedJobs = JSON.parse(localStorage.getItem('propertygroup_jobs') || '[]');
-          const ref = dashPayload.activeJob.reference || dashPayload.activeJob.id;
-          const idx = storedJobs.findIndex((j) => j.id === ref || j.jobNo === ref || (userEmail && (j.customerEmail || '').toLowerCase() === userEmail));
-          const step = Math.max(
-            Number(dashPayload.activeJob.timelineStep) || 0,
-            Number(trackPayload?.currentStep) || 0,
-            dashPayload.activeJob.stage === 'ACCEPTED' ? 3 : 1
-          );
-          const parsedTotalFee = parseFloat(String(dashPayload.activeJob.totalFee || dashPayload.stats?.totalFee || '').replace(/[^0-9.]/g, ''));
-          const resolvedApiTotal = dashPayload.activeJob.invoices?.[0]?.total || (!isNaN(parsedTotalFee) && parsedTotalFee > 0 ? parsedTotalFee : null);
-          const resolvedApiBase = dashPayload.activeJob.invoices?.[0]?.subtotal || (resolvedApiTotal ? Math.round((resolvedApiTotal / 1.2) * 100) / 100 : null);
-
-          if (step <= 2 && userEmail) {
-            try {
-              localStorage.removeItem(`propertygroup_quote_accepted_${userEmail}`);
-              localStorage.removeItem(`propertygroup_terms_signed_${userEmail}`);
-              localStorage.removeItem(`propertygroup_payment_claimed_${userEmail}`);
-              localStorage.removeItem(`propertygroup_payment_paid_${userEmail}`);
-              localStorage.removeItem(`propertygroup_booking_confirmed_${userEmail}`);
-            } catch (err) { console.warn('Customer local state note:', err); }
-          }
-
-          const jobObj = {
-            id: ref,
-            jobNo: ref,
-            dbId: dashPayload.activeJob.id,
-            customer: dashPayload.activeJob.clientName || currentUser?.name || 'Customer',
-            clientName: dashPayload.activeJob.clientName || currentUser?.name || 'Customer',
-            customerEmail: userEmail || dashPayload.activeJob.clientEmail || '',
-            clientEmail: userEmail || dashPayload.activeJob.clientEmail || '',
-            property: dashPayload.activeJob.propertyAddress || dashPayload.activeJob.property,
-            propertyAddress: dashPayload.activeJob.propertyAddress || dashPayload.activeJob.property,
-            surveyType: dashPayload.activeJob.serviceType,
-            timelineStep: step,
-            status: dashPayload.activeJob.status || (step >= 3 ? 'Accepted' : 'Enquiry'),
-            stage: dashPayload.activeJob.stage || (step >= 3 ? 'ACCEPTED' : 'ENQUIRY'),
-            termsStatus: dashPayload.activeJob.termsStatus || (step >= 4 ? 'Signed' : 'Pending'),
-            paymentStatus: dashPayload.activeJob.paymentStatus || (step >= 5 ? 'Paid' : 'Pending'),
-            invoices: dashPayload.activeJob.invoices || [],
-            terms: dashPayload.activeJob.terms || [],
-            quote: {
-              total: resolvedApiTotal,
-              baseFee: resolvedApiBase,
-            },
-            totalAmount: resolvedApiTotal,
-            totalFee: dashPayload.activeJob.totalFee || null,
-          };
-          if (idx >= 0) {
-            storedJobs[idx] = { ...storedJobs[idx], ...jobObj };
-          } else {
-            storedJobs.unshift(jobObj);
-          }
-          localStorage.setItem('propertygroup_jobs', JSON.stringify(storedJobs));
-          window.dispatchEvent(new Event('propertygroup_jobs_updated'));
-        } catch (err) { console.warn('Customer local state note:', err); }
+        window.dispatchEvent(new Event('propertygroup_jobs_updated'));
       }
     }).catch((err) => { console.warn('Customer action sync note:', err); });
     };
@@ -3799,9 +3589,7 @@ export const CustomerTrackSurveyPage = () => {
       return p && p !== 'subject property' && !p.startsWith('subject property') && id !== 'QUO-PENDING' && jobNo !== 'QUO-PENDING';
     });
 
-  const [activeJobId, setActiveJobId] = useState(() => {
-    return localStorage.getItem(`propertygroup_active_job_${userEmail}`) || myCustomerJobs[0]?.id || null;
-  });
+  const [activeJobId, setActiveJobId] = useState(() => myCustomerJobs[0]?.id || null);
   const myJob =
     myCustomerJobs.find((j) => j.id === activeJobId) ||
     myCustomerJobs[0] ||
@@ -3843,11 +3631,7 @@ export const CustomerTrackSurveyPage = () => {
     return (userEmail && aEmail === userEmail) || (myJob && a.jobNo === myJob.id);
   });
 
-  let regUser = {};
-  try {
-    const reg = JSON.parse(localStorage.getItem('property_group_registered_customers') || '{}');
-    regUser = reg[userEmail] || {};
-  } catch (err) { console.warn('Customer local state note:', err); }
+  const regUser = {};
 
   const activeQuoteOrLeadProp =
     (myQuote?.property ? `${myQuote.property}${myQuote.location ? `, ${myQuote.location}` : ''}` : '') ||
@@ -4046,16 +3830,11 @@ export const CustomerTrackSurveyPage = () => {
               value={myJob?.id || ''}
               onChange={(e) => {
                 setActiveJobId(e.target.value);
-                localStorage.setItem(`propertygroup_active_job_${userEmail}`, e.target.value);
               }}
               className="w-full sm:w-80 lg:w-96 max-w-full text-xs font-bold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer truncate shadow-2xs"
             >
               {myCustomerJobs.map((j, idx) => {
-                const isLocalDelivered =
-                  (j?.id && typeof window !== 'undefined' && localStorage.getItem(`propertygroup_report_delivered_${j.id}`) === 'true') ||
-                  (j?.jobNo && typeof window !== 'undefined' && localStorage.getItem(`propertygroup_report_delivered_${j.jobNo}`) === 'true') ||
-                  (typeof window !== 'undefined' && localStorage.getItem('propertygroup_report_delivered') === 'true');
-                const isDone = j.status === 'Completed' || (j.timelineStep || 0) >= 10 || isLocalDelivered;
+                const isDone = j.status === 'Completed' || (j.timelineStep || 0) >= 10 || String(j.stage || '').toUpperCase() === 'COMPLETE';
                 return (
                   <option key={j.id} value={j.id}>
                     {isDone ? '✓ Completed: ' : idx === 0 ? '★ Active: ' : '📋 History: '} {j.surveyType} — {j.property || j.location} ({j.id}){isDone ? ' [Report Delivered]' : ''}
@@ -4265,7 +4044,6 @@ export const CustomerTrackSurveyPage = () => {
                     type="button"
                     onClick={() => {
                       setActiveJobId(hj.id);
-                      localStorage.setItem(`propertygroup_active_job_${userEmail}`, hj.id);
                     }}
                     className="px-3.5 py-2 rounded-xl bg-[#0B1F4D] hover:bg-[#162E6E] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
                   >
@@ -4869,9 +4647,6 @@ export const CustomerMessagesPage = () => {
             const bc = new BroadcastChannel('njs_chat_sync');
             bc.postMessage({ type: 'CHAT_UPDATED', conversationId: targetId });
             bc.close();
-          } catch (err) { console.warn('Customer local state note:', err); }
-          try {
-            localStorage.setItem('njs_last_chat_dispatch', String(Date.now()));
           } catch (err) { console.warn('Customer local state note:', err); }
         })
         .catch((err) => console.warn('Message API send failed:', err));
@@ -5608,46 +5383,25 @@ export const CustomerDetailsPage = () => {
   const { user, setUser } = useAuth();
   const { addToast } = useToast();
 
-  const [profile, setProfile] = useState(() => {
-    try {
-      const uEmail = (user?.email || '').toLowerCase().trim();
-      const isEmma = uEmail === 'customer@demo.com';
-      const registered = JSON.parse(localStorage.getItem('property_group_registered_customers') || '{}');
-      const regUser = registered[uEmail] || {};
-      return {
-        name: user?.name || regUser.name || (isEmma ? 'Emma Watson' : ''),
-        email: user?.email || regUser.email || (isEmma ? 'customer@demo.com' : ''),
-        phone: user?.phone || regUser.phone || (isEmma ? '+44 7700 900147' : ''),
-        address: user?.address || regUser.address || (isEmma ? 'Flat 4, 12 Gloucester Road' : ''),
-        city: user?.city || regUser.city || (isEmma ? 'London' : ''),
-        postcode: user?.postcode || regUser.postcode || (isEmma ? 'SW7 4RB' : ''),
-      };
-    } catch {
-      return {
-        name: user?.name || '',
-        email: user?.email || '',
-        phone: user?.phone || '',
-        address: user?.address || '',
-        postcode: user?.postcode || '',
-      };
-    }
-  });
+  const [profile, setProfile] = useState(() => ({
+    name: user?.name || '',
+    email: user?.email || '',
+    phone: user?.phone || '',
+    address: user?.address || '',
+    city: user?.city || '',
+    postcode: user?.postcode || '',
+  }));
 
   useEffect(() => {
     if (user?.email) {
-      try {
-        const uEmail = user.email.toLowerCase().trim();
-        const isEmma = uEmail === 'customer@demo.com';
-        const registered = JSON.parse(localStorage.getItem('property_group_registered_customers') || '{}');
-        const regUser = registered[uEmail] || {};
-        setProfile({
-          name: user.name || regUser.name || (isEmma ? 'Emma Watson' : ''),
-          email: user.email,
-          phone: user.phone || regUser.phone || (isEmma ? '+44 7700 900147' : ''),
-          address: user.address || regUser.address || (isEmma ? 'Flat 4, 12 Gloucester Road' : ''),
-          postcode: user.postcode || regUser.postcode || (isEmma ? 'SW7 4RB' : ''),
-        });
-      } catch (err) { console.warn('Customer local state note:', err); }
+      setProfile({
+        name: user.name || '',
+        email: user.email,
+        phone: user.phone || '',
+        address: user.address || '',
+        city: user.city || '',
+        postcode: user.postcode || '',
+      });
     }
   }, [user]);
 
@@ -5656,14 +5410,6 @@ export const CustomerDetailsPage = () => {
     try {
       const updatedUser = { ...user, ...profile };
       localStorage.setItem('property_group_user_session', JSON.stringify(updatedUser));
-      const registered = JSON.parse(localStorage.getItem('property_group_registered_customers') || '{}');
-      if (profile.email) {
-        registered[profile.email.toLowerCase().trim()] = {
-          ...(registered[profile.email.toLowerCase().trim()] || {}),
-          ...profile,
-        };
-        localStorage.setItem('property_group_registered_customers', JSON.stringify(registered));
-      }
       if (setUser) {
         setUser(updatedUser);
       }
@@ -5757,13 +5503,7 @@ export const CustomerSupportPage = () => {
   const { addToast } = useToast();
   const userEmail = (user?.email || '').toLowerCase().trim();
 
-  const [tickets, setTickets] = useState(() => {
-    try {
-      const saved = localStorage.getItem(`propertygroup_support_tickets_${userEmail}`);
-      if (saved) return JSON.parse(saved);
-    } catch (err) { console.warn('Customer local state note:', err); }
-    return INITIAL_SUPPORT_TICKETS;
-  });
+  const [tickets, setTickets] = useState(INITIAL_SUPPORT_TICKETS);
 
   const [subject, setSubject] = useState('Query regarding property inspection');
   const [category, setCategory] = useState('Inspection Logistics');
@@ -5825,13 +5565,7 @@ export const CustomerSupportPage = () => {
       // Local fallback
     }
 
-    setTickets((prev) => {
-      const updated = [newTicket, ...prev];
-      try {
-        localStorage.setItem(`propertygroup_support_tickets_${userEmail}`, JSON.stringify(updated));
-      } catch (err) { console.warn('Customer local state note:', err); }
-      return updated;
-    });
+    setTickets((prev) => [newTicket, ...prev]);
 
     try {
       emitNotification({

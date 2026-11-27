@@ -41,44 +41,7 @@ export const RegisterPage = () => {
   const checkAndAutofillExisting = (inputEmail) => {
     const cleanEmail = (inputEmail || '').trim().toLowerCase();
     if (!cleanEmail || !cleanEmail.includes('@')) return;
-
-    try {
-      // 1. Check registered customers in localStorage
-      const registered = JSON.parse(localStorage.getItem('property_group_registered_customers') || '{}');
-      if (registered[cleanEmail]) {
-        const cust = registered[cleanEmail];
-        setFormData((prev) => ({
-          ...prev,
-          fullName: prev.fullName || cust.name || '',
-          phone: prev.phone || cust.phone || '',
-          address: prev.address || cust.address || '',
-          postcode: prev.postcode || cust.postcode || '',
-        }));
-        setLoginEmail(cleanEmail);
-        setIsExistingCustomer(true);
-        if (cust.password || localStorage.getItem(`njs_user_pw_${cleanEmail}`)) {
-          setActiveTab('login');
-        }
-        return;
-      }
-
-      // 2. Check CRM leads
-      const leads = JSON.parse(localStorage.getItem('propertygroup_crm_leads_v1') || '[]');
-      const lead = leads.find((l) => (l.customerEmail || l.clientEmail || '').toLowerCase() === cleanEmail);
-      if (lead) {
-        setFormData((prev) => ({
-          ...prev,
-          fullName: prev.fullName || lead.customer || lead.clientName || '',
-          phone: prev.phone || lead.customerPhone || '',
-          address: prev.address || lead.property || '',
-          postcode: prev.postcode || lead.postcode || lead.location || '',
-        }));
-        setLoginEmail(cleanEmail);
-        return;
-      }
-    } catch (err) {
-      console.warn('Failed to autofill registration from lead lookup:', err);
-    }
+    setLoginEmail(cleanEmail);
   };
 
   useEffect(() => {

@@ -361,13 +361,11 @@ export const AdminUsersPage = () => {
 
   const handleEditUser = (user) => {
     setEditingUser(user);
-    const cleanEmail = (user.email || '').toLowerCase().trim();
     const cleanPhone = (user.phone && user.phone !== '—') ? user.phone : (getUserPhone(user.email) !== '—' ? getUserPhone(user.email) : '');
     const defaultRoleOrg = user.role === 'super_admin'
       ? 'NJS Property Group HQ'
       : (user.role === 'surveyor' ? 'NJS Chartered Surveyors Practice' : 'Private Client');
-    const storedOrg = cleanEmail ? localStorage.getItem(`njs_user_org_${cleanEmail}`) : null;
-    const cleanOrg = (user.org && user.org !== '—') ? user.org : (storedOrg || defaultRoleOrg);
+    const cleanOrg = (user.org && user.org !== '—') ? user.org : defaultRoleOrg;
 
     setEditFormData({
       name: user.name,
@@ -468,92 +466,7 @@ export const AdminUsersPage = () => {
       )
     );
 
-    // 2. Persist deleted user keys in localStorage so refreshes NEVER bring it back
     try {
-      const rawDeleted = localStorage.getItem('propertygroup_deleted_user_keys') || '[]';
-      const deletedKeys = JSON.parse(rawDeleted);
-      [userId, targetUser?.dbId, targetUser?.id, cleanEmail, userName?.toLowerCase()?.trim()]
-        .filter(Boolean)
-        .map(String)
-        .forEach((k) => {
-          const lower = k.toLowerCase().trim();
-          if (!deletedKeys.includes(lower)) {
-            deletedKeys.push(lower);
-          }
-        });
-      localStorage.setItem('propertygroup_deleted_user_keys', JSON.stringify(deletedKeys));
-
-      // Also persist in deleted leads registry
-      const rawDelLeads = localStorage.getItem('propertygroup_deleted_lead_ids') || '[]';
-      const delLeads = JSON.parse(rawDelLeads);
-      if (cleanEmail && !delLeads.includes(cleanEmail)) delLeads.push(cleanEmail);
-      if (targetUser?.dbId && !delLeads.includes(String(targetUser.dbId))) delLeads.push(String(targetUser.dbId));
-      if (userId && !delLeads.includes(String(userId))) delLeads.push(String(userId));
-      localStorage.setItem('propertygroup_deleted_lead_ids', JSON.stringify(delLeads));
-    } catch (err) {
-      console.warn('Failed to update deleted user registry cache:', err);
-    }
-
-    // 3. Remove from localStorage registered customers & credentials
-    try {
-      const registered = JSON.parse(localStorage.getItem('property_group_registered_customers') || '{}');
-      if (cleanEmail && registered[cleanEmail]) {
-        delete registered[cleanEmail];
-      }
-      Object.keys(registered).forEach((key) => {
-        if (key.toLowerCase().trim() === cleanEmail) {
-          delete registered[key];
-        }
-      });
-      localStorage.setItem('property_group_registered_customers', JSON.stringify(registered));
-
-      if (cleanEmail) {
-        localStorage.removeItem(`njs_user_pw_${cleanEmail}`);
-        localStorage.removeItem(`njs_user_phone_${cleanEmail}`);
-        localStorage.removeItem(`njs_user_org_${cleanEmail}`);
-        localStorage.removeItem(`propertygroup_terms_signed_${cleanEmail}`);
-        localStorage.removeItem(`propertygroup_terms_signed_date_${cleanEmail}`);
-        localStorage.removeItem(`propertygroup_payment_claimed_${cleanEmail}`);
-        localStorage.removeItem(`propertygroup_active_job_${cleanEmail}`);
-        localStorage.removeItem(`propertygroup_user_signature_${cleanEmail}`);
-        localStorage.removeItem(`propertygroup_user_sig_type_${cleanEmail}`);
-        localStorage.removeItem(`propertygroup_delivered_${cleanEmail}`);
-        localStorage.removeItem(`propertygroup_payment_paid_${cleanEmail}`);
-        localStorage.removeItem(`propertygroup_qareview_${cleanEmail}`);
-        localStorage.removeItem(`propertygroup_drafting_${cleanEmail}`);
-        localStorage.removeItem(`propertygroup_inspection_completed_${cleanEmail}`);
-      }
-
-      // Purge this customer's mock jobs, quotes, agreements, and leads
-      const storedJobs = JSON.parse(localStorage.getItem('propertygroup_jobs') || '[]');
-      const filteredJobs = storedJobs.filter((j) => {
-        const jEmail = (j.customerEmail || j.clientEmail || '').toLowerCase().trim();
-        const jName = (j.customer || j.customerName || j.client || '').toLowerCase().trim();
-        return jEmail !== cleanEmail && (!userName || jName !== userName.toLowerCase().trim());
-      });
-      localStorage.setItem('propertygroup_jobs', JSON.stringify(filteredJobs));
-
-      const storedQuotes = JSON.parse(localStorage.getItem('propertygroup_quotes') || '[]');
-      const filteredQuotes = storedQuotes.filter((q) => {
-        const qEmail = (q.clientEmail || q.customerEmail || '').toLowerCase().trim();
-        return qEmail !== cleanEmail;
-      });
-      localStorage.setItem('propertygroup_quotes', JSON.stringify(filteredQuotes));
-
-      const storedAgreements = JSON.parse(localStorage.getItem('propertygroup_terms_agreements') || '[]');
-      const filteredAgreements = storedAgreements.filter((a) => {
-        const aEmail = (a.signerEmail || '').toLowerCase().trim();
-        return aEmail !== cleanEmail;
-      });
-      localStorage.setItem('propertygroup_terms_agreements', JSON.stringify(filteredAgreements));
-
-      const storedLeads = JSON.parse(localStorage.getItem('propertygroup_crm_leads_v1') || '[]');
-      const filteredLeads = storedLeads.filter((l) => {
-        const lEmail = (l.customerEmail || l.clientEmail || '').toLowerCase().trim();
-        return lEmail !== cleanEmail;
-      });
-      localStorage.setItem('propertygroup_crm_leads_v1', JSON.stringify(filteredLeads));
-
       // If active session is this user, clear active session
       const curSession = JSON.parse(localStorage.getItem('property_group_user_session') || '{}');
       if ((curSession.email || '').toLowerCase().trim() === cleanEmail) {

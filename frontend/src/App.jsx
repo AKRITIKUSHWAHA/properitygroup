@@ -92,9 +92,6 @@ const CustomerMessagesPage = lazyNamed(() => import('./pages/customer/CustomerMo
 const CustomerReviewPage = lazyNamed(() => import('./pages/customer/CustomerModules'), 'CustomerReviewPage');
 const CustomerPreviousSurveysPage = lazyNamed(() => import('./pages/customer/CustomerModules'), 'CustomerPreviousSurveysPage');
 
-// Point 29: Estate Agent & Referral Partner Portal
-const PartnerPortalPage = lazyNamed(() => import('./pages/partner/PartnerPortalPage'), 'PartnerPortalPage');
-
 // Minimal Page Transition Loader
 const PageLoader = () => (
   <div style={{ minHeight: '50vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -120,83 +117,6 @@ const PortalRedirect = () => {
 };
 
 function AppRoutes() {
-
-  React.useEffect(() => {
-    const WIPE_KEY = 'njs_fresh_slate_v2026_clean_v17_no_auto_book';
-    if (!localStorage.getItem(WIPE_KEY)) {
-      [
-        'propertygroup_quotes',
-        'propertygroup_crm_leads_v1',
-        'propertygroup_agreements',
-        'propertygroup_jobs',
-        'propertygroup_conversations_v1',
-        'property_group_registered_customers',
-        'propertygroup_inspection_completed',
-        'propertygroup_drafting',
-        'propertygroup_qareview',
-        'propertygroup_delivered',
-        'propertygroup_payment_paid',
-        'propertygroup_payment_claimed',
-        'propertygroup_terms_signed',
-        'propertygroup_quote_accepted',
-        'njs_fresh_agreements_v3',
-        'njs_clean_terms_v4',
-        'propertygroup_deleted_user_keys',
-        'propertygroup_deleted_lead_ids',
-        'property_group_client_profiles_v1',
-        'propertygroup_support_tickets',
-        'propertygroup_local_notifications',
-      ].forEach((key) => {
-        try {
-          localStorage.removeItem(key);
-        } catch (err) {
-          console.warn('Failed to remove legacy storage key:', key, err);
-        }
-      });
-      try {
-        for (let i = localStorage.length - 1; i >= 0; i--) {
-          const k = localStorage.key(i);
-          if (
-            k &&
-            (k.includes('payment_claimed') ||
-              k.includes('payment_paid') ||
-              k.includes('terms_signed') ||
-              k.includes('quote_accepted') ||
-              k.includes('booking_confirmed') ||
-              k.includes('delivered_') ||
-              k.includes('inspection_completed_') ||
-              k.includes('drafting_') ||
-              k.includes('qareview_') ||
-              k.includes('astp750') ||
-              k.includes('7062') ||
-              k.includes('registered_customers') ||
-              k.includes('crm_leads') ||
-              k.includes('Ashilata') ||
-              k.includes('7289') ||
-              k.includes('6173') ||
-              k.includes('7681') ||
-              k.includes('dd@gmail'))
-          ) {
-            localStorage.removeItem(k);
-          }
-        }
-      } catch (err) {
-        console.warn('Failed to sweep legacy storage keys:', err);
-      }
-      try {
-        localStorage.setItem(WIPE_KEY, 'true');
-        setTimeout(() => {
-          window.dispatchEvent(new Event('propertygroup_jobs_updated'));
-          window.dispatchEvent(new Event('propertygroup_leads_updated'));
-          window.dispatchEvent(new Event('propertygroup_users_updated'));
-          window.dispatchEvent(new Event('propertygroup_agreements_updated'));
-        }, 0);
-      } catch (err) {
-        console.warn('Failed to finalize legacy storage wipe:', err);
-      }
-    }
-  }, []);
-
   return (
     <Suspense fallback={<PageLoader />}>
       <Routes>
@@ -246,9 +166,9 @@ function AppRoutes() {
           <Route path="/buying" element={<Navigate to="/what-survey-do-i-need" replace />} />
           <Route path="/let" element={<Navigate to="/services/homebuyer-survey-level-2" replace />} />
           <Route path="/letting" element={<Navigate to="/services/homebuyer-survey-level-2" replace />} />
-          <Route path="/buying-agent-enquiries" element={<Navigate to="/partners" replace />} />
-          <Route path="/buying-agent" element={<Navigate to="/partners" replace />} />
-          <Route path="/buying-agents" element={<Navigate to="/partners" replace />} />
+          <Route path="/buying-agent-enquiries" element={<Navigate to="/contact" replace />} />
+          <Route path="/buying-agent" element={<Navigate to="/contact" replace />} />
+          <Route path="/buying-agents" element={<Navigate to="/contact" replace />} />
 
           {/* Legacy Retired Services Redirects (Master Spec Part 4 & 9) */}
           <Route path="/construction" element={<Navigate to="/services/building-survey-level-3" replace />} />
@@ -269,11 +189,6 @@ function AppRoutes() {
           path="/customer"
           element={<Navigate to="/customer/my-dashboard" replace />}
         />
-        
-        {/* Point 29: Estate Agent & Referral Partner Portal */}
-        <Route path="/partners" element={<PartnerPortalPage />} />
-        <Route path="/partner" element={<Navigate to="/partners" replace />} />
-        <Route path="/partner/dashboard" element={<Navigate to="/partners" replace />} />
 
         {/* 3. Public Auth Routes */}
         <Route
@@ -362,12 +277,9 @@ function AppRoutes() {
             <Route path="/admin/messages-inbox" element={<Navigate to="/admin/messages" replace />} />
             <Route path="/admin/inbox" element={<Navigate to="/admin/messages" replace />} />
 
-            {/* Companies & Partner Portal & Surveyors & Settings */}
+            {/* Companies & Surveyors & Settings */}
             <Route path="/admin/companies" element={<AdminCompaniesPage />} />
             <Route path="/admin/company" element={<AdminCompaniesPage />} />
-            <Route path="/admin/partner-portal" element={<PartnerPortalPage inAdminShell={true} />} />
-            <Route path="/admin/partners" element={<Navigate to="/admin/partner-portal" replace />} />
-            <Route path="/admin/partner" element={<Navigate to="/admin/partner-portal" replace />} />
             <Route path="/admin/surveyors" element={<AdminSurveyorsPage />} />
             <Route path="/admin/surveyor" element={<AdminSurveyorsPage />} />
             <Route path="/admin/settings" element={<AdminSettingsPage />} />
@@ -375,9 +287,6 @@ function AppRoutes() {
 
             {/* Seamless /superadmin/* backwards-compatibility redirects */}
             <Route path="/superadmin/dashboard" element={<Navigate to="/admin/dashboard" replace />} />
-            <Route path="/superadmin/partner-portal" element={<Navigate to="/admin/partner-portal" replace />} />
-            <Route path="/superadmin/partners" element={<Navigate to="/admin/partner-portal" replace />} />
-            <Route path="/superadmin/partner" element={<Navigate to="/admin/partner-portal" replace />} />
             <Route path="/superadmin/leads" element={<Navigate to="/admin/leads" replace />} />
             <Route path="/superadmin/lead" element={<Navigate to="/admin/leads" replace />} />
             <Route path="/superadmin/crm-and-leads" element={<Navigate to="/admin/leads" replace />} />

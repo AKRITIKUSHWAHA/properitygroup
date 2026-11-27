@@ -153,15 +153,7 @@ export const JobDetailsPage = () => {
 
     if (jobs && jobs.length > 0) return jobs[0];
 
-    // Fallback if jobs array empty: construct from real registered customer
-    let regUser = {};
-    try {
-      const reg = JSON.parse(localStorage.getItem('property_group_registered_customers') || '{}');
-      const firstEmail = Object.keys(reg)[0];
-      if (firstEmail) regUser = { ...reg[firstEmail], email: firstEmail };
-    } catch (err) {
-      console.warn('Failed to parse registered customers cache:', err);
-    }
+    const regUser = {};
 
     return {
       id: jobId || 'JOB-2026-001',
@@ -219,7 +211,7 @@ export const JobDetailsPage = () => {
 
   // BACS & QA & Messages State (Client Points 11, 15, 16, 18)
   const [isBacsModalOpen, setIsBacsModalOpen] = useState(false);
-  const isDelivered = localStorage.getItem('propertygroup_delivered') === 'true' || job?.status === 'Completed' || (job?.timelineStep || 0) >= 10;
+  const isDelivered = job?.status === 'Completed' || (job?.timelineStep || 0) >= 10;
   const [qaStatus, setQaStatus] = useState(isDelivered ? 'Approved' : 'Pending Approval'); // 'Pending Approval' | 'Approved' | 'Revisions Requested'
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
   const [qaFeedbackText, setQaFeedbackText] = useState('Please clarify moisture readings behind dining room skirting board and specify whether Condition Rating 2 or 3 applies.');
@@ -274,12 +266,6 @@ export const JobDetailsPage = () => {
     setQaStatus('Approved');
     handleStepClick(5); // Complete stage
     const targetEmail = job?.customerEmail || '';
-    localStorage.setItem('propertygroup_delivered', 'true');
-    localStorage.setItem('propertygroup_payment_paid', 'true');
-    if (targetEmail) {
-      localStorage.setItem(`propertygroup_delivered_${targetEmail}`, 'true');
-      localStorage.setItem(`propertygroup_payment_paid_${targetEmail}`, 'true');
-    }
     updateJob(job.jobNo || job.id, {
       status: 'Completed',
       paymentStatus: 'Paid',
@@ -334,10 +320,6 @@ export const JobDetailsPage = () => {
 
   const handleBacsPaymentRecorded = (bacsData) => {
     const targetEmail = job?.customerEmail || '';
-    localStorage.setItem('propertygroup_payment_paid', 'true');
-    if (targetEmail) {
-      localStorage.setItem(`propertygroup_payment_paid_${targetEmail}`, 'true');
-    }
     updateJob(job.jobNo || job.id, {
       paymentStatus: 'Paid',
       customerEmail: targetEmail,
@@ -560,16 +542,6 @@ export const JobDetailsPage = () => {
       newStage: backendStage,
       reason: `Stage updated to ${stepName} via UI`,
     }).catch((e) => console.warn('Stage update sync:', e));
-
-    if (stepIndex === 5) {
-      localStorage.setItem('propertygroup_delivered', 'true');
-      localStorage.setItem('propertygroup_payment_paid', 'true');
-      const cEmail = (job.customerEmail || '').toLowerCase().trim();
-      if (cEmail) {
-        localStorage.setItem(`propertygroup_delivered_${cEmail}`, 'true');
-        localStorage.setItem(`propertygroup_payment_paid_${cEmail}`, 'true');
-      }
-    }
 
     // Dispatch live notification to Customer Portal
     emitNotification({

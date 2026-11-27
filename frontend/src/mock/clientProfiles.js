@@ -1,33 +1,13 @@
 // Client Profiles Mock Store with Call Communication Notes & Dedicated Complaints Log
 // Matches exact NJS Property Group specifications
 
-import { useState, useEffect } from 'react';
-
-const STORAGE_KEY = 'property_group_client_profiles_v1';
+import { useState } from 'react';
 
 export const INITIAL_CLIENT_PROFILES = {};
 
-// React hook for reading and updating client profiles with call logs & complaints
+// React hook for in-memory client profiles fallback (DB persistence lives in ClientProfileModal via adminCrmAndLeadsApi)
 export function useClientProfiles() {
-  const [profiles, setProfiles] = useState(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        return JSON.parse(stored);
-      }
-    } catch (e) {
-      console.warn('Failed to parse client profiles from localStorage:', e);
-    }
-    return INITIAL_CLIENT_PROFILES;
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles));
-    } catch (e) {
-      console.warn('Failed to save client profiles to localStorage:', e);
-    }
-  }, [profiles]);
+  const [profiles, setProfiles] = useState(INITIAL_CLIENT_PROFILES);
 
   // Add call log
   const addCallLog = (clientEmail, callData) => {

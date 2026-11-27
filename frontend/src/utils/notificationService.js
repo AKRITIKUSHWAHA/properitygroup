@@ -42,15 +42,6 @@ export async function emitNotification({
     window.dispatchEvent(
       new CustomEvent('njs_new_action_notification', { detail: notifObj })
     );
-
-    // 2. Persist to localStorage queue so notifications are preserved across reloads and offline
-    try {
-      const existing = JSON.parse(localStorage.getItem('propertygroup_local_notifications') || '[]');
-      const updated = [notifObj, ...existing.filter((n) => n.id !== notifObj.id)].slice(0, 50);
-      localStorage.setItem('propertygroup_local_notifications', JSON.stringify(updated));
-    } catch (err) {
-      console.warn('Failed to cache local notification:', err);
-    }
   }
 
   // 3. Persist to backend API so it stays across refreshes and devices

@@ -133,17 +133,6 @@ export const AuthProvider = ({ children }) => {
     const trimmedEmail = (email || '').trim().toLowerCase();
     const cleanPassword = typeof password === 'string' ? password.trim() : '';
 
-    // 1. Check if account is in local blocked list
-    try {
-      const blockedList = JSON.parse(localStorage.getItem('property_group_blocked_users') || '[]');
-      if (blockedList.includes(trimmedEmail)) {
-        setIsLoading(false);
-        throw new Error('Your account has been deactivated or blocked by management. Please contact support.');
-      }
-    } catch (e) {
-      if (e.message?.includes('blocked') || e.message?.includes('deactivated')) throw e;
-    }
-
     let backendUser = null;
     let authToken = null;
 
@@ -373,27 +362,6 @@ export const AuthProvider = ({ children }) => {
     };
 
     // Clean out any stale progress keys for brand new user session
-    try {
-      [
-        'propertygroup_delivered',
-        'propertygroup_qareview',
-        'propertygroup_drafting',
-        'propertygroup_inspection_completed',
-        'propertygroup_quote_accepted',
-        'propertygroup_payment_paid',
-        `propertygroup_delivered_${trimmedEmail}`,
-        `propertygroup_qareview_${trimmedEmail}`,
-        `propertygroup_drafting_${trimmedEmail}`,
-        `propertygroup_inspection_completed_${trimmedEmail}`,
-        `propertygroup_quote_accepted_${trimmedEmail}`,
-        `propertygroup_active_job_${trimmedEmail}`,
-        `propertygroup_terms_signed_${trimmedEmail}`,
-        `propertygroup_payment_claimed_${trimmedEmail}`,
-      ].forEach((k) => localStorage.removeItem(k));
-    } catch (err) {
-      console.warn('Failed to clear customer workflow keys on register:', err);
-    }
-
     if (autoLogin) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(newCustomer));
       setUser(newCustomer);
@@ -430,18 +398,6 @@ export const AuthProvider = ({ children }) => {
     }
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(AUTH_TOKEN_KEY);
-    try {
-      [
-        'propertygroup_delivered',
-        'propertygroup_qareview',
-        'propertygroup_drafting',
-        'propertygroup_inspection_completed',
-        'propertygroup_quote_accepted',
-        'propertygroup_payment_paid',
-      ].forEach((k) => localStorage.removeItem(k));
-    } catch (err) {
-      console.warn('Failed to clear workflow keys on logout:', err);
-    }
     setUser(null);
     addToast({
       type: 'info',

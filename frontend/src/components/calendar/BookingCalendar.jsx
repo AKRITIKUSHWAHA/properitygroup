@@ -142,13 +142,7 @@ export const BookingCalendar = () => {
     return tasks;
   }, [jobs]);
 
-  const [customTasks, setCustomTasks] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('propertygroup_calendar_custom_tasks') || '[]');
-    } catch {
-      return [];
-    }
-  });
+  const [customTasks, setCustomTasks] = useState([]);
 
   const allTasks = useMemo(() => {
     const list = [];
@@ -473,15 +467,7 @@ export const BookingCalendar = () => {
       color: newTaskType === 'inspection' ? 'bg-[#2563EB] text-white' : 'bg-[#6D28D9] text-white',
     };
 
-    setCustomTasks((prev) => {
-      const updated = [newTask, ...prev];
-      try {
-        localStorage.setItem('propertygroup_calendar_custom_tasks', JSON.stringify(updated));
-      } catch (err) {
-        console.warn('Failed to save custom calendar tasks:', err);
-      }
-      return updated;
-    });
+    setCustomTasks((prev) => [newTask, ...prev]);
     setNewTaskTitle('');
     setIsNewTaskModalOpen(false);
     addToast({

@@ -166,12 +166,6 @@ export const LoginPage = ({ roleProp = null, initialMode = null, initialTab = 'l
       setEmail(cleanEmail);
       setRegData((prev) => ({ ...prev, email: cleanEmail }));
       setPassword('');
-
-      const blockedList = JSON.parse(localStorage.getItem('property_group_blocked_users') || '[]');
-      if (blockedList.includes(cleanEmail)) {
-        setErrorMessage('Your account has been deactivated or blocked by management. Please contact support.');
-        return;
-      }
     } else if (location.state?.registeredEmail || location.state?.prefilledEmail) {
       const targetEmail = (location.state.registeredEmail || location.state.prefilledEmail).toLowerCase().trim();
       setEmail(targetEmail);

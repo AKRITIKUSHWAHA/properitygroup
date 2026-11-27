@@ -1597,26 +1597,6 @@ export const SurveyorUploadReportsPage = () => {
       link: '/surveyor/upload-reports',
     }).catch((err) => { console.warn('Surveyor action sync note:', err); });
 
-    // 3. Log sent email record for QA Desk review notification
-    try {
-      const emailRecord = {
-        id: `EML-QA-${Date.now()}`,
-        stepIndex: 5,
-        stepName: 'QA Review',
-        stageLabel: 'Stage 9: Quality Assurance Audit',
-        subject: `Draft Report Submitted for QA Audit: ${propertyAddr} (${jobRef})`,
-        to: 'qa-desk@njspropertygroup.com',
-        recipientName: 'RICS Lead Surveyor / QA Desk',
-        date: `${new Date().toLocaleDateString('en-GB')}, ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`,
-        status: 'Delivered',
-        preview: `Surveyor ${currentSurveyor} submitted draft condition report and site evidence for QA sign-off.`,
-        jobNo: jobRef,
-      };
-      const existing = JSON.parse(localStorage.getItem('property_group_sent_emails_v1') || '[]');
-      localStorage.setItem('property_group_sent_emails_v1', JSON.stringify([emailRecord, ...existing.slice(0, 49)]));
-      window.dispatchEvent(new Event('property_group_sent_emails_updated'));
-    } catch (err) { console.warn('Surveyor local state note:', err); }
-
     // 4. Persist draft report URL + QA submission to backend MySQL (sets reportPdfUrl & reportGeneratedAt + Stage 9)
     const targetBackendId = activeJobObj?.dbId || activeJobObj?.id || selectedJob;
     const matchedFile = uploadedFiles.find((f) => String(f.jobId) === String(selectedJob) && f.url) || uploadedFiles[0];

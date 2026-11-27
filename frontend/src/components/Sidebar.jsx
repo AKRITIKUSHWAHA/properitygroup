@@ -35,7 +35,7 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import { ROLE_NAVIGATION } from '../mock/navigation';
 import { useRolePermissions } from '../mock/permissions';
-import { customerMessagesApi } from '../api/customerApi';
+import { customerMessagesApi, customerQuotationsApi } from '../api/customerApi';
 
 // Icon map for dynamically rendering Lucide icons by string name
 const ICON_MAP = {
@@ -114,33 +114,7 @@ export const Sidebar = ({ isOpen, onClose }) => {
 
     // Client Bug 5: The signed terms should only appear as an option for the client once they accept the survey fee. They should not be visible otherwise.
     if (activeRole === 'customer' && item.id === 'terms-to-sign') {
-      const uEmail = (user?.email || '').toLowerCase().trim();
-      if (!uEmail) return false;
-      const isAcceptedFlag = localStorage.getItem(`propertygroup_quote_accepted_${uEmail}`) === 'true';
-      if (isAcceptedFlag) return true;
-      try {
-        const storedJobs = JSON.parse(localStorage.getItem('propertygroup_jobs') || '[]');
-        const hasAcceptedJob = storedJobs.some((j) => {
-          const jEmail = (j.customerEmail || j.clientEmail || '').toLowerCase().trim();
-          if (jEmail !== uEmail) return false;
-          return j.quoteStatus === 'Accepted' || j.status === 'Accepted' || j.stage === 'accepted' || j.termsStatus === 'Signed' || (j.timelineStep && j.timelineStep >= 3);
-        });
-        if (hasAcceptedJob) return true;
-      } catch (err) {
-        console.warn('Failed to parse jobs cache in Sidebar:', err);
-      }
-      try {
-        const storedQuotes = JSON.parse(localStorage.getItem('propertygroup_quotes') || '[]');
-        const hasAcceptedQuote = storedQuotes.some((q) => {
-          const qEmail = (q.clientEmail || q.customerEmail || '').toLowerCase().trim();
-          if (qEmail !== uEmail) return false;
-          return q.status === 'Accepted' || q.status === 'ACCEPTED' || q.isAccepted === true || q.termsStatus === 'Signed';
-        });
-        if (hasAcceptedQuote) return true;
-      } catch (err) {
-        console.warn('Failed to parse quotes cache in Sidebar:', err);
-      }
-      return false;
+      return hasAcceptedQuoteOrTerms;
     }
 
     return true;
@@ -148,6 +122,34 @@ export const Sidebar = ({ isOpen, onClose }) => {
 
   // Live Unread Messages counter for the sidebar navigation badge
   const [unreadMsgCount, setUnreadMsgCount] = useState(0);
+  const [hasAcceptedQuoteOrTerms, setHasAcceptedQuoteOrTerms] = useState(false);
+
+  useEffect(() => {
+    if (activeRole !== 'customer') return;
+    let mounted = true;
+    const checkAccepted = async () => {
+      try {
+        const res = await customerQuotationsApi.getQuotations();
+        const quotes = res?.data?.quotations || res?.quotations || res?.data || [];
+        const accepted = Array.isArray(quotes) && quotes.some((q) => {
+          const st = String(q.status || '').toUpperCase();
+          const stage = String(q.job?.stage || q.stage || '').toUpperCase();
+          return st === 'ACCEPTED' || q.termsSigned || stage === 'QUOTE_ACCEPTED' || stage === 'TERMS_SIGNED' || stage === 'PAYMENT_CLAIMED' || stage === 'PAID' || stage === 'SITE_VISIT_BOOKED' || stage === 'COMPLETE';
+        });
+        if (mounted) setHasAcceptedQuoteOrTerms(accepted);
+      } catch {
+        // Keep current state on error
+      }
+    };
+    checkAccepted();
+    window.addEventListener('propertygroup_jobs_updated', checkAccepted);
+    window.addEventListener('propertygroup_agreements_updated', checkAccepted);
+    return () => {
+      mounted = false;
+      window.removeEventListener('propertygroup_jobs_updated', checkAccepted);
+      window.removeEventListener('propertygroup_agreements_updated', checkAccepted);
+    };
+  }, [activeRole]);
 
   useEffect(() => {
     let isMounted = true;
@@ -162,22 +164,8 @@ export const Sidebar = ({ isOpen, onClose }) => {
           }
         });
         if (isMounted) setUnreadMsgCount(count);
-      } catch (e) {
-        try {
-          const raw = localStorage.getItem('propertygroup_conversations_v1');
-          if (raw && isMounted) {
-            const convs = JSON.parse(raw);
-            const isAdm = activeRole === 'super_admin' || activeRole === 'admin';
-            let count = 0;
-            convs.forEach((c) => {
-              if (isAdm && c.unreadAdmin > 0) count += c.unreadAdmin;
-              if (!isAdm && c.unreadClient > 0) count += c.unreadClient;
-            });
-            setUnreadMsgCount(count);
-          }
-        } catch (err) {
-          console.warn('Failed to parse local conversations cache in Sidebar:', err);
-        }
+      } catch {
+        // API unavailable; keep existing unread count
       }
     };
 

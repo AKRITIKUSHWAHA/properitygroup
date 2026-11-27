@@ -304,53 +304,8 @@ export const renderEmailTemplate = (text, data = {}) => {
 };
 
 export const useEmailAutomations = () => {
-  const [automations, setAutomations] = useState(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        // Ensure all default steps are present
-        const merged = DEFAULT_EMAIL_AUTOMATIONS.map((def) => {
-          const match = parsed.find((p) => p.id === def.id);
-          return match ? { ...def, ...match } : def;
-        });
-        // Preserve any custom templates added by admin
-        const extraCustom = parsed.filter(
-          (p) => !DEFAULT_EMAIL_AUTOMATIONS.some((def) => def.id === p.id)
-        );
-        return [...merged, ...extraCustom];
-      }
-    } catch (e) {
-      console.warn('Failed to parse email automations from storage', e);
-    }
-    return DEFAULT_EMAIL_AUTOMATIONS;
-  });
-
-  const [sentLogs, setSentLogs] = useState(() => {
-    try {
-      const stored = localStorage.getItem(SENT_LOG_KEY);
-      if (stored) return JSON.parse(stored);
-    } catch (e) {
-      console.warn('Failed to parse sent email logs', e);
-    }
-    return [];
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(automations));
-    } catch (e) {
-      console.error(e);
-    }
-  }, [automations]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(SENT_LOG_KEY, JSON.stringify(sentLogs));
-    } catch (e) {
-      console.error(e);
-    }
-  }, [sentLogs]);
+  const [automations, setAutomations] = useState(DEFAULT_EMAIL_AUTOMATIONS);
+  const [sentLogs, setSentLogs] = useState([]);
 
   const toggleAutomation = (id) => {
     setAutomations((prev) =>
@@ -366,7 +321,6 @@ export const useEmailAutomations = () => {
 
   const resetAutomations = () => {
     setAutomations(DEFAULT_EMAIL_AUTOMATIONS);
-    localStorage.removeItem(STORAGE_KEY);
   };
 
   // Helper alias to resolve template variables with actual job data

@@ -359,8 +359,7 @@ export const AdminLeadsPage = () => {
       const res = await adminCrmAndLeadsApi.getLeads();
       const rawLeads = res?.leads || res?.data?.leads || (Array.isArray(res) ? res : []);
       if (Array.isArray(rawLeads)) {
-        const rawDeleted = localStorage.getItem('propertygroup_deleted_lead_ids') || '[]';
-        const deletedSet = new Set(JSON.parse(rawDeleted).map(String));
+        const deletedSet = new Set();
 
         const statusMap = {
           NEW: 'New',
@@ -716,31 +715,14 @@ export const AdminLeadsPage = () => {
     }
   };
 
-  // Delete lead permanently from state, localStorage, and backend database
+  // Delete lead permanently from state and backend database
   const handleDeleteLead = async (leadId) => {
     if (window.confirm(`Are you sure you want to permanently delete lead ${leadId}?`)) {
       try {
-        const targetLead = leads.find((l) => l.id === leadId);
-
-        // 1. Immediately delete from state & localStorage
+        // 1. Immediately delete from state
         deleteLead(leadId);
 
-        // 2. Persist in deleted IDs set
-        try {
-          const raw = localStorage.getItem('propertygroup_deleted_lead_ids') || '[]';
-          const ids = JSON.parse(raw);
-          [leadId, targetLead?.dbId, targetLead?.reference]
-            .filter(Boolean)
-            .map(String)
-            .forEach((idStr) => {
-              if (!ids.includes(idStr)) ids.push(idStr);
-            });
-          localStorage.setItem('propertygroup_deleted_lead_ids', JSON.stringify(ids));
-        } catch (err) {
-          console.warn('Failed to update deleted lead IDs cache:', err);
-        }
-
-        // 3. Call backend API to delete from MySQL DB
+        // 2. Call backend API to delete from MySQL DB
         await adminCrmAndLeadsApi.deleteLead(leadId);
 
         // 4. Invalidate caches & metrics

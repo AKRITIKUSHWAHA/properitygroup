@@ -138,49 +138,9 @@ export const NotificationDropdown = () => {
         userId: n.userId || (isCustomer && cleanCurrentUserId ? cleanCurrentUserId : undefined),
         recipientEmail: n.recipientEmail || (isCustomer && userEmail ? userEmail : undefined),
       }));
-      
-      // Merge with locally stored action notifications so immediate actions are always available
-      try {
-        const localNotifs = JSON.parse(localStorage.getItem('propertygroup_local_notifications') || '[]');
-        const seenIds = new Set(notifs.map((n) => String(n.id)));
-        const seenKeys = new Set(notifs.map((n) => `${n.title}_${n.desc}`));
-
-        localNotifs.forEach((ln) => {
-          const key = `${ln.title}_${ln.desc}`;
-          if (!seenIds.has(String(ln.id)) && !seenKeys.has(key)) {
-            // For customers, only merge local notifications addressed specifically to them
-            if (isCustomer) {
-              const lnEmail = (ln.recipientEmail || ln.clientEmail || ln.customerEmail || '').toLowerCase().trim();
-              const lnUserId = ln.userId ? String(ln.userId).replace(/^usr_/, '').replace(/^srv-/, '') : '';
-              const matchesEmail = Boolean(lnEmail && userEmail && (lnEmail === userEmail || userEmail.includes(lnEmail) || lnEmail.includes(userEmail)));
-              const matchesUserId = Boolean(lnUserId && cleanCurrentUserId && lnUserId === cleanCurrentUserId);
-              if (!matchesEmail && !matchesUserId && !isDemo) {
-                return;
-              }
-            }
-            notifs.push(ln);
-          }
-        });
-      } catch (err) {
-        console.warn('Failed to parse local notifications:', err);
-      }
 
       // Sort newest first
       notifs.sort((a, b) => new Date(b.createdAt || b.time || 0) - new Date(a.createdAt || a.time || 0));
-
-      // Merge with locally stored read flags and filter out dismissed notifications
-      try {
-        const readSet = new Set(JSON.parse(localStorage.getItem('njs_read_notifs') || '[]'));
-        const dismissedSet = new Set(JSON.parse(localStorage.getItem('njs_dismissed_notifs') || '[]'));
-        notifs = notifs
-          .filter((n) => !dismissedSet.has(String(n.id)))
-          .map((n) => ({
-            ...n,
-            read: n.read || readSet.has(String(n.id)),
-          }));
-      } catch (err) {
-        console.warn('Failed to read local notification flags:', err);
-      }
 
       setNotifications(notifs);
     } catch (err) {
@@ -362,13 +322,6 @@ export const NotificationDropdown = () => {
   const markAllAsRead = async () => {
     try {
       setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-      try {
-        const readSet = new Set(JSON.parse(localStorage.getItem('njs_read_notifs') || '[]'));
-        visibleNotifications.forEach((n) => readSet.add(String(n.id)));
-        localStorage.setItem('njs_read_notifs', JSON.stringify(Array.from(readSet)));
-      } catch (err) {
-        console.warn('Failed to persist read notifications locally:', err);
-      }
       await apiRequest('/notifications/mark-all-read', { method: 'PATCH' });
     } catch (err) {
       console.error('Error marking all as read:', err);
@@ -380,13 +333,6 @@ export const NotificationDropdown = () => {
       setNotifications((prev) =>
         prev.map((n) => (n.id === id ? { ...n, read: true } : n))
       );
-      try {
-        const readSet = new Set(JSON.parse(localStorage.getItem('njs_read_notifs') || '[]'));
-        readSet.add(String(id));
-        localStorage.setItem('njs_read_notifs', JSON.stringify(Array.from(readSet)));
-      } catch (err) {
-        console.warn('Failed to persist notification read flag locally:', err);
-      }
       if (typeof id === 'number' || (typeof id === 'string' && (id.startsWith('msg-') || id.startsWith('live-')))) {
         await apiRequest(`/notifications/${id}/read`, { method: 'PATCH' }).catch((err) => {
           console.error('Failed to mark notification as read on server:', err);
@@ -409,22 +355,6 @@ export const NotificationDropdown = () => {
     e.stopPropagation();
     const strId = String(id);
     setNotifications((prev) => prev.filter((n) => String(n.id) !== strId));
-
-    try {
-      const dismissedSet = new Set(JSON.parse(localStorage.getItem('njs_dismissed_notifs') || '[]'));
-      dismissedSet.add(strId);
-      localStorage.setItem('njs_dismissed_notifs', JSON.stringify(Array.from(dismissedSet).slice(-200)));
-    } catch (err) {
-      console.warn('Failed to persist dismissed notification flag:', err);
-    }
-
-    try {
-      const localRaw = JSON.parse(localStorage.getItem('propertygroup_local_notifications') || '[]');
-      const filteredLocal = localRaw.filter((n) => String(n.id) !== strId);
-      localStorage.setItem('propertygroup_local_notifications', JSON.stringify(filteredLocal));
-    } catch (err) {
-      console.warn('Failed to remove local notification entry:', err);
-    }
 
     const numericId = typeof id === 'number' ? id : (/^\d+$/.test(strId) ? parseInt(strId, 10) : null);
     if (numericId) {

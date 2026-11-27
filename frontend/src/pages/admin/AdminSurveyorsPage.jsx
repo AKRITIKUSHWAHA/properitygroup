@@ -43,8 +43,6 @@ export const AdminSurveyorsPage = () => {
             setSurveyorsList([]);
           } else {
             setSurveyorsList(raw.map((s, idx) => {
-              const cleanEmail = (s.email || '').toLowerCase().trim();
-              const storedPhone = typeof window !== 'undefined' ? localStorage.getItem(`njs_user_phone_${cleanEmail}`) : null;
               const realAvatar = (s.avatar && !s.avatar.includes('unsplash.com')) ? s.avatar : null;
 
               return {
@@ -62,7 +60,7 @@ export const AdminSurveyorsPage = () => {
                 piiExpiry: s.surveyorProfile?.piiExpiryDate || (idx % 2 === 0 ? '15/12/2026' : '22/01/2027'),
                 assignedJobs: s.assignedJobs?.length ? s.assignedJobs.length * 4 : (s.surveyorProfile?.activeLoad || 0),
                 status: s.status === 'ACTIVE' ? 'Active Field' : (s.status || 'Active Field'),
-                phone: s.phone || storedPhone || '—',
+                phone: s.phone || '—',
                 email: s.email,
                 avatar: realAvatar,
                 specialism: s.surveyorProfile?.accreditation?.includes('FRICS')

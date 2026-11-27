@@ -70,13 +70,4 @@ export const ROLE_NAVIGATION = {
       { id: 'my-details', name: 'My Details', path: '/customer/my-details', icon: 'User', badge: null },
     ],
   },
-  partner: {
-    defaultPath: '/partners',
-    label: 'Estate Agent / Partner',
-    items: [
-      { id: 'partner-portal', name: 'Referral & Commission Ledger', path: '/partners', icon: 'Handshake', badge: null },
-      { id: 'submit-referral', name: 'Submit Survey Referral', path: '/partners?action=submit', icon: 'Send', badge: null },
-      { id: 'property-intel', name: 'Property Intelligence (EPC & Land Reg)', path: '/partners?tab=intel', icon: 'Search', badge: null },
-    ],
-  },
 };
