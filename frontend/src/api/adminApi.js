@@ -270,3 +270,14 @@ export const bookingChangesApi = {
   recordRefund: (jobId, data) => api.post(`/booking-changes/jobs/${jobId}/refund`, data),
 };
 
+export const crmReportsApi = {
+  getSummary: (params) => api.get('/reports-and-analytics/crm-summary', { params }),
+  exportCsv: (type, params) =>
+    api.get('/reports-and-analytics/export', { params: { type, ...params }, responseType: 'blob' }),
+  listFollowUps: (includeDone = false) =>
+    api.get('/reports-and-analytics/follow-ups', { params: { includeDone } }),
+  createFollowUp: (data) => api.post('/reports-and-analytics/follow-ups', data),
+  completeFollowUp: (id) => api.patch(`/reports-and-analytics/follow-ups/${id}/done`),
+  getPropertyHistory: (params) => api.get('/reports-and-analytics/property-history', { params }),
+};
+

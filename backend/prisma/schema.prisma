@@ -47,6 +47,7 @@ model User {
   recordedRefunds       Refund[]       @relation("RecordedRefunds")
   siteVisits            SiteVisit[]    @relation("SurveyorSiteVisits")
   surveyNotes           SurveyNote[]   @relation("SurveyorNotes")
+  assignedFollowUps     FollowUp[]     @relation("AssignedFollowUps")
 
   @@map("users")
 }
@@ -114,6 +115,7 @@ model Lead {
   jobs            Job[]
   company         Company?       @relation(fields: [companyId], references: [id])
   quotes          Quote[]
+  followUps       FollowUp[]
 
   @@unique([source, externalRef])
   @@index([companyId], map: "leads_companyId_fkey")
@@ -209,6 +211,7 @@ model Job {
   refunds                 Refund[]
   siteVisit               SiteVisit?
   surveyNotes             SurveyNote[]
+  followUps               FollowUp[]
   supportTickets          SupportTicket[]
   terms                   Term[]
   documents               Document[]
@@ -789,4 +792,24 @@ model SurveyNote {
   @@index([jobId])
   @@index([surveyorId])
   @@map("survey_notes")
+}
+
+model FollowUp {
+  id           Int       @id @default(autoincrement())
+  leadId       Int?
+  jobId        Int?
+  dueAt        DateTime
+  note         String    @db.Text
+  assignedToId Int?
+  doneAt       DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  lead         Lead?     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  job          Job?      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  assignedTo   User?     @relation("AssignedFollowUps", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@index([dueAt, doneAt])
+  @@index([leadId])
+  @@index([jobId])
+  @@map("follow_ups")
 }

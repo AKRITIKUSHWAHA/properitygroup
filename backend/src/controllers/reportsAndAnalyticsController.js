@@ -3,6 +3,7 @@ import { ApiError } from '../utils/ApiError.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { sendReportReadyEmail } from '../services/emailService.js';
 import { buildDocumentDownloadUrl } from '../utils/fileStorage.js';
+import { getAnalyticsSummary } from '../services/analyticsService.js';
 
 /**
  * Superadmin Menu 10: Reports & Analytics (RICS Final Reports, QA Audit, Metrics)
@@ -81,66 +82,27 @@ export const getReportsAndAnalytics = async (req, res, next) => {
 
 export const getReportsMetrics = async (req, res, next) => {
   try {
-    const [completedReports, pendingQa, paidInvoices, allJobs, allQuotes] = await Promise.all([
-      prisma.job.count({ where: { stage: 'COMPLETE' } }),
-      prisma.job.count({ where: { stage: { in: ['DRAFTING', 'QA_REVIEW'] }, qaApprovedAt: null } }),
-      prisma.invoice.findMany({ where: { status: 'PAID' }, select: { total: true } }),
-      prisma.job.findMany({
-        select: {
-          id: true,
-          reference: true,
-          serviceType: true,
-          stage: true,
-          invoices: { select: { total: true, status: true } },
-        },
-      }),
-      prisma.quote.findMany({
-        where: { deletedAt: null },
-        select: { id: true, status: true, totalAmount: true },
-      }),
-    ]);
+    const { from, to } = req.query || {};
+    const summary = await getAnalyticsSummary({ from, to });
 
-    const totalPaid = Array.isArray(paidInvoices)
-      ? paidInvoices.reduce((sum, inv) => sum + (Number(inv.total) || 0), 0)
-      : 0;
-
-    // Service Breakdown calculation from real jobs & their invoices
-    const breakdownMap = {};
-    allJobs.forEach((j) => {
-      const type = j.serviceType || 'RICS Level 2 Home Survey';
-      if (!breakdownMap[type]) {
-        breakdownMap[type] = { count: 0, totalFee: 0 };
-      }
-      breakdownMap[type].count += 1;
-      const jobPaid = (j.invoices || [])
-        .filter((inv) => inv.status === 'PAID')
-        .reduce((s, inv) => s + (Number(inv.total) || 0), 0);
-      breakdownMap[type].totalFee += jobPaid;
-    });
-
-    const breakdown = Object.keys(breakdownMap).map((k) => ({
-      discipline: k,
-      jobs: breakdownMap[k].count,
-      amount: `£${breakdownMap[k].totalFee.toLocaleString()}`,
-      percentage: totalPaid > 0 ? Math.min(100, Math.round((breakdownMap[k].totalFee / totalPaid) * 100)) : (allJobs.length > 0 ? Math.min(100, Math.round((breakdownMap[k].count / allJobs.length) * 100)) : 0),
+    const breakdown = summary.revenueByService.map((r) => ({
+      discipline: r.service,
+      jobs: summary.totalJobs,
+      amount: `£${Number(r.total).toLocaleString()}`,
+      percentage: Math.round(r.percentage),
     }));
 
-    const acceptedQuotes = allQuotes.filter((q) => q.status === 'ACCEPTED' || q.status === 'PAID').length;
-    const conversionRate = allQuotes.length > 0
-      ? `${Math.round((acceptedQuotes / allQuotes.length) * 100)}%`
-      : '0%';
-
     return ApiResponse.success(res, {
-      completedReports: completedReports || 0,
-      settledRevenue: `£${totalPaid.toLocaleString()}`,
-      totalPaidRaw: totalPaid,
-      turnaroundTime: completedReports > 0 ? '48.0 Hours' : '—',
-      qaAuditPassRate: completedReports > 0 ? '100%' : '—',
-      clientCsatScore: completedReports > 0 ? '5.0 / 5.0' : '—',
-      conversionRate,
-      pendingQaReview: pendingQa || 0,
+      completedReports: summary.completedReports,
+      settledRevenue: `£${summary.totalRevenue.toLocaleString()}`,
+      totalPaidRaw: summary.totalRevenue,
+      totalRevenue: summary.totalRevenue,
+      turnaroundTime: summary.avgTurnaroundHours !== null ? `${summary.avgTurnaroundHours} Hours` : '—',
+      conversionRate: summary.conversionFunnel.conversionRate,
+      pendingQaReview: summary.pendingQaReview,
       breakdown,
-      totalJobs: allJobs.length,
+      totalJobs: summary.totalJobs,
+      summary,
     });
   } catch (error) {
     next(error);

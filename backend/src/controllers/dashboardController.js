@@ -1,5 +1,6 @@
 import { prisma } from '../config/db.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
+import { getAnalyticsSummary } from '../services/analyticsService.js';
 
 /**
  * Superadmin Menu 1: Dashboard
@@ -7,31 +8,17 @@ import { ApiResponse } from '../utils/ApiResponse.js';
  */
 export const getDashboardStats = async (req, res, next) => {
   try {
-    const [totalRevenue, activeJobsCount, pendingQuotesCount, totalLeadsCount, convertedLeadsCount, unreadMessages] =
-      await Promise.all([
-        prisma.invoice.aggregate({
-          where: { status: 'PAID' },
-          _sum: { total: true },
-        }),
-        prisma.job.count({
-          where: { stage: { not: 'COMPLETE' } },
-        }),
-        prisma.quote.count({
-          where: { status: 'SENT', deletedAt: null },
-        }),
-        prisma.lead.count(),
-        prisma.lead.count({ where: { status: 'CONVERTED' } }),
-        prisma.message.count({ where: { readByAdmin: false, role: 'customer' } }),
-      ]);
-
-    const conversionRate = totalLeadsCount > 0 ? ((convertedLeadsCount / totalLeadsCount) * 100).toFixed(1) : 0;
+    const summary = await getAnalyticsSummary();
 
     return ApiResponse.success(res, {
-      totalRevenue: totalRevenue._sum.total || 0,
-      activeJobs: activeJobsCount,
-      pendingQuotes: pendingQuotesCount,
-      conversionRate: `${conversionRate}%`,
-      unreadMessages,
+      totalRevenue: summary.totalRevenue,
+      activeJobs: summary.activeJobs,
+      pendingQuotes: summary.pendingQuotes,
+      conversionRate: summary.conversionFunnel.conversionRate,
+      unreadMessages: summary.unreadMessages,
+      dueFollowUpsCount: summary.dueFollowUpsCount,
+      completedReports: summary.completedReports,
+      outstandingAmount: summary.outstandingAmount,
     });
   } catch (error) {
     next(error);

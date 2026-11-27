@@ -28,6 +28,7 @@ import { Modal } from '../../components/common/Modal';
 import { useToast } from '../../components/ToastContext';
 import { useJobs } from '../../data/jobs';
 import { adminReportsAndAnalyticsApi, adminSurveyorsApi } from '../../api/adminApi';
+import { CrmAnalyticsPanel } from '../../components/admin/CrmAnalyticsPanel';
 
 // 3-Dot Dropdown Menu for Surveyor Performance Table
 const SurveyorRowActions = ({ surveyor, onView, onCopyEmail }) => {
@@ -1293,6 +1294,7 @@ export const AdminReportsPage = () => {
           </div>
         </Modal>
       )}
+      <CrmAnalyticsPanel />
     </div>
   );
 };
