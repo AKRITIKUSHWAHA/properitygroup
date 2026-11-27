@@ -2,11 +2,14 @@ import { Router } from 'express';
 import {
   getQuotesList,
   getInvoicesList,
+  getOutstandingInvoices,
+  sendOutstandingReminders,
   getQuotationsAndPaymentsMetrics,
   createQuote,
   updateQuote,
   updateQuoteStatus,
   settleBacsPayment,
+  recordUnmatchedPayment,
 } from '../controllers/quotationsAndPaymentsController.js';
 import { verifyJWT, authorizeRoles } from '../middlewares/authMiddleware.js';
 
@@ -23,12 +26,15 @@ router.use(authorizeRoles('ADMIN', 'SUPER_ADMIN'));
 // Menu 8: Quotations & Payments Endpoints
 router.get('/quotes', getQuotesList);
 router.get('/invoices', getInvoicesList);
+router.get('/invoices/outstanding', getOutstandingInvoices);
+router.post('/invoices/send-reminders', sendOutstandingReminders);
 router.get('/metrics', getQuotationsAndPaymentsMetrics);
 router.post('/quotes', createQuote);
 router.post('/quote', createQuote);
 router.put('/quotes/:id', updateQuote);
 router.patch('/quotes/:id', updateQuote);
 router.post('/invoices/:id/settle-bacs', settleBacsPayment);
+router.post('/payments/unmatched', recordUnmatchedPayment);
 
 export default router;
 

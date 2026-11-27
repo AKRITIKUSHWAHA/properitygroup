@@ -15,7 +15,6 @@ import customerRouter from './customer/index.js';
 import surveyorRouter from './surveyor/index.js';
 import uploadRoutes from './uploadRoutes.js';
 import documentRoutes from './documentRoutes.js';
-import paymentRoutes from './paymentRoutes.js';
 import postcodeRoutes from './postcodeRoutes.js';
 import publicRoutes from './publicRoutes.js';
 import notificationRoutes from './notificationRoutes.js';
@@ -93,9 +92,6 @@ router.use('/uploads', uploadRoutes);
 
 // Protected Document Downloads & Uploads
 router.use('/documents', documentRoutes);
-
-// Stripe Online Card Payments
-router.use('/payments', paymentRoutes);
 
 // UK Postcode & Address Lookup
 router.use('/postcodes', postcodeRoutes);

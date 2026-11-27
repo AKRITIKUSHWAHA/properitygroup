@@ -347,8 +347,8 @@ export const updateQuoteStatus = async (req, res, next) => {
 export const settleBacsPayment = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { bacsReference, amountPaid } = req.body;
-    const invoiceId = parseInt(id);
+    const { bacsReference, amountPaid, amount, receivedDate, notes, forceMarkPaid } = req.body || {};
+    const invoiceId = parseInt(id, 10);
 
     const invoice = await prisma.invoice.findUnique({
       where: { id: invoiceId },
@@ -359,13 +359,73 @@ export const settleBacsPayment = async (req, res, next) => {
       throw ApiError.notFound('Invoice record not found');
     }
 
+    // Double-verify idempotency: if already PAID, return cleanly without duplicate Payment/AuditLog/emails
+    if (invoice.status === 'PAID') {
+      return ApiResponse.success(
+        res,
+        { invoice, alreadyPaid: true, emailSent: false },
+        'Invoice is already settled and paid'
+      );
+    }
+
+    const invoiceTotal = Number(invoice.total || 0);
+    const rawReceived = amountPaid !== undefined ? amountPaid : amount;
+    const received = rawReceived !== undefined && rawReceived !== null && rawReceived !== ''
+      ? Number(rawReceived)
+      : invoiceTotal;
+
+    if (Number.isNaN(received) || received <= 0) {
+      throw ApiError.badRequest('Received amount must be greater than 0');
+    }
+
+    const isPartial = received + 0.005 < invoiceTotal;
+    const isOverpayment = received - 0.005 > invoiceTotal;
+    const paymentStatus = isPartial ? 'PARTIAL' : isOverpayment ? 'OVERPAYMENT' : 'VERIFIED';
+    const resolvedRef = bacsReference || invoice.bacsReference || `BACS-${Date.now()}`;
+    const resolvedDate = receivedDate ? new Date(receivedDate) : new Date();
+
+    const payment = await prisma.payment.create({
+      data: {
+        invoiceId: invoice.id,
+        amount: received,
+        date: resolvedDate,
+        reference: resolvedRef,
+        method: 'BACS_TRANSFER',
+        recordedById: req.user?.id || null,
+        status: paymentStatus,
+        notes:
+          notes ||
+          (isPartial
+            ? `Partial payment received (£${received.toFixed(2)} of £${invoiceTotal.toFixed(2)})`
+            : isOverpayment
+              ? `Overpayment received (£${received.toFixed(2)} vs £${invoiceTotal.toFixed(2)})`
+              : null),
+      },
+    });
+
+    if (isPartial && !forceMarkPaid) {
+      await prisma.auditLog.create({
+        data: {
+          jobId: invoice.jobId,
+          userId: req.user?.id || null,
+          action: 'BACS_PARTIAL_PAYMENT',
+          details: `Partial BACS payment £${received.toFixed(2)} of £${invoiceTotal.toFixed(2)} recorded (Ref: ${resolvedRef}). ${notes || ''}`,
+        },
+      });
+      return ApiResponse.success(
+        res,
+        { invoice, payment, partialPayment: true },
+        'Partial payment recorded; invoice remains awaiting remaining balance'
+      );
+    }
+
     const updated = await prisma.invoice.update({
       where: { id: invoiceId },
       data: {
         status: 'PAID',
         paymentMethod: 'BACS_TRANSFER',
-        bacsReference: bacsReference || `BACS-${Date.now()}`,
-        paidAt: new Date(),
+        bacsReference: resolvedRef,
+        paidAt: resolvedDate,
       },
     });
 
@@ -376,16 +436,16 @@ export const settleBacsPayment = async (req, res, next) => {
         targetStage: 'PAID',
         userId: req.user?.id || null,
         allowSkipIfLower: true,
-        reason: `BACS payment £${invoice.total} verified & settled by admin (Ref: ${bacsReference || 'Bank Transfer'}).`,
+        reason: `BACS payment £${received.toFixed(2)} verified & settled by admin (Ref: ${resolvedRef}).`,
       }).catch((err) => console.error('[BACS stage transition error]:', err.message));
     }
 
     await prisma.auditLog.create({
       data: {
         jobId: invoice.jobId,
-        userId: req.user.id,
+        userId: req.user?.id || null,
         action: 'BACS_PAYMENT_SETTLED',
-        details: `Reconciled £${invoice.total} BACS payment. Ref: ${bacsReference || 'Bank Transfer'}`,
+        details: `Reconciled £${received.toFixed(2)} BACS payment (${paymentStatus}). Ref: ${resolvedRef}${notes ? ` | Notes: ${notes}` : ''}`,
       },
     });
 
@@ -474,7 +534,104 @@ export const settleBacsPayment = async (req, res, next) => {
       }
     }
 
-    return ApiResponse.success(res, { invoice: updated, emailSent, emailError }, 'BACS payment confirmed and reconciled');
+    return ApiResponse.success(res, { invoice: updated, payment, emailSent, emailError }, 'BACS payment confirmed and reconciled');
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const recordUnmatchedPayment = async (req, res, next) => {
+  try {
+    const { amount, receivedDate, reference, notes } = req.body || {};
+    const parsedAmount = Number(amount);
+    if (Number.isNaN(parsedAmount) || parsedAmount <= 0) {
+      throw ApiError.badRequest('A valid positive payment amount is required');
+    }
+
+    const payment = await prisma.payment.create({
+      data: {
+        invoiceId: null,
+        amount: parsedAmount,
+        date: receivedDate ? new Date(receivedDate) : new Date(),
+        reference: reference || null,
+        method: 'BACS_TRANSFER',
+        recordedById: req.user?.id || null,
+        status: 'UNMATCHED',
+        notes: notes || 'Unmatched bank transfer awaiting invoice allocation.',
+      },
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        userId: req.user?.id || null,
+        action: 'UNMATCHED_PAYMENT_RECORDED',
+        details: `Recorded unmatched BACS payment of £${parsedAmount.toFixed(2)} (Ref: ${reference || 'None'}).`,
+      },
+    });
+
+    return ApiResponse.created(res, { payment }, 'Unmatched payment recorded');
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getOutstandingInvoices = async (req, res, next) => {
+  try {
+    const invoices = await prisma.invoice.findMany({
+      where: { status: { in: ['PENDING', 'CLAIMED'] } },
+      include: {
+        job: { select: { id: true, reference: true, propertyAddress: true, stage: true } },
+        payments: { orderBy: { createdAt: 'desc' } },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+    return ApiResponse.success(res, { invoices, total: invoices.length });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const sendOutstandingReminders = async (req, res, next) => {
+  try {
+    const maxReminders = Math.max(1, parseInt(req.body?.maxReminders ?? 3, 10) || 3);
+    const invoices = await prisma.invoice.findMany({
+      where: {
+        status: { in: ['PENDING', 'CLAIMED'] },
+      },
+      include: { job: { select: { reference: true, propertyAddress: true } } },
+    });
+
+    let sentCount = 0;
+    let skippedMaxReached = 0;
+
+    for (const inv of invoices) {
+      if ((inv.reminderCount || 0) >= maxReminders) {
+        skippedMaxReached++;
+        continue;
+      }
+      await prisma.invoice.update({
+        where: { id: inv.id },
+        data: {
+          reminderCount: { increment: 1 },
+          lastReminderAt: new Date(),
+        },
+      });
+      await prisma.auditLog.create({
+        data: {
+          jobId: inv.jobId,
+          userId: req.user?.id || null,
+          action: 'PAYMENT_REMINDER_SENT',
+          details: `Payment reminder #${(inv.reminderCount || 0) + 1} logged for ${inv.invoiceNumber} (£${Number(inv.total).toFixed(2)}).`,
+        },
+      }).catch(() => {});
+      sentCount++;
+    }
+
+    return ApiResponse.success(
+      res,
+      { sentCount, skippedMaxReached, maxReminders },
+      `Processed ${sentCount} payment reminder(s)`
+    );
   } catch (error) {
     next(error);
   }

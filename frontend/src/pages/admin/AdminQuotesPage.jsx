@@ -396,7 +396,7 @@ export const AdminQuotesPage = () => {
             dueDate: new Date(createdDate.getTime() + 7 * 86400000).toLocaleDateString('en-GB'),
             paidDate: inv?.paidAt ? new Date(inv.paidAt).toLocaleDateString('en-GB') : null,
             paymentMethod:
-              inv?.paymentMethod === 'STRIPE_CARD' || inv?.paymentMethod === 'BACS_TRANSFER'
+              inv?.paymentMethod === 'BACS_TRANSFER'
                 ? `BACS (${inv.bacsReference || 'Bank Transfer'})`
                 : inv?.paymentMethod || 'Direct Bank Transfer (BACS)',
             invoiceDbId: inv?.id,

@@ -1025,7 +1025,7 @@ export const CustomerDashboardPage = () => {
                 Bank Transfer Logged for {customerJob?.property || 'Subject Property'}
               </h4>
               <p className="text-xs text-slate-600 mt-0.5">
-                Your bank transfer notification has been submitted. Our accounts desk is reconciling the funds (Sort Code: 23-05-80, Account: 46452283). Your booking will be confirmed once funds clear.
+                Your bank transfer notification has been submitted. Our accounts desk is reconciling the funds. Your booking will be confirmed once funds clear.
               </p>
             </div>
           </div>

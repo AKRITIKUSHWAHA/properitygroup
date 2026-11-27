@@ -95,7 +95,7 @@ export const MENU_DESCRIPTIONS = {
   'appointment-details': 'Confirmed site inspection date, arrival window, and private surveyor access coordination.',
   'assigned-surveyor': 'Assigned MRICS Chartered Surveyor profile, qualifications, and direct communication liaisons.',
   'terms-to-sign': 'Terms of engagement letter awaiting client digital e-signature.',
-  'invoices-payments': 'Survey fee payment receipts, invoice PDF downloads, and card payments.',
+  'invoices-payments': 'Survey fee payment receipts, invoice PDF downloads, and BACS bank transfers.',
   'reports': 'Finalized RICS Homebuyer / Building survey PDF report downloads.',
   'messages': 'Direct messaging thread between homebuyer client, surveyor, and back-office staff.',
   'leave-review': 'Verified Trustpilot feedback rating and client satisfaction testimonial.',

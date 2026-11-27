@@ -896,7 +896,7 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, initial
                   <div className="text-sm font-extrabold text-emerald-700 font-mono mt-1">
                     {client.totalSpent}
                   </div>
-                  <div className="text-xs text-slate-500 mt-0.5">Paid via Stripe Gateway</div>
+                  <div className="text-xs text-slate-500 mt-0.5">Paid via Bank Transfer (BACS)</div>
                 </div>
 
                 <div className="p-4 bg-white rounded-2xl border border-slate-200/90 shadow-2xs">

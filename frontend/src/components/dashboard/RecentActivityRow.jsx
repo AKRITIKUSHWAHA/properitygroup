@@ -38,7 +38,7 @@ const RECENT_ACTIVITIES = [
   {
     id: 3,
     type: 'payment',
-    title: 'Advance Payment Received (Stripe UK)',
+    title: 'Advance Payment Received (BACS Bank Transfer)',
     desc: 'Payment captured for Specific Structural Defect assessment report',
     property: '8 Chichester Road, Richmond TW10 6RF',
     time: '2 hours ago',

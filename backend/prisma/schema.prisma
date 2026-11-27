@@ -31,6 +31,7 @@ model User {
   supportTickets  SupportTicket[]
   surveyorProfile SurveyorProfile?
   uploadedDocuments Document[]     @relation("UploadedDocuments")
+  recordedPayments  Payment[]      @relation("RecordedPayments")
 
   @@map("users")
 }
@@ -190,10 +191,10 @@ model Quote {
   reference   String      @unique
   jobId       Int?
   leadId      Int?
-  baseFee     Float
-  vatRate     Float       @default(20)
-  vatAmount   Float
-  totalAmount Float
+  baseFee     Decimal     @db.Decimal(12, 2)
+  vatRate     Decimal     @default(20) @db.Decimal(5, 2)
+  vatAmount   Decimal     @db.Decimal(12, 2)
+  totalAmount Decimal     @db.Decimal(12, 2)
   inclusions  String?     @db.Text
   status      QuoteStatus @default(DRAFT)
   validUntil  DateTime?
@@ -242,21 +243,47 @@ model Invoice {
   jobId                 Int
   clientName            String
   clientEmail           String
-  subtotal              Float
-  vatAmount             Float
-  total                 Float
+  subtotal              Decimal       @db.Decimal(12, 2)
+  vatAmount             Decimal       @db.Decimal(12, 2)
+  total                 Decimal       @db.Decimal(12, 2)
   status                InvoiceStatus @default(PENDING)
   paymentMethod         String?
   stripePaymentIntentId String?
   stripeReceiptUrl      String?
   bacsReference         String?
   paidAt                DateTime?
+  reminderCount         Int           @default(0)
+  lastReminderAt        DateTime?
   createdAt             DateTime      @default(now())
   updatedAt             DateTime      @updatedAt
   job                   Job           @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  payments              Payment[]
 
   @@index([jobId], map: "invoices_jobId_fkey")
   @@map("invoices")
+}
+
+model Payment {
+  id              Int       @id @default(autoincrement())
+  invoiceId       Int?
+  amount          Decimal   @db.Decimal(12, 2)
+  date            DateTime  @default(now())
+  reference       String?
+  method          String    @default("BACS_TRANSFER")
+  recordedById    Int?
+  proofDocumentId Int?
+  status          String    @default("RECORDED")
+  notes           String?   @db.Text
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  invoice         Invoice?  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  recordedBy      User?     @relation("RecordedPayments", fields: [recordedById], references: [id], onDelete: SetNull)
+  proofDocument   Document? @relation(fields: [proofDocumentId], references: [id], onDelete: SetNull)
+
+  @@index([invoiceId])
+  @@index([recordedById])
+  @@index([proofDocumentId])
+  @@map("payments")
 }
 
 model Message {
@@ -417,6 +444,7 @@ enum QuoteStatus {
 
 enum InvoiceStatus {
   PENDING
+  CLAIMED
   PAID
   CANCELLED
   REFUNDED
@@ -447,6 +475,7 @@ model Document {
   createdAt         DateTime     @default(now())
   job               Job?         @relation(fields: [jobId], references: [id], onDelete: Cascade)
   uploadedBy        User?        @relation("UploadedDocuments", fields: [uploadedById], references: [id], onDelete: SetNull)
+  payments          Payment[]
 
   @@index([jobId])
   @@index([uploadedById])

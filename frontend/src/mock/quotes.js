@@ -95,7 +95,7 @@ export const useQuotes = () => {
           ...q,
           status: newStatus,
           paidDate: isPaid ? new Date().toLocaleDateString('en-GB') : q.paidDate,
-          paymentMethod: isPaid && !q.paymentMethod ? 'Stripe UK Online Card Settlement' : q.paymentMethod,
+          paymentMethod: isPaid && !q.paymentMethod ? 'BACS Bank Transfer' : q.paymentMethod,
         };
       })
     );

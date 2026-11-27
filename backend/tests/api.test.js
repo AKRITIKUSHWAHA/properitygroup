@@ -286,7 +286,7 @@ describe('3. Quote Accept, Terms Dispatch Guard & Payment Guards', () => {
       issuedBy: adminUser.id,
     });
     quoteFlow = issued.quote;
-    expect(quoteFlow.totalAmount).toBe(600);
+    expect(Number(quoteFlow.totalAmount)).toBe(600);
 
     const accRes = await request(app)
       .post(`/api/v1/customer/quotations/${quoteFlow.id}/accept`)
@@ -299,8 +299,8 @@ describe('3. Quote Accept, Terms Dispatch Guard & Payment Guards', () => {
 
     invoiceFlow = await prisma.invoice.findFirst({ where: { jobId: jobFlow.id } });
     expect(invoiceFlow).toBeTruthy();
-    expect(invoiceFlow.total).toBe(600);
-    expect(invoiceFlow.subtotal).toBe(500);
+    expect(Number(invoiceFlow.total)).toBe(600);
+    expect(Number(invoiceFlow.subtotal)).toBe(500);
 
     termFlow = await prisma.term.findFirst({ where: { jobId: jobFlow.id } });
     expect(termFlow).toBeTruthy();

@@ -1412,11 +1412,11 @@ export const CustomerTermsPage = () => {
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-400 font-bold uppercase block">Sort Code</span>
-                    <strong className="text-slate-900 font-mono text-base font-black">23-05-80</strong>
+                    <strong className="text-slate-900 font-mono text-base font-black">{currentAgreement?.bankDetails?.sortCode || 'See Invoice / Settings'}</strong>
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-400 font-bold uppercase block">Account Number</span>
-                    <strong className="text-slate-900 font-mono text-base font-black">46452283</strong>
+                    <strong className="text-slate-900 font-mono text-base font-black">{currentAgreement?.bankDetails?.accountNumber || 'See Invoice / Settings'}</strong>
                   </div>
                 </div>
 
@@ -2740,10 +2740,11 @@ export const CustomerInvoicesPage = () => {
           net: net > 0 ? `£${net.toFixed(2)}` : 'Not available',
           vat: vat > 0 ? `£${vat.toFixed(2)}` : '£0.00',
           total: total > 0 ? `£${total.toFixed(2)}` : 'Pending Quote',
-          status: isPaid ? 'Paid' : 'Unpaid',
+          status: isPaid ? 'Paid' : inv.status === 'CLAIMED' ? 'Claimed' : 'Unpaid',
           isPaid,
-          isClaimed: false,
-          transferReference: inv.stripePaymentIntentId || inv.bacsReference || 'BACS-REF-CLEARED',
+          isClaimed: inv.status === 'CLAIMED',
+          transferReference: inv.bacsReference || inv.paymentReference || 'BACS-REF-PENDING',
+          bankDetails: inv.bankDetails || null,
           method: inv.paymentMethod || 'Direct Bank Transfer (BACS Faster Payments)',
         };
       });
@@ -3197,11 +3198,11 @@ export const CustomerInvoicesPage = () => {
                 </div>
                 <div>
                   <span className="text-[10px] text-slate-400 font-bold uppercase block">Sort Code</span>
-                  <strong className="text-slate-900 font-mono text-sm sm:text-base font-black">23-05-80</strong>
+                  <strong className="text-slate-900 font-mono text-sm sm:text-base font-black">{selectedInvoiceForPay?.bankDetails?.sortCode || 'See Invoice / Settings'}</strong>
                 </div>
                 <div>
                   <span className="text-[10px] text-slate-400 font-bold uppercase block">Account Number</span>
-                  <strong className="text-slate-900 font-mono text-sm sm:text-base font-black">46452283</strong>
+                  <strong className="text-slate-900 font-mono text-sm sm:text-base font-black">{selectedInvoiceForPay?.bankDetails?.accountNumber || 'See Invoice / Settings'}</strong>
                 </div>
               </div>
 
