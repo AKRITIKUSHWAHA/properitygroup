@@ -35,6 +35,7 @@ export const PRERENDER_ROUTES = [
   { path: '/request-quote', changefreq: 'monthly', priority: '0.8' },
   { path: '/professional-standards-notice', changefreq: 'yearly', priority: '0.6' },
   { path: '/privacy-policy', changefreq: 'yearly', priority: '0.4' },
+  { path: '/complaints-procedure', changefreq: 'yearly', priority: '0.4' },
   { path: '/terms-of-use', changefreq: 'yearly', priority: '0.4' },
 ];
 

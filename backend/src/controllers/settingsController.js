@@ -11,6 +11,7 @@ const DEFAULT_PRACTICE_SETTINGS = [
   { key: 'operations_email', value: 'info@njspropertygroup.com', category: 'GENERAL' },
   { key: 'operations_phone', value: '0333 305 2777', category: 'GENERAL' },
   { key: 'default_turnaround_days', value: '5', category: 'GENERAL' },
+  { key: 'data_retention_months', value: '72', category: 'DATA_PROTECTION' },
   { key: 'email_notifications_active', value: 'true', category: 'NOTIFICATION' },
   { key: 'sms_reminders_active', value: 'true', category: 'NOTIFICATION' },
 ];

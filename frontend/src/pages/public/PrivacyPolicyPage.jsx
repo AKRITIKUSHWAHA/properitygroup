@@ -69,7 +69,7 @@ export function PrivacyPolicyPage() {
           </div>
 
           <p style={{ fontSize: '0.92rem', color: '#475569', lineHeight: 1.65, marginBottom: '1.5rem' }}>
-            {siteConfig.legalName} (Company No. {siteConfig.companyNumber}) (&ldquo;we&rdquo;, &ldquo;our&rdquo;, or &ldquo;us&rdquo;) is committed to protecting and respecting your personal data in full compliance with the UK General Data Protection Regulation (UK GDPR) and the Data Protection Act 2018.
+            <strong>Data Controller:</strong> {siteConfig.legalName} (Company No. {siteConfig.companyNumber}, {siteConfig.contact.address.full}) (&ldquo;we&rdquo;, &ldquo;our&rdquo;, or &ldquo;us&rdquo;) is committed to protecting your personal data under the UK General Data Protection Regulation (UK GDPR) and the Data Protection Act 2018. <em>[Marked for client legal review]</em>
           </p>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem', marginBottom: '1.75rem' }}>
@@ -102,10 +102,10 @@ export function PrivacyPolicyPage() {
 
             <div className="privacy-subcard" style={{ padding: '1.1rem', backgroundColor: '#F8FAFC', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
               <h2 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0F172A', marginBottom: '0.45rem' }}>
-                4. Your Rights
+                4. Your Rights &amp; Cookies
               </h2>
               <p style={{ fontSize: '0.84rem', color: '#475569', lineHeight: 1.55, margin: 0 }}>
-                You have the right to request access, rectification, erasure, or restriction of your personal data, and to lodge a complaint with the Information Commissioner&rsquo;s Office (ICO).
+                You have the right to request access, export, rectification, erasure/anonymisation, or restriction of your personal data, and to complain to the ICO. Optional analytics cookies are disabled unless you opt in via our cookie banner.
               </p>
             </div>
           </div>

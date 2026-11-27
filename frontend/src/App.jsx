@@ -30,6 +30,7 @@ const LocationPage = lazyNamed(() => import('./pages/public/LocationPage'), 'Loc
 const PropertyIntelligencePage = lazyNamed(() => import('./pages/public/PropertyIntelligencePage'), 'PropertyIntelligencePage');
 const PropertyPulsePage = lazyNamed(() => import('./pages/public/PropertyPulsePage'), 'PropertyPulsePage');
 const PropertyPulseArticlePage = lazyNamed(() => import('./pages/public/PropertyPulseArticlePage'), 'PropertyPulseArticlePage');
+const ComplaintsProcedurePage = lazyNamed(() => import('./pages/public/ComplaintsProcedurePage'), 'ComplaintsProcedurePage');
 const AboutPage = lazyNamed(() => import('./pages/public/AboutPage'), 'AboutPage');
 const ContactPage = lazyNamed(() => import('./pages/public/ContactPage'), 'ContactPage');
 const RequestQuotePage = lazyNamed(() => import('./pages/public/RequestQuotePage'), 'RequestQuotePage');
@@ -166,6 +167,7 @@ function AppRoutes() {
           {/* Privacy Policy Routes */}
           <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
           <Route path="/terms-of-use" element={<WebsiteTermsPage />} />
+          <Route path="/complaints-procedure" element={<ComplaintsProcedurePage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/privacy-notice" element={<PrivacyPolicyPage />} />
 

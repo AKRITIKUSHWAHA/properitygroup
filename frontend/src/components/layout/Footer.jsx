@@ -19,7 +19,7 @@ export function Footer() {
             </div>
 
             <p style={{ fontSize: 'var(--font-size-sm)', color: '#FFFFFF', marginBottom: 'var(--space-4)' }}>
-              Independent property surveying, valuation, new-build snagging, damp diagnostics, and expert witness services across London, Surrey, Oxfordshire, Buckinghamshire, and Berkshire.
+              Residential property surveying, valuation, new-build snagging, damp diagnostics, and expert witness services across London, Surrey, Oxfordshire, Buckinghamshire, and Berkshire.
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: 'var(--font-size-xs)' }}>
@@ -121,9 +121,9 @@ export function Footer() {
           <div className="footer-bottom-links">
             <Link to="/request-quote">Request a Quote</Link>
             <Link to="/professional-standards-notice">Professional Standards Notice</Link>
-            <Link to="/contact">Client Enquiry Form</Link>
-            <Link to="/privacy-policy">Privacy Notice &amp; Data Protection</Link>
-            <Link to="/contact#complaints">Complaints Procedure (CHP)</Link>
+            <Link to="/privacy-policy">Privacy &amp; Data Protection</Link>
+            <Link to="/complaints-procedure">Complaints Procedure (CHP)</Link>
+            <Link to="/terms-of-use">Website Terms</Link>
           </div>
         </div>
       </div>

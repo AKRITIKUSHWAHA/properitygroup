@@ -8,6 +8,7 @@ import {
   getRolePermissions,
   updateRolePermissions,
 } from '../controllers/usersAndRolesController.js';
+import { exportCustomerData, anonymiseCustomerData } from '../controllers/gdprController.js';
 import { verifyJWT, authorizeRoles } from '../middlewares/authMiddleware.js';
 
 const router = Router();
@@ -28,6 +29,8 @@ router.get('/metrics', getUsersMetrics);
 router.post('/', createUser);
 router.patch('/:id', updateUser);
 router.delete('/:id', deleteUser);
+router.get('/:id/gdpr-export', exportCustomerData);
+router.post('/:id/gdpr-anonymise', anonymiseCustomerData);
 
 export default router;
 
