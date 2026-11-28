@@ -710,7 +710,7 @@ export const LoginPage = ({ roleProp = null, initialMode = null, initialTab = 'l
           </div>
 
           {/* Footer note */}
-          <div className="pt-4 mt-3 text-center border-t border-slate-100 text-[11px] text-slate-400">
+          <div className="pt-4 mt-3 text-center border-t border-slate-100 text-[11px] text-slate-600">
             <div className="font-medium">{currentRoleConfig.footerNote}</div>
           </div>
         </div>

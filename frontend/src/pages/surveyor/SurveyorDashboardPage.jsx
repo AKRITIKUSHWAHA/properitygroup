@@ -757,7 +757,7 @@ export const SurveyorDashboardPage = () => {
         {/* Access & Keyholder Logistics Box (Point 14) */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
           <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-1">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+            <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1">
               <Key className="w-3.5 h-3.5 text-amber-500" />
               <span>Key Collection</span>
             </span>
@@ -769,7 +769,7 @@ export const SurveyorDashboardPage = () => {
           </div>
 
           <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-1">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+            <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1">
               <ShieldCheck className="w-3.5 h-3.5 text-blue-500" />
               <span>Concierge & Entry</span>
             </span>
@@ -800,7 +800,7 @@ export const SurveyorDashboardPage = () => {
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600">
               On-Site Action Protocol
             </h4>
-            <span className="text-[11px] text-slate-400">Tap buttons when arriving and finishing</span>
+            <span className="text-[11px] text-slate-600">Tap buttons when arriving and finishing</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -898,7 +898,7 @@ export const SurveyorDashboardPage = () => {
             ))}
 
             {capturedPhotos.length === 0 && (
-              <div className="col-span-full py-8 text-center text-xs text-slate-400 bg-slate-50/60 border border-dashed border-slate-200 rounded-2xl">
+              <div className="col-span-full py-8 text-center text-xs text-slate-600 bg-slate-50/60 border border-dashed border-slate-200 rounded-2xl">
                 No site defect photos recorded yet. Tap &apos;Add Photo / Note&apos; to log defect observations.
               </div>
             )}

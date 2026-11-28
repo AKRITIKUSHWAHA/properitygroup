@@ -31,12 +31,12 @@ export const PageHeader = ({
       <div className="min-w-0 flex-1">
         {/* Breadcrumb (horizontally scrollable on small mobile) */}
         {breadcrumb.length > 0 && (
-          <nav className="flex items-center gap-1.5 text-[11px] text-slate-500 mb-1 font-medium overflow-x-auto scrollbar-none whitespace-nowrap">
+          <nav className="flex items-center gap-1.5 text-[11px] text-slate-700 mb-1 font-medium overflow-x-auto scrollbar-none whitespace-nowrap">
             <span>NJS Property Group</span>
             {breadcrumb.map((crumb, idx) => (
               <React.Fragment key={idx}>
-                <ChevronRight className="w-3 h-3 text-slate-400 shrink-0" />
-                <span className={idx === breadcrumb.length - 1 ? 'text-[#2563EB] font-bold' : ''}>
+                <ChevronRight className="w-3 h-3 text-slate-500 shrink-0" />
+                <span className={idx === breadcrumb.length - 1 ? 'text-blue-700 font-bold' : ''}>
                   {crumb}
                 </span>
               </React.Fragment>
@@ -49,13 +49,13 @@ export const PageHeader = ({
             {title}
           </h1>
           {badge && (
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-blue-100 text-[#2563EB] border border-blue-200 shrink-0">
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-bold bg-blue-100 text-blue-700 border border-blue-200 shrink-0">
               {badge}
             </span>
           )}
         </div>
         {subtitle && (
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5 max-w-3xl leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-700 mt-0.5 max-w-3xl leading-relaxed">
             {subtitle}
           </p>
         )}

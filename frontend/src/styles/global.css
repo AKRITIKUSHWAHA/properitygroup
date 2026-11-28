@@ -39,6 +39,7 @@ body {
   max-width: 100vw;
 }
 
+@layer base {
 /* Default Headings in public website */
 .site-wrapper h1,
 .site-wrapper h2,
@@ -109,6 +110,7 @@ body {
 .site-wrapper textarea {
   font: inherit;
   color: inherit;
+}
 }
 
 /* Accessibility Skip Link */
@@ -602,8 +604,18 @@ body {
 .site-wrapper .luxury-site-canvas .bg-white h1,
 .site-wrapper .luxury-site-canvas .bg-white h2,
 .site-wrapper .luxury-site-canvas .bg-white h3,
-.site-wrapper .luxury-site-canvas .bg-white h4 {
+.site-wrapper .luxury-site-canvas .bg-white h4,
+.site-wrapper .luxury-site-canvas .instant-quote-widget h2,
+.site-wrapper .luxury-site-canvas .instant-quote-widget h3,
+.site-wrapper .luxury-site-canvas .instant-quote-widget h4,
+.site-wrapper .luxury-site-canvas .instant-quote-widget .widget-title {
   color: #0F172A !important;
+  text-shadow: none !important;
+}
+
+.site-wrapper .luxury-site-canvas .instant-quote-widget p,
+.site-wrapper .luxury-site-canvas .instant-quote-widget .widget-subtitle {
+  color: #475569 !important;
   text-shadow: none !important;
 }
 

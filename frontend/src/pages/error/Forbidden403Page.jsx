@@ -23,7 +23,7 @@ export const Forbidden403Page = () => {
           <ShieldAlert className="w-8 h-8" />
         </div>
 
-        <span className="text-xs font-bold tracking-widest uppercase text-rose-600 px-3 py-1 bg-rose-50 rounded-full border border-rose-200">
+        <span className="text-xs font-bold tracking-widest uppercase text-rose-700 px-3 py-1 bg-rose-50 rounded-full border border-rose-200">
           Error 403 • Access Denied
         </span>
 

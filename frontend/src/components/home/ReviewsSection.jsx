@@ -71,8 +71,8 @@ export function ReviewsSection() {
               <span>Review us on Trustpilot</span>
               <ExternalLink size={15} />
             </a>
-            <div className="flex items-center gap-1.5 text-xs text-slate-600 mt-2">
-              <ShieldCheck size={14} className="text-emerald-700" />
+            <div className="flex items-center gap-1.5 text-xs text-slate-200 mt-2">
+              <ShieldCheck size={14} className="text-emerald-300" />
               <span>RICS Home Survey Standard Aligned</span>
             </div>
           </div>

@@ -5959,7 +5959,7 @@ select.form-input-compact {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   background: #EFF6FF;
-  color: #0284C7;
+  color: #0369A1;
   padding: 0.2rem 0.55rem;
   border-radius: 6px;
 }
@@ -5967,7 +5967,7 @@ select.form-input-compact {
 .widget-tag {
   font-size: 0.7rem;
   font-weight: 600;
-  color: #64748B;
+  color: #475569;
 }
 
 .widget-title {
@@ -5981,7 +5981,7 @@ select.form-input-compact {
 
 .widget-subtitle {
   font-size: 0.8rem;
-  color: #64748B;
+  color: #475569;
   margin: 0;
   line-height: 1.4;
 }
@@ -6053,7 +6053,7 @@ select.form-input-compact {
 
 .quick-label {
   font-size: 0.68rem;
-  color: #94A3B8;
+  color: #475569;
   font-weight: 500;
 }
 
@@ -6151,10 +6151,21 @@ select.form-input-compact {
   margin-top: 0.25rem;
 }
 
-.widget-submit-btn:hover {
-  background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%);
+.widget-submit-btn:hover,
+.widget-submit-btn:focus-visible,
+.widget-submit-btn:active {
+  background: linear-gradient(135deg, #0369A1 0%, #075985 100%);
+  color: #FFFFFF;
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(2, 132, 199, 0.35);
+  box-shadow: 0 6px 18px rgba(3, 105, 161, 0.35);
+}
+
+.widget-submit-btn:disabled {
+  background: linear-gradient(135deg, #1E3A5F 0%, #274B7A 100%);
+  color: #FFFFFF;
+  opacity: 0.9;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .widget-trust-footer {

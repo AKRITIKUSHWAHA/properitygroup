@@ -290,7 +290,7 @@ export const SurveyProgressTracker = ({ currentStep = 7, job = null, apiTracking
                 </span>
 
                 {/* Date */}
-                <span className="text-[9px] text-slate-400 mt-0.5">
+                <span className="text-[9px] text-slate-600 mt-0.5">
                   {stage.date.split(',')[0]}
                 </span>
               </button>
@@ -382,7 +382,7 @@ export const SurveyProgressTracker = ({ currentStep = 7, job = null, apiTracking
               </span>
             </div>
             <p className="text-xs text-slate-600 mt-1">{activeStageObj.desc}</p>
-            <p className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1">
+            <p className="text-[11px] text-slate-600 mt-0.5 flex items-center gap-1">
               <Clock className="w-3 h-3" /> Timestamp: {activeStageObj.date}
             </p>
           </div>

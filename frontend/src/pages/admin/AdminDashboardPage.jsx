@@ -101,7 +101,7 @@ export const AdminDashboardPage = () => {
         actions={
           <div className="flex flex-wrap items-center gap-3">
             {summary?.lastUpdated && (
-              <span className="text-xs text-slate-500 flex items-center gap-1">
+              <span className="text-xs text-slate-700 flex items-center gap-1">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                 Last updated: {new Date(summary.lastUpdated).toLocaleTimeString('en-GB')}
               </span>
@@ -157,7 +157,7 @@ export const AdminDashboardPage = () => {
 
       {/* More / Admin Tools (De-cluttered secondary pages) */}
       <section className="bg-white rounded-2xl border border-slate-200 p-5" aria-label="More Admin Tools">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">More Admin Tools</h2>
+        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-3">More Admin Tools</h2>
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5">
           {MORE_ADMIN_TOOLS.map((item) => {
             const Icon = item.icon;

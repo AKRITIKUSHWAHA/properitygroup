@@ -511,7 +511,7 @@ export const TopBar = ({ onToggleSidebar }) => {
               <span className="text-xs font-bold text-slate-800 leading-tight group-hover:text-[#2563EB] transition-colors truncate max-w-[120px]">
                 {user?.name}
               </span>
-              <span className="text-[10px] font-semibold text-slate-400 truncate max-w-[120px]">
+              <span className="text-[10px] font-semibold text-slate-600 truncate max-w-[120px]">
                 {user?.roleLabel}
               </span>
             </div>
