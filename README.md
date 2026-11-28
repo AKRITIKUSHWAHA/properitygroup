@@ -62,6 +62,7 @@ node scripts/cleanup_test_data.js --confirm  # Executes deletion after review
 ## 5. Production Configuration Checklist
 `backend/src/config/env.js` (`validateProductionEnv`) **refuses to boot** when `NODE_ENV=production` unless all required settings are safe:
 - [ ] `NODE_ENV=production`
+- [ ] `ADMIN_2FA_ENFORCED=true` (mandatory in production; `ADMIN_2FA_ENFORCED=false` is only honoured when `NODE_ENV=development` and causes production startup to fail loudly)
 - [ ] `JWT_SECRET` >= 32 random chars (no defaults)
 - [ ] `DATABASE_URL` pointing to managed production MySQL (not `localhost`)
 - [ ] `CLIENT_URL` & `FRONTEND_URL` set to explicit HTTPS production origins (no `*` or `localhost`)
@@ -87,7 +88,19 @@ node scripts/cleanup_test_data.js --confirm  # Executes deletion after review
 
 ---
 
-## 7. Running Tests & Checks
+## 7. Admin 2FA & Offline Owner Recovery
+- All `ADMIN` users are enforced through `/admin/2fa-setup` (QR code + manual key + 10 one-time backup codes) and `/admin/2fa-verify` (6-digit TOTP or backup code) when `ADMIN_2FA_ENFORCED` is active (always mandatory in production).
+- **Resetting another admin**: An `OWNER` admin can reset any team member's 2FA from **Admin Settings → Admin Team & Security** (`POST /api/v1/users-and-roles/admin-team/:id/reset-2fa`, audit logged).
+- **Offline Owner Recovery**: If an `OWNER` loses both their authenticator app and all 10 backup codes, run the server-access CLI script:
+  ```bash
+  cd backend
+  node scripts/reset_owner_2fa.js --email owner@njspropertygroup.com --confirm
+  ```
+  This invalidates active sessions, clears the old TOTP secret, writes an `ADMIN_2FA_OFFLINE_RESET` audit entry, and requires fresh 2FA setup on next login.
+
+---
+
+## 8. Running Tests & Checks
 ```bash
 # Backend integration tests (Vitest + Supertest)
 cd backend && npm test

@@ -66,20 +66,36 @@ export const verifyJWT = async (req, res, next) => {
       throw ApiError.forbidden('Client portal access is currently deactivated');
     }
 
-    // P42: Block admin dashboard/API access until mandatory 2FA setup is completed
-    const urlPath = req.originalUrl || '';
-    const isAuthSetupPath =
-      urlPath.includes('/auth/2fa') ||
-      urlPath.includes('/auth/me') ||
-      urlPath.includes('/auth/logout') ||
-      urlPath.includes('/auth/change-password');
-    if (user.role === 'ADMIN' && user.require2faSetup && !user.twoFactorEnabled && !isAuthSetupPath) {
-      throw ApiError.forbidden('Two-factor authentication setup is required before accessing the admin area.');
+    // P42 / P55: Block admin dashboard/API access until mandatory 2FA setup & session verification are completed
+    const cleanPath = String(req.originalUrl || '').split('?')[0];
+    const isAuthAllowedBefore2fa =
+      (req.method === 'GET' && cleanPath.endsWith('/auth/me')) ||
+      (req.method === 'POST' && cleanPath.endsWith('/auth/logout')) ||
+      cleanPath.includes('/auth/2fa/');
+
+    const isDevBypass =
+      String(process.env.NODE_ENV || '').toLowerCase().trim() === 'development' &&
+      String(process.env.ADMIN_2FA_ENFORCED || '').toLowerCase().trim() === 'false';
+
+    if (user.role === 'ADMIN' && env.ADMIN_2FA_ENFORCED && !isDevBypass && !isAuthAllowedBefore2fa) {
+      if (user.require2faSetup && !user.twoFactorEnabled) {
+        throw ApiError.forbidden(
+          'Two-factor authentication setup is required before accessing the admin area.',
+          'TWO_FACTOR_SETUP_REQUIRED'
+        );
+      }
+      if (user.twoFactorEnabled && decoded.twoFactorVerified !== true) {
+        throw ApiError.forbidden(
+          'Two-factor authentication verification is required for this session.',
+          'TWO_FACTOR_VERIFICATION_REQUIRED'
+        );
+      }
     }
 
     touchUserPresence(user.id, user.email);
 
     req.user = user;
+    req.twoFactorVerified = Boolean(decoded.twoFactorVerified);
     next();
   } catch (error) {
     next(error);

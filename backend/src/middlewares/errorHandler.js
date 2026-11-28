@@ -38,6 +38,7 @@ export const errorHandler = (err, req, res, next) => {
   const response = {
     success: false,
     statusCode: error.statusCode,
+    ...(error.code ? { code: error.code } : {}),
     message:
       process.env.NODE_ENV === 'production' && error.statusCode >= 500
         ? 'Internal Server Error'

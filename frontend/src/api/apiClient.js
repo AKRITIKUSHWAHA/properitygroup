@@ -23,10 +23,11 @@ export function getApiBaseUrl() {
 }
 
 export class ApiError extends Error {
-  constructor(message, status = 500, errors = []) {
+  constructor(message, status = 500, errors = [], code = null) {
     super(message);
     this.status = status;
     this.errors = errors;
+    this.code = code;
   }
 }
 
@@ -105,6 +106,32 @@ export async function apiRequest(endpoint, { method = 'GET', body, headers = {},
     }
 
     if (!response.ok) {
+      // Handle Admin 2FA login challenge cleanly without throwing into LoginPage
+      if (
+        response.status === 403 &&
+        cleanEndpoint.startsWith('/auth/login') &&
+        data?.requiresTwoFactor &&
+        data?.pendingToken
+      ) {
+        return data;
+      }
+
+      // Handle Admin 2FA enforcement 403s without throwing into page / ErrorBoundary
+      if (
+        response.status === 403 &&
+        (data?.code === 'TWO_FACTOR_SETUP_REQUIRED' || data?.code === 'TWO_FACTOR_VERIFICATION_REQUIRED')
+      ) {
+        if (typeof window !== 'undefined') {
+          const currentPath = `${window.location.pathname || ''}${window.location.search || ''}`;
+          window.dispatchEvent(
+            new CustomEvent('njs_admin_2fa_required', {
+              detail: { code: data.code, returnTo: currentPath },
+            })
+          );
+        }
+        return { twoFactorRequired: true, code: data.code };
+      }
+
       if (
         response.status === 401 &&
         typeof window !== 'undefined' &&
@@ -123,7 +150,7 @@ export async function apiRequest(endpoint, { method = 'GET', body, headers = {},
         }
       }
       const errorMessage = data?.message || data || `Request failed with status ${response.status}`;
-      const apiErr = new ApiError(errorMessage, response.status, data?.errors || []);
+      const apiErr = new ApiError(errorMessage, response.status, data?.errors || [], data?.code || null);
       const retryHeader = response.headers.get('Retry-After');
       if (retryHeader || data?.retryAfter) {
         apiErr.retryAfter = Number(data?.retryAfter || retryHeader) || null;

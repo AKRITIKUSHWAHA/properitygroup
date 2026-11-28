@@ -17,6 +17,7 @@
     "jspdf": "^4.2.1",
     "lucide-react": "^1.62.0",
     "postcss": "^8.5.32",
+    "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.4",
