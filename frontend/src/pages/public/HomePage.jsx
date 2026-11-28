@@ -1,11 +1,10 @@
 import React, { useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   ArrowRight,
   ShieldCheck,
   MapPin,
   CheckCircle2,
-  UserCheck,
   FileText,
   BookOpen,
   HelpCircle,
@@ -19,7 +18,6 @@ import { ReviewsSection } from '../../components/home/ReviewsSection';
 import { PropertyPulseWidget } from '../../components/home/PropertyPulseWidget';
 import { StructuredData } from '../../components/seo/StructuredData';
 import { siteConfig } from '../../config/siteConfig';
-import { teamMembers } from '../../config/teamConfig';
 
 const PROCESS_STEPS = [
   { step: '01', title: 'Instant Quote & Instruction', desc: 'Check pricing from approved NJS rate cards or request a tailored written fee quotation.' },
@@ -55,12 +53,19 @@ const HOME_FAQS = [
 ];
 
 export function HomePage() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
   useDocumentTitle(
     'Residential Property Surveys & Valuations',
     'Property surveys across London, Surrey, Oxfordshire, Buckinghamshire, and Berkshire. Homebuyer Level 2, Building Survey Level 3, Snagging, Valuations, and Damp Reports.'
   );
 
   useEffect(() => {
+    if (location.hash === '#team' || window.location.hash === '#team') {
+      navigate('/team', { replace: true });
+      return;
+    }
     if (window.location.hash) {
       const id = window.location.hash.replace('#', '');
       const el = document.getElementById(id);
@@ -70,7 +75,7 @@ export function HomePage() {
         }, 120);
       }
     }
-  }, []);
+  }, [location.hash, navigate]);
 
   return (
     <div className="home-page luxury-site-canvas">
@@ -278,43 +283,7 @@ export function HomePage() {
       {/* 5. INTERACTIVE "WHICH SURVEY DO I NEED?" TOOL */}
       <SurveySelector />
 
-      {/* 6. TEAM & SURVEYORS (CONFIG-DRIVEN, CLEARLY MARKED PLACEHOLDERS) */}
-      <section className="section py-14 bg-slate-950 border-t border-slate-800" aria-label="Team and Surveyors">
-        <Container>
-          <div className="text-center max-w-2xl mx-auto mb-10">
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">Leadership &amp; Surveying Team</span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">Meet the NJS Team</h2>
-            <p className="text-xs text-slate-400 mt-2">
-              Verified team portraits and credentials are managed in our team directory configuration.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {teamMembers.map((member) => (
-              <div key={member.id} className="p-6 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col items-center text-center">
-                {member.photoUrl ? (
-                  <img
-                    src={member.photoUrl}
-                    alt={member.name}
-                    className="w-24 h-24 rounded-2xl object-cover border border-emerald-500/40 mb-4"
-                  />
-                ) : (
-                  <div className="w-24 h-24 rounded-2xl bg-slate-950 border-2 border-dashed border-amber-400/60 flex flex-col items-center justify-center text-amber-300 mb-4 px-2">
-                    <UserCheck size={24} className="mb-1" />
-                    <span className="text-[10px] font-bold leading-tight">{member.photoPlaceholderLabel}</span>
-                  </div>
-                )}
-                <h3 className="text-lg font-bold text-white">{member.name}</h3>
-                <div className="text-xs font-semibold text-emerald-400 mt-0.5">{member.role}</div>
-                <div className="text-[11px] text-slate-400 mt-1 mb-3">{member.credentials}</div>
-                <p className="text-xs text-slate-300 leading-relaxed">{member.bio}</p>
-              </div>
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      {/* 7. COVERAGE AREAS (INCL. EALING, HILLINGDON, BARNET, ILFORD, IVER, LANGLEY) */}
+      {/* 6. COVERAGE AREAS (INCL. EALING, HILLINGDON, BARNET, ILFORD, IVER, LANGLEY) */}
       <section className="section py-14 bg-slate-900/60 border-t border-slate-800" aria-label="Regional Coverage Areas">
         <Container>
           <div className="text-center max-w-2xl mx-auto mb-10">

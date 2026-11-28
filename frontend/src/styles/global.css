@@ -700,7 +700,12 @@ body {
   color: #F1F5F9 !important;
 }
 
-/* Responsive typography & section adjustments */
+/* Responsive typography & unified section spacing scale (py-12 mobile, py-16 desktop) */
+.site-wrapper .section {
+  padding-top: 3rem;
+  padding-bottom: 3rem;
+}
+
 @media (min-width: 768px) {
   .site-wrapper h1 {
     font-size: var(--font-size-4xl);
@@ -711,26 +716,14 @@ body {
   }
 
   .site-wrapper .section {
-    padding-top: 5.5rem;
-    padding-bottom: 5.5rem;
+    padding-top: 4rem;
+    padding-bottom: 4rem;
   }
 }
 
 @media (min-width: 1024px) {
   .site-wrapper h1 {
     font-size: var(--font-size-5xl);
-  }
-
-  .site-wrapper .section {
-    padding-top: 6.25rem;
-    padding-bottom: 6.25rem;
-  }
-}
-
-@media (max-width: 640px) {
-  .site-wrapper .section {
-    padding-top: 3.5rem;
-    padding-bottom: 3.5rem;
   }
 }
 

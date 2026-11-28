@@ -31,6 +31,7 @@ export const PRERENDER_ROUTES = [
   { path: '/locations/buckinghamshire', changefreq: 'monthly', priority: '0.8' },
   { path: '/locations/berkshire', changefreq: 'monthly', priority: '0.8' },
   { path: '/about-us', changefreq: 'monthly', priority: '0.7' },
+  { path: '/team', changefreq: 'monthly', priority: '0.7' },
   { path: '/contact', changefreq: 'monthly', priority: '0.7' },
   { path: '/request-quote', changefreq: 'monthly', priority: '0.8' },
   { path: '/professional-standards-notice', changefreq: 'yearly', priority: '0.6' },

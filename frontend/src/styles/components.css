@@ -639,14 +639,14 @@
    ------------------------------------------------------------- */
 .hero-slider-wrapper {
   position: relative;
-  min-height: 580px;
+  min-height: 420px;
   overflow: hidden;
   background-color: var(--color-primary-dark);
 }
 
 @media (min-width: 1024px) {
   .hero-slider-wrapper {
-    min-height: 660px;
+    min-height: 480px;
   }
 }
 
@@ -4682,7 +4682,7 @@ select.form-input-compact {
   position: relative !important;
   background: linear-gradient(180deg, rgba(6, 11, 19, 0.88) 0%, rgba(10, 22, 38, 0.80) 50%, rgba(6, 11, 19, 0.90) 100%),
               url('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1920&q=80') center/cover no-repeat !important;
-  padding: 6rem 0 6.5rem !important;
+  padding: 3.5rem 0 !important;
   border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
   overflow: hidden;
@@ -4884,7 +4884,7 @@ select.form-input-compact {
   position: relative !important;
   background: linear-gradient(180deg, rgba(6, 11, 19, 0.90) 0%, rgba(12, 24, 42, 0.82) 50%, rgba(6, 11, 19, 0.92) 100%),
               url('https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1920&q=80') center/cover no-repeat !important;
-  padding: 6rem 0 !important;
+  padding: 3.5rem 0 !important;
   border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
   overflow: hidden;
@@ -4939,7 +4939,7 @@ select.form-input-compact {
   position: relative !important;
   background: #0B192C !important;
   background: linear-gradient(180deg, #07111E 0%, #0D1E36 50%, #07111E 100%) !important;
-  padding: 6rem 0 !important;
+  padding: 3.5rem 0 !important;
   border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
   overflow: hidden;

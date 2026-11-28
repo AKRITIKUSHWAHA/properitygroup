@@ -33,6 +33,7 @@ const PropertyPulsePage = lazyNamed(() => import('./pages/public/PropertyPulsePa
 const PropertyPulseArticlePage = lazyNamed(() => import('./pages/public/PropertyPulseArticlePage'), 'PropertyPulseArticlePage');
 const ComplaintsProcedurePage = lazyNamed(() => import('./pages/public/ComplaintsProcedurePage'), 'ComplaintsProcedurePage');
 const AboutPage = lazyNamed(() => import('./pages/public/AboutPage'), 'AboutPage');
+const TeamPage = lazyNamed(() => import('./pages/public/TeamPage'), 'TeamPage');
 const ContactPage = lazyNamed(() => import('./pages/public/ContactPage'), 'ContactPage');
 const RequestQuotePage = lazyNamed(() => import('./pages/public/RequestQuotePage'), 'RequestQuotePage');
 const ProfessionalStandardsPage = lazyNamed(() => import('./pages/public/ProfessionalStandardsPage'), 'ProfessionalStandardsPage');
@@ -160,6 +161,10 @@ function AppRoutes() {
           <Route path="/property-pulse/:slug" element={<PropertyPulseArticlePage />} />
           <Route path="/about-us" element={<AboutPage />} />
           <Route path="/about" element={<Navigate to="/about-us" replace />} />
+          <Route path="/team" element={<TeamPage />} />
+          <Route path="/our-team" element={<Navigate to="/team" replace />} />
+          <Route path="/meet-the-team" element={<Navigate to="/team" replace />} />
+          <Route path="/about-us/team" element={<Navigate to="/team" replace />} />
           <Route path="/professional-standards-notice" element={<ProfessionalStandardsPage />} />
           <Route path="/professional-standards" element={<Navigate to="/professional-standards-notice" replace />} />
           <Route path="/request-quote" element={<RequestQuotePage />} />

@@ -63,6 +63,9 @@ export function Footer() {
                   What Survey Do I Need? &rarr;
                 </Link>
               </li>
+              <li>
+                <Link to="/team">Our Team</Link>
+              </li>
             </ul>
           </div>
 
