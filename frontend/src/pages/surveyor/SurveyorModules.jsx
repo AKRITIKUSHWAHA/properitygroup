@@ -123,7 +123,7 @@ export const SurveyorCalendarPage = () => {
     // 2. Dispatch Admin In-App Notification
     emitNotification({
       role: 'ADMIN',
-      title: `Inspection Completed â€” ${jobRef}`,
+      title: `Inspection Completed — ${jobRef}`,
       desc: `Surveyor ${currentSurveyor} completed on-site inspection for ${propertyAddr}. Job moved to drafting & QA stage.`,
       type: 'booking',
       link: `/admin/jobs/${apt?.id || aptId}`,
@@ -133,7 +133,7 @@ export const SurveyorCalendarPage = () => {
     emitNotification({
       role: 'SURVEYOR',
       userId: user?.id || user?.surveyorId,
-      title: `Site Inspection Concluded â€” ${jobRef}`,
+      title: `Site Inspection Concluded — ${jobRef}`,
       desc: `Inspection completed for ${propertyAddr}. Job moved to report drafting.`,
       type: 'booking',
       link: '/surveyor/my-calendar',
@@ -1139,7 +1139,7 @@ export const SurveyorSiteVisitsPage = () => {
     // 2. Admin Notification
     emitNotification({
       role: 'ADMIN',
-      title: `Surveyor Checked In On-Site â€” ${jobRef}`,
+      title: `Surveyor Checked In On-Site — ${jobRef}`,
       desc: `Surveyor ${surveyorName} logged GPS arrival at ${propertyAddr}. Inspection in progress.`,
       type: 'booking',
       link: `/admin/jobs/${primaryJob?.id}`,
@@ -1149,7 +1149,7 @@ export const SurveyorSiteVisitsPage = () => {
     emitNotification({
       role: 'SURVEYOR',
       userId: user?.id || user?.surveyorId,
-      title: `Arrival Logged â€” ${jobRef}`,
+      title: `Arrival Logged — ${jobRef}`,
       desc: `On-site arrival logged at ${propertyAddr}. Inspection protocol active.`,
       type: 'booking',
       link: '/surveyor/site-visits',
@@ -1203,7 +1203,7 @@ export const SurveyorSiteVisitsPage = () => {
     // 2. Dispatch Admin In-App Notification
     emitNotification({
       role: 'ADMIN',
-      title: `Inspection Completed â€” ${jobRef}`,
+      title: `Inspection Completed — ${jobRef}`,
       desc: `Surveyor ${surveyorName} finished on-site inspection for ${propertyAddr}. Stage moved to Drafting & QA Review.`,
       type: 'booking',
       link: `/admin/jobs/${primaryJob?.id}`,
@@ -1213,7 +1213,7 @@ export const SurveyorSiteVisitsPage = () => {
     emitNotification({
       role: 'SURVEYOR',
       userId: user?.id || user?.surveyorId,
-      title: `Site Inspection Concluded â€” ${jobRef}`,
+      title: `Site Inspection Concluded — ${jobRef}`,
       desc: `Inspection completed for ${propertyAddr}. Ready for report compilation.`,
       type: 'booking',
       link: '/surveyor/field-dashboard',
@@ -1507,7 +1507,7 @@ export const SurveyorUploadReportsPage = () => {
     // 2. Dispatch Admin In-App Notification
     emitNotification({
       role: 'ADMIN',
-      title: `Report Drafting Started â€” ${jobRef}`,
+      title: `Report Drafting Started — ${jobRef}`,
       desc: `Surveyor ${currentSurveyor} commenced technical report compilation for ${propertyAddr}.`,
       type: 'booking',
       link: `/admin/jobs/${activeJobObj?.id || selectedJob}`,
@@ -1517,7 +1517,7 @@ export const SurveyorUploadReportsPage = () => {
     emitNotification({
       role: 'SURVEYOR',
       userId: user?.id || user?.surveyorId,
-      title: `Drafting Started â€” ${jobRef}`,
+      title: `Drafting Started — ${jobRef}`,
       desc: `Drafting in progress for ${propertyAddr}. Stage 8/10.`,
       type: 'booking',
       link: '/surveyor/upload-reports',
@@ -1581,7 +1581,7 @@ export const SurveyorUploadReportsPage = () => {
     // 2. Dispatch Admin In-App Notification
     emitNotification({
       role: 'ADMIN',
-      title: `Draft Report Submitted for QA Review â€” ${jobRef}`,
+      title: `Draft Report Submitted for QA Review — ${jobRef}`,
       desc: `Surveyor ${currentSurveyor} uploaded draft report & evidence for ${propertyAddr}. Ready for QA sign-off & customer release.`,
       type: 'report',
       link: '/admin/reports-and-analytics',
@@ -1591,7 +1591,7 @@ export const SurveyorUploadReportsPage = () => {
     emitNotification({
       role: 'SURVEYOR',
       userId: user?.id || user?.surveyorId,
-      title: `Draft Submitted to QA Desk â€” ${jobRef}`,
+      title: `Draft Submitted to QA Desk — ${jobRef}`,
       desc: `Draft report for ${propertyAddr} submitted to Central Admin QA Review Desk.`,
       type: 'booking',
       link: '/surveyor/upload-reports',
@@ -1691,7 +1691,7 @@ export const SurveyorUploadReportsPage = () => {
                 const jobRef = j.jobNo || j.id;
                 return (
                   <option key={j.id} value={jobRef}>
-                    {jobRef} â€” {j.property}
+                    {jobRef} — {j.property}
                   </option>
                 );
               })}
@@ -1902,7 +1902,7 @@ export const SurveyorUploadReportsPage = () => {
                   <div>
                     <div className="font-bold text-slate-900">{f.name}</div>
                     <div className="text-[11px] text-slate-400">
-                      {f.size} â€¢ Uploaded {f.date} â€¢ Assigned to {f.jobId}
+                      {f.size} • Uploaded {f.date} • Assigned to {f.jobId}
                     </div>
                   </div>
                 </div>
@@ -1962,8 +1962,8 @@ export const SurveyorAvailabilityPage = () => {
 
   // Annual Leave / Holidays State
   const [holidays, setHolidays] = useState([
-    { id: 1, label: 'Annual Autumn Leave', dates: '12 Nov 2026 â€“ 16 Nov 2026', status: 'Approved' },
-    { id: 2, label: 'Christmas Recess', dates: '24 Dec 2026 â€“ 02 Jan 2027', status: 'Approved' },
+    { id: 1, label: 'Annual Autumn Leave', dates: '12 Nov 2026 – 16 Nov 2026', status: 'Approved' },
+    { id: 2, label: 'Christmas Recess', dates: '24 Dec 2026 – 02 Jan 2027', status: 'Approved' },
   ]);
 
   const [isHolidayModalOpen, setIsHolidayModalOpen] = useState(false);
@@ -2151,7 +2151,7 @@ export const SurveyorAvailabilityPage = () => {
               <label className="block font-semibold text-slate-700 mb-1">Date Range</label>
               <input
                 type="text"
-                placeholder="e.g. 10 Nov 2026 â€“ 14 Nov 2026"
+                placeholder="e.g. 10 Nov 2026 – 14 Nov 2026"
                 value={newHoliday.dates}
                 onChange={(e) => setNewHoliday({ ...newHoliday, dates: e.target.value })}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono"

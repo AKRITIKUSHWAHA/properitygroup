@@ -535,20 +535,22 @@ model SupportTicket {
 }
 
 model Notification {
-  id        Int      @id @default(autoincrement())
-  userId    Int?
-  role      Role?
-  title     String
-  desc      String   @db.Text
-  type      String   @default("booking")
-  amount    String?
-  link      String?
-  read      Boolean  @default(false)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id          Int       @id @default(autoincrement())
+  userId      Int?
+  role        Role?
+  title       String
+  desc        String    @db.Text
+  type        String    @default("booking")
+  amount      String?
+  link        String?
+  read        Boolean   @default(false)
+  dismissedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  user        User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId], map: "notifications_userId_fkey")
+  @@index([dismissedAt])
   @@map("notifications")
 }
 

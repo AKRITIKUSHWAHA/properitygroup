@@ -310,7 +310,7 @@ export const RescheduleModal = ({ isOpen, onClose, job, onRescheduled, activeSur
             >
               {surveyorList.map((s) => (
                 <option key={s.id} value={s.name}>
-                  {s.name} â€” {s.credentials} ({s.postcodes})
+                  {s.name} — {s.credentials} ({s.postcodes})
                 </option>
               ))}
             </select>

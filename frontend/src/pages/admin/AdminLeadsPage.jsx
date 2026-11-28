@@ -212,7 +212,7 @@ const LeadRowActions = ({
                   className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-blue-950 bg-blue-50/70 hover:bg-blue-100/80 transition-colors cursor-pointer text-left"
                 >
                   <Sparkles className="w-4 h-4 text-blue-600 shrink-0" />
-                  <span>âš¡ Auto-Dispatch Quote Email</span>
+                  <span>⚡ Auto-Dispatch Quote Email</span>
                 </button>
                 <button
                   type="button"
@@ -409,8 +409,8 @@ export const AdminLeadsPage = () => {
               date: l.createdAt,
               customerName: l.clientName || l.customerName || l.customer || 'Private Client',
               customerEmail: l.clientEmail || l.customerEmail || '',
-              customerPhone: l.clientPhone || l.customerPhone || 'â€”',
-              enquiry: l.serviceType || l.surveyType || l.enquiry || 'Homebuyer Survey â€” Level 2',
+              customerPhone: l.clientPhone || l.customerPhone || '—',
+              enquiry: l.serviceType || l.surveyType || l.enquiry || 'Homebuyer Survey — Level 2',
               property: l.propertyAddress || 'UK Property',
               location: l.postcode || '',
               source: sourceMap[l.source?.toUpperCase()] || l.source || 'Website',
@@ -420,7 +420,7 @@ export const AdminLeadsPage = () => {
                 const rawVal = l.estimatedValue || l.quotes?.[0]?.totalAmount || null;
                 if (!rawVal) return 'Pending Quote';
                 const num = parseFloat(String(rawVal).replace(/[^0-9.]/g, ''));
-                return !isNaN(num) && num > 0 ? `Â£${num.toFixed(2)}` : 'Pending Quote';
+                return !isNaN(num) && num > 0 ? `£${num.toFixed(2)}` : 'Pending Quote';
               })(),
               owner: 'Unassigned',
               company: l.company?.name || null,
@@ -673,7 +673,7 @@ export const AdminLeadsPage = () => {
         addToast({
           type: 'success',
           title: 'SurveyBooker Auto-Quote Dispatched',
-          message: `Formal proposal for Â£${result.pricing.totalAmount.toFixed(2)} dispatched to ${targetLead.customerEmail} (${result.quoteRef}).`,
+          message: `Formal proposal for £${result.pricing.totalAmount.toFixed(2)} dispatched to ${targetLead.customerEmail} (${result.quoteRef}).`,
         });
         if (viewingLead && viewingLead.id === targetLead.id) {
           setViewingLead(result.updatedLead);
@@ -895,7 +895,7 @@ export const AdminLeadsPage = () => {
                 Pipeline Value
               </span>
               <span className="text-base font-black text-amber-700 font-mono">
-                Â£{totalQuotedValue.toLocaleString('en-GB', { minimumFractionDigits: 2 })}
+                £{totalQuotedValue.toLocaleString('en-GB', { minimumFractionDigits: 2 })}
               </span>
             </div>
           </div>
@@ -1238,7 +1238,7 @@ export const AdminLeadsPage = () => {
 
                         {/* 3. Phone (Separate Column) */}
                         <td className="py-3.5 px-4 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                          {row.customerPhone && row.customerPhone !== 'â€”' && row.customerPhone !== 'N/A' ? (
+                          {row.customerPhone && row.customerPhone !== '—' && row.customerPhone !== 'N/A' ? (
                             <a
                               href={`tel:${row.customerPhone}`}
                               className="font-mono text-xs text-slate-700 hover:text-[#2563EB] hover:underline"
@@ -1246,7 +1246,7 @@ export const AdminLeadsPage = () => {
                               {row.customerPhone}
                             </a>
                           ) : (
-                            <span className="text-slate-400 text-xs">â€”</span>
+                            <span className="text-slate-400 text-xs">—</span>
                           )}
                         </td>
 
@@ -1260,7 +1260,7 @@ export const AdminLeadsPage = () => {
                               {row.customerEmail}
                             </a>
                           ) : (
-                            <span className="text-slate-400 text-xs">â€”</span>
+                            <span className="text-slate-400 text-xs">—</span>
                           )}
                         </td>
 
@@ -1279,7 +1279,7 @@ export const AdminLeadsPage = () => {
                         {/* 6. Survey Service */}
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           <span className="inline-block px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold">
-                            {row.enquiry || row.serviceType || row.surveyType || 'Homebuyer Survey â€” Level 2'}
+                            {row.enquiry || row.serviceType || row.surveyType || 'Homebuyer Survey — Level 2'}
                           </span>
                         </td>
 
@@ -1333,7 +1333,7 @@ export const AdminLeadsPage = () => {
                                 )}
                                 {isConverted && (
                                   <span className="text-[10px] text-emerald-700 font-semibold block mt-0.5">
-                                    Won â€¢ Accepted
+                                    Won • Accepted
                                   </span>
                                 )}
                               </div>
@@ -1590,7 +1590,7 @@ export const AdminLeadsPage = () => {
           isOpen={!!viewingLead}
           onClose={() => setViewingLead(null)}
           title={`Lead Details: ${viewingLead.id}`}
-          subtitle={`Created on ${viewingLead.created} â€¢ Coordinator: ${viewingLead.owner}`}
+          subtitle={`Created on ${viewingLead.created} • Coordinator: ${viewingLead.owner}`}
           footer={
             <div className="flex items-center justify-between w-full">
               <div className="flex items-center gap-2">
@@ -1650,7 +1650,7 @@ export const AdminLeadsPage = () => {
                       </span>
                     </div>
                     <span className="text-[11px] text-emerald-800 block mt-0.5">
-                      Sent to: <strong>{viewingLead.customerEmail}</strong> â€¢ Time: <span className="font-mono">{viewingLead.autoQuoteDispatchedAt || viewingLead.created}</span> â€¢ Ref: <span className="font-mono font-bold">{viewingLead.quoteReference || viewingLead.id}</span>
+                      Sent to: <strong>{viewingLead.customerEmail}</strong> • Time: <span className="font-mono">{viewingLead.autoQuoteDispatchedAt || viewingLead.created}</span> • Ref: <span className="font-mono font-bold">{viewingLead.quoteReference || viewingLead.id}</span>
                     </span>
                   </div>
                 </div>
@@ -1751,7 +1751,7 @@ export const AdminLeadsPage = () => {
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
                   Property &amp; Scope
                 </span>
-                <div className="text-xs font-bold text-[#0B1F4D]">{viewingLead.enquiry || viewingLead.serviceType || viewingLead.surveyType || 'Homebuyer Survey â€” Level 2'}</div>
+                <div className="text-xs font-bold text-[#0B1F4D]">{viewingLead.enquiry || viewingLead.serviceType || viewingLead.surveyType || 'Homebuyer Survey — Level 2'}</div>
                 <div className="text-xs text-slate-700 flex items-start gap-1.5">
                   <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
                   {viewingLead.property}

@@ -81,7 +81,7 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
     if (leadObj?.estimatedValue && !leadObj.estimatedValue.toLowerCase().includes('pending')) {
       const parsed = parseFloat(leadObj.estimatedValue.replace(/[^0-9.]/g, ''));
       if (parsed && !isNaN(parsed) && parsed > 50) {
-        // If estimatedValue is gross (e.g. Â£660 or Â£1020), convert to net baseFee (Â£550 or Â£850)
+        // If estimatedValue is gross (e.g. £660 or £1020), convert to net baseFee (£550 or £850)
         return Math.round((parsed / 1.2) / 10) * 10;
       }
     }
@@ -186,20 +186,20 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
         staff: 'Sarah Jenkins',
         duration: '3 mins',
         subject: `Quotation Sent (${quoteRef})`,
-        notes: `Dispatched formal fee proposal of Â£${totalAmount.toFixed(2)} inc. VAT for ${surveyType} at ${targetAddress}. Lead marked as Quoted. Quote ref: ${quoteRef}.`,
+        notes: `Dispatched formal fee proposal of £${totalAmount.toFixed(2)} inc. VAT for ${surveyType} at ${targetAddress}. Lead marked as Quoted. Quote ref: ${quoteRef}.`,
         tags: ['Quote Sent', 'Quoted', lead?.source || 'Website'],
       });
 
       // Callback to update lead status in parent UI, skipping redundant API call
       if (onQuoteSent && lead?.id) {
-        onQuoteSent(lead.id, `Â£${totalAmount.toFixed(2)}`, quoteRef, { skipApi: true });
+        onQuoteSent(lead.id, `£${totalAmount.toFixed(2)}`, quoteRef, { skipApi: true });
       }
 
       if (emailSent) {
         addToast({
           type: 'success',
           title: 'Quotation Dispatched & Email Delivered',
-          message: `Formal quote proposal ${quoteRef} (Â£${totalAmount.toFixed(2)}) sent to ${targetEmail}. Deal status set to 'Quoted'.`,
+          message: `Formal quote proposal ${quoteRef} (£${totalAmount.toFixed(2)}) sent to ${targetEmail}. Deal status set to 'Quoted'.`,
         });
       } else {
         addToast({
@@ -348,25 +348,25 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-900 text-xs focus:ring-2 focus:ring-[#0B1F4D]/20 focus:outline-none cursor-pointer"
                 >
                   <option value="RICS Level 2 Home Survey (Homebuyer)">
-                    RICS Level 2 Home Survey (Homebuyer) &mdash; Standard (Â£550 guide)
+                    RICS Level 2 Home Survey (Homebuyer) &mdash; Standard (£550 guide)
                   </option>
                   <option value="RICS Level 2 Home Survey (with Valuation)">
-                    RICS Level 2 Home Survey (with RICS Valuation) &mdash; Combined (Â£650 guide)
+                    RICS Level 2 Home Survey (with RICS Valuation) &mdash; Combined (£650 guide)
                   </option>
                   <option value="RICS Level 3 Building Survey">
-                    RICS Level 3 Building Survey &mdash; Comprehensive (Â£850 guide)
+                    RICS Level 3 Building Survey &mdash; Comprehensive (£850 guide)
                   </option>
                   <option value="Residential Red Book Valuation (Matrimonial/Tax/Probate)">
-                    Residential Red Book Valuation (Matrimonial / Tax / Probate) &mdash; (Â£450 guide)
+                    Residential Red Book Valuation (Matrimonial / Tax / Probate) &mdash; (£450 guide)
                   </option>
                   <option value="Specific Structural Defect Survey (Damp/Cracking)">
-                    Specific Structural Defect Survey (Damp / Cracking) &mdash; (Â£395 guide)
+                    Specific Structural Defect Survey (Damp / Cracking) &mdash; (£395 guide)
                   </option>
                   <option value="New Build Snagging Report">
-                    New Build Snagging Report &mdash; (Â£350 guide)
+                    New Build Snagging Report &mdash; (£350 guide)
                   </option>
                   <option value="Part 35 Civil Procedure Expert Witness Report">
-                    Part 35 Civil Procedure Expert Witness Report &mdash; (Â£950 guide)
+                    Part 35 Civil Procedure Expert Witness Report &mdash; (£950 guide)
                   </option>
                 </select>
               </div>
@@ -379,10 +379,10 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                     <label htmlFor="base-fee-input" className="block font-bold text-slate-800 mb-1">
-                      Base Survey Fee (Â£ ex. VAT) *
+                      Base Survey Fee (£ ex. VAT) *
                     </label>
                     <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-500">Â£</span>
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-500">£</span>
                       <input
                         id="base-fee-input"
                         type="number"
@@ -402,10 +402,10 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
 
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                     <label htmlFor="discount-input" className="block font-bold text-slate-800 mb-1">
-                      Promotional Discount (Â£ ex. VAT)
+                      Promotional Discount (£ ex. VAT)
                     </label>
                     <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-500">Â£</span>
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-500">£</span>
                       <input
                         id="discount-input"
                         type="number"
@@ -449,21 +449,21 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
                 {/* Base fee line */}
                 <div className="flex items-center justify-between text-slate-700 text-xs">
                   <span>Base Survey Inspection Fee:</span>
-                  <span className="font-mono font-bold text-slate-900">Â£{currentBaseFee.toFixed(2)}</span>
+                  <span className="font-mono font-bold text-slate-900">£{currentBaseFee.toFixed(2)}</span>
                 </div>
 
                 {/* Discount line (if any) */}
                 {discountAmount > 0 && (
                   <div className="flex items-center justify-between text-emerald-700 text-xs">
                     <span>Promotional Discount:</span>
-                    <span className="font-mono font-bold">-Â£{discountAmount.toFixed(2)}</span>
+                    <span className="font-mono font-bold">-£{discountAmount.toFixed(2)}</span>
                   </div>
                 )}
 
                 {/* Subtotal line */}
                 <div className="pt-1.5 border-t border-slate-200/80 flex items-center justify-between text-slate-800 text-xs">
                   <span className="font-medium">Net Subtotal (ex. VAT):</span>
-                  <span className="font-mono font-bold text-slate-900">Â£{subtotal.toFixed(2)}</span>
+                  <span className="font-mono font-bold text-slate-900">£{subtotal.toFixed(2)}</span>
                 </div>
 
                 {/* VAT line */}
@@ -485,7 +485,7 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
                     </span>
                   </div>
                   <div className="text-2xl font-black text-emerald-700 font-mono tracking-tight">
-                    Â£{totalAmount.toFixed(2)}
+                    £{totalAmount.toFixed(2)}
                   </div>
                 </div>
               </div>
@@ -495,7 +495,7 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
                 <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                 <div className="text-[11px] text-blue-900 leading-snug">
                   <strong>What happens when you send?</strong> This quotation of{' '}
-                  <strong className="font-bold text-[#0B1F4D]">Â£{totalAmount.toFixed(2)}</strong> will be dispatched to{' '}
+                  <strong className="font-bold text-[#0B1F4D]">£{totalAmount.toFixed(2)}</strong> will be dispatched to{' '}
                   <strong className="underline">{lead.customerEmail}</strong>, a formal quote record will be created, and the lead status will change from <span className="font-bold text-blue-700">&quot;New&quot;</span> to <span className="font-bold text-amber-700">&quot;Quoted&quot;</span>.
                 </div>
               </div>
@@ -526,7 +526,7 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
                   className="px-5 py-2.5 rounded-xl bg-[#0B1F4D] hover:bg-[#162E6E] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-xs flex items-center gap-2 shadow-md shadow-[#0B1F4D]/20 cursor-pointer transition-all"
                 >
                   <Send className={`w-4 h-4 text-amber-300 ${isSubmitting ? 'animate-pulse' : ''}`} />
-                  <span>{isSubmitting ? 'Dispatching Proposal...' : `Send Quotation to Client â€¢ Â£${totalAmount.toFixed(2)}`}</span>
+                  <span>{isSubmitting ? 'Dispatching Proposal...' : `Send Quotation to Client • £${totalAmount.toFixed(2)}`}</span>
                 </button>
               </div>
             </div>
@@ -627,7 +627,7 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
                   <p className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-[11px] text-slate-700 m-0">
                     <strong>Need a formal Market Valuation too?</strong> We can provide a combined{' '}
                     <strong>{surveyType} and RICS Red Book Valuation</strong> for{' '}
-                    <strong className="text-[#0B1F4D]">Â£{combinedValuationAmount.toFixed(2)}</strong>.
+                    <strong className="text-[#0B1F4D]">£{combinedValuationAmount.toFixed(2)}</strong>.
                   </p>
 
                   {/* Inclusions Checklist */}
@@ -684,7 +684,7 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
                 className="px-6 py-2.5 rounded-xl bg-[#0B1F4D] hover:bg-[#162E6E] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-xs flex items-center gap-2 shadow-md cursor-pointer transition-all"
               >
                 <Send className={`w-4 h-4 text-amber-300 ${isSubmitting ? 'animate-pulse' : ''}`} />
-                <span>{isSubmitting ? 'Dispatching Proposal...' : `Confirm & Dispatch This Quotation (Â£${totalAmount.toFixed(2)})`}</span>
+                <span>{isSubmitting ? 'Dispatching Proposal...' : `Confirm & Dispatch This Quotation (£${totalAmount.toFixed(2)})`}</span>
               </button>
             </div>
           </div>

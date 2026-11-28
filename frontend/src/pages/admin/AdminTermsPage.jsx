@@ -286,7 +286,7 @@ const SERVICE_THEMES = {
 
 const formatVersionBadge = (versionStr, year) => {
   const match = (versionStr || '').match(/v\d+(\.\d+)?/i);
-  if (match) return `${match[0]} â€¢ ${year || '2026'}`;
+  if (match) return `${match[0]} • ${year || '2026'}`;
   return `v${year || '2026'}`;
 };
 
@@ -516,7 +516,7 @@ export const AdminTermsPage = () => {
       clientName: agreement.client,
       property: agreement.property,
       surveyType: agreement.templateName || agreement.serviceKey || 'RICS Level 2 Home Survey',
-      agreedFee: `Â£${(agreement.totalAmount || 840).toFixed(2)} (inc. 20% VAT)`,
+      agreedFee: `£${(agreement.totalAmount || 840).toFixed(2)} (inc. 20% VAT)`,
       signedDate: agreement.signedDate ? String(agreement.signedDate).split(',')[0] : new Date().toLocaleDateString('en-GB'),
       signedTime: agreement.signedDate ? (String(agreement.signedDate).split(',')[1] || '').trim() : '14:00',
       signatureType: agreement.signatureType || 'drawn',
@@ -1030,7 +1030,7 @@ export const AdminTermsPage = () => {
           isOpen={!!selectedTemplateToPreview}
           onClose={() => setSelectedTemplateToPreview(null)}
           title={selectedTemplateToPreview.name}
-          subtitle={`Version: ${selectedTemplateToPreview.version} (Year: ${selectedTemplateToPreview.year}) â€¢ ${selectedTemplateToPreview.governingBody}`}
+          subtitle={`Version: ${selectedTemplateToPreview.version} (Year: ${selectedTemplateToPreview.year}) • ${selectedTemplateToPreview.governingBody}`}
           maxWidth="max-w-2xl"
           footer={
             <div className="flex items-center justify-between w-full">
@@ -1058,7 +1058,7 @@ export const AdminTermsPage = () => {
                   <span>CPR Part 35 Mandatory Forensic Blanks</span>
                 </div>
                 <p className="text-[11px] text-amber-800">
-                  This mandate incorporates editable blanks for Instructing Solicitor, Court &amp; Claim Number, Hourly Rate (Â£250/hr), and Court Attendance Daily Refresher (Â£1,500/day).
+                  This mandate incorporates editable blanks for Instructing Solicitor, Court &amp; Claim Number, Hourly Rate (£250/hr), and Court Attendance Daily Refresher (£1,500/day).
                 </p>
               </div>
             )}
@@ -1148,13 +1148,13 @@ export const AdminTermsPage = () => {
               <div>
                 <span className="text-slate-500 block text-[10px] uppercase font-bold">Agreed Professional Fee</span>
                 <span className="font-mono text-slate-800 font-semibold">
-                  Base: Â£{(selectedAgreementDetail.baseFee || 700).toFixed(2)} + 20% VAT (Â£{(selectedAgreementDetail.vatAmount || 140).toFixed(2)})
+                  Base: £{(selectedAgreementDetail.baseFee || 700).toFixed(2)} + 20% VAT (£{(selectedAgreementDetail.vatAmount || 140).toFixed(2)})
                 </span>
               </div>
               <div className="text-right">
                 <span className="text-slate-400 block text-[10px] uppercase font-bold">Gross Total</span>
                 <span className="font-mono font-bold text-emerald-700 text-sm">
-                  Â£{(selectedAgreementDetail.totalAmount || 840).toFixed(2)}
+                  £{(selectedAgreementDetail.totalAmount || 840).toFixed(2)}
                 </span>
               </div>
             </div>
@@ -1177,11 +1177,11 @@ export const AdminTermsPage = () => {
                   </div>
                   <div>
                     <span className="text-slate-400 block text-[10px] uppercase">Hourly Rate:</span>
-                    <span className="font-mono font-bold text-slate-900">Â£{selectedAgreementDetail.hourlyRate || 250}/hr + VAT</span>
+                    <span className="font-mono font-bold text-slate-900">£{selectedAgreementDetail.hourlyRate || 250}/hr + VAT</span>
                   </div>
                   <div>
                     <span className="text-slate-400 block text-[10px] uppercase">Court Attendance:</span>
-                    <span className="font-mono font-bold text-slate-900">Â£{selectedAgreementDetail.courtDailyFee || 1500}/day + VAT</span>
+                    <span className="font-mono font-bold text-slate-900">£{selectedAgreementDetail.courtDailyFee || 1500}/day + VAT</span>
                   </div>
                 </div>
               </div>

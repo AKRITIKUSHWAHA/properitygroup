@@ -81,6 +81,18 @@ app.use(
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
+// Ensure UTF-8 charset on all JSON API responses
+app.use((req, res, next) => {
+  const origJson = res.json.bind(res);
+  res.json = (body) => {
+    if (!res.getHeader('Content-Type')) {
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    }
+    return origJson(body);
+  };
+  next();
+});
+
 // Request logging in dev - skip routine polling / background reads and 304 Not Modified cache hits so terminal stays clean
 if (env.NODE_ENV === 'development') {
   app.use(

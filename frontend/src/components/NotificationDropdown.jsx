@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CheckCheck, Clock, FileText, PoundSterling, ShieldAlert, Check, Loader2, MessageSquare, X } from 'lucide-react';
+import { Bell, CheckCheck, Clock, FileText, PoundSterling, ShieldAlert, Check, Loader2, MessageSquare, X, Trash2 } from 'lucide-react';
 import { apiRequest } from '../api/apiClient';
 import { useAuth } from '../auth/AuthContext';
 import { useToast } from './ToastContext';
@@ -117,6 +117,8 @@ export const NotificationDropdown = () => {
   const [notifications, setNotifications] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [activeFilter, setActiveFilter] = useState('all');
+  const [expandedIds, setExpandedIds] = useState(() => new Set());
+  const [isClearing, setIsClearing] = useState(false);
   const dropdownRef = useRef(null);
   const knownNotifIdsRef = useRef(new Set());
   const initializedUserRef = useRef(null);
@@ -367,22 +369,8 @@ export const NotificationDropdown = () => {
     }
   };
 
-  const removeNotification = async (e, id) => {
-    e.stopPropagation();
-    const strId = String(id);
-    setNotifications((prev) => prev.filter((n) => String(n.id) !== strId));
-
-    const numericId = typeof id === 'number' ? id : (/^\d+$/.test(strId) ? parseInt(strId, 10) : null);
-    if (numericId) {
-      await apiRequest(`/notifications/${numericId}`, { method: 'DELETE' }).catch((err) => {
-        console.warn('Failed to delete notification on server:', err);
-      });
-    }
-  };
-
-  // Filter based on active category pill
-  const filteredNotifications = visibleNotifications.filter((item) => {
-    if (activeFilter === 'all') return true;
+  const matchesFilter = useCallback((item, filter) => {
+    if (filter === 'all') return true;
     const type = (item.type || '').toLowerCase();
     const isMsg = type === 'message';
     const isPay = type === 'payment';
@@ -391,11 +379,94 @@ export const NotificationDropdown = () => {
     const isQuote = type === 'quote' || type === 'enquiry';
     const isRep = type === 'report';
 
-    if (activeFilter === 'surveys') return isBook || isRep;
-    if (activeFilter === 'finance') return isQuote || isTerms || isPay;
-    if (activeFilter === 'messages') return isMsg;
+    if (filter === 'surveys') return isBook || isRep;
+    if (filter === 'finance') return isQuote || isTerms || isPay;
+    if (filter === 'messages') return isMsg;
     return true;
-  });
+  }, []);
+
+  const clearButtonLabel =
+    activeFilter === 'surveys'
+      ? 'Clear Surveys'
+      : activeFilter === 'finance'
+      ? 'Clear Quotes'
+      : activeFilter === 'messages'
+      ? 'Clear Messages'
+      : 'Clear all';
+
+  const clearAll = async () => {
+    if (isClearing) return;
+    const filterAtClick = activeFilter;
+    const labelAtClick = clearButtonLabel;
+    const prevNotifications = notifications;
+
+    setIsClearing(true);
+    setNotifications((prev) => prev.filter((item) => !matchesFilter(item, filterAtClick)));
+
+    try {
+      const res = await apiRequest('/notifications/clear', {
+        method: 'PATCH',
+        body: { category: filterAtClick },
+      });
+      const data = res?.data || {};
+      addToast({
+        type: 'info',
+        title: labelAtClick,
+        message: 'Notifications cleared.',
+        duration: 5000,
+        actionLabel: 'Undo',
+        onAction: async () => {
+          try {
+            await apiRequest('/notifications/restore', {
+              method: 'POST',
+              body: {
+                category: filterAtClick,
+                clearedIds: data.clearedIds || [],
+                previousClearedBefore: data.previousClearedBefore || null,
+              },
+            });
+            await fetchNotifications(true);
+          } catch (restoreErr) {
+            console.error('Error restoring notifications:', restoreErr);
+            setNotifications(prevNotifications);
+          }
+        },
+      });
+    } catch (err) {
+      console.error('Error clearing notifications:', err);
+      setNotifications(prevNotifications);
+    } finally {
+      setIsClearing(false);
+    }
+  };
+
+  const toggleExpanded = (e, id) => {
+    e.stopPropagation();
+    const strId = String(id);
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(strId)) next.delete(strId);
+      else next.add(strId);
+      return next;
+    });
+  };
+
+  const removeNotification = async (e, id) => {
+    e.stopPropagation();
+    const strId = String(id);
+    setNotifications((prev) => prev.filter((n) => String(n.id) !== strId));
+
+    const isPersistableId =
+      typeof id === 'number' || /^\d+$/.test(strId) || strId.startsWith('live-') || strId.startsWith('msg-');
+    if (isPersistableId) {
+      await apiRequest(`/notifications/${encodeURIComponent(strId)}`, { method: 'DELETE' }).catch((err) => {
+        console.warn('Failed to delete notification on server:', err);
+      });
+    }
+  };
+
+  // Filter based on active category pill
+  const filteredNotifications = visibleNotifications.filter((item) => matchesFilter(item, activeFilter));
 
   // Show a live toast popup whenever a genuinely new unread notification arrives for the active user
   useEffect(() => {
@@ -461,10 +532,10 @@ export const NotificationDropdown = () => {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white shadow-2xl border border-slate-200/80 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className="absolute right-0 mt-2 w-[calc(100vw-1.5rem)] max-w-sm sm:w-96 rounded-2xl bg-white shadow-2xl border border-slate-200/80 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-200">
           {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 bg-[#0B1F4D] text-white">
-            <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-2 px-4 py-3 bg-[#0B1F4D] text-white">
+            <div className="flex items-center gap-2 shrink-0">
               <span className="text-sm font-bold">Notifications</span>
               {unreadCount > 0 && (
                 <span className="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-500 text-white">
@@ -472,15 +543,29 @@ export const NotificationDropdown = () => {
                 </span>
               )}
             </div>
-            {unreadCount > 0 && (
-              <button
-                onClick={markAllAsRead}
-                className="text-xs text-[#C9D3E3] hover:text-white flex items-center gap-1 transition-colors cursor-pointer"
-              >
-                <CheckCheck className="w-3.5 h-3.5" />
-                Mark all read
-              </button>
-            )}
+            <div className="flex items-center gap-3 flex-wrap justify-end">
+              {unreadCount > 0 && (
+                <button
+                  type="button"
+                  onClick={markAllAsRead}
+                  className="text-xs text-[#C9D3E3] hover:text-white flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <CheckCheck className="w-3.5 h-3.5" />
+                  Mark all read
+                </button>
+              )}
+              {filteredNotifications.length > 0 && (
+                <button
+                  type="button"
+                  onClick={clearAll}
+                  disabled={isClearing}
+                  className="text-xs text-[#C9D3E3] hover:text-white flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  {clearButtonLabel}
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Category Filter Switcher */}
@@ -569,24 +654,39 @@ export const NotificationDropdown = () => {
                     </div>
 
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-1">
+                      <div className="flex items-start justify-between gap-2">
                         <p
-                          className={`text-xs font-semibold truncate ${
+                          title={item.title}
+                          className={`text-xs font-semibold leading-snug line-clamp-2 break-words ${
                             !item.read ? 'text-[#0B1F4D]' : 'text-slate-700'
                           }`}
                         >
                           {item.title}
                         </p>
                         <span
-                          className="text-[10px] text-slate-400 shrink-0 font-medium select-none"
+                          className="text-[10px] text-slate-400 shrink-0 font-medium select-none pt-0.5"
                           title={getNotificationTimeTooltip(item)}
                         >
                           {formatNotificationTime(item)}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-500 mt-0.5 leading-snug line-clamp-2">
+                      <p
+                        title={item.desc}
+                        className={`text-xs text-slate-500 mt-0.5 leading-snug break-words ${
+                          expandedIds.has(String(item.id)) ? '' : 'line-clamp-3'
+                        }`}
+                      >
                         {item.desc}
                       </p>
+                      {(item.desc || '').length > 110 && (
+                        <button
+                          type="button"
+                          onClick={(e) => toggleExpanded(e, item.id)}
+                          className="mt-0.5 text-[11px] font-semibold text-[#0B1F4D] hover:underline cursor-pointer"
+                        >
+                          {expandedIds.has(String(item.id)) ? 'Show less' : 'Show more'}
+                        </button>
+                      )}
                       {!isSurveyor && item.amount && (
                         <span className="inline-block mt-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
                           Amount: {typeof item.amount === 'number' ? `£${item.amount.toLocaleString('en-GB', { minimumFractionDigits: 2 })}` : item.amount}

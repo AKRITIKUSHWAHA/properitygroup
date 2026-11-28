@@ -153,24 +153,24 @@ export const CustomerDashboardPage = () => {
           const syncedStatus = getStageLabel(normStage) || (isDelivered
             ? 'Completed'
             : isQA
-            ? 'QA_Review'
-            : isDrafting
-            ? 'Drafting'
-            : isInspected
-            ? 'Inspected'
-            : isBooked
-            ? 'Booked'
-            : hasPaid
-            ? 'Paid'
-            : isPaymentClaimed
-            ? 'Payment Claimed'
-            : isTermsSigned
-            ? 'Terms Signed'
-            : isAccepted
-            ? 'Accepted'
-            : isQuoted
-            ? 'Quoted'
-            : 'Enquiry');
+              ? 'QA_Review'
+              : isDrafting
+                ? 'Drafting'
+                : isInspected
+                  ? 'Inspected'
+                  : isBooked
+                    ? 'Booked'
+                    : hasPaid
+                      ? 'Paid'
+                      : isPaymentClaimed
+                        ? 'Payment Claimed'
+                        : isTermsSigned
+                          ? 'Terms Signed'
+                          : isAccepted
+                            ? 'Accepted'
+                            : isQuoted
+                              ? 'Quoted'
+                              : 'Enquiry');
 
           const parsedTotalFee = parseFloat(String(dashPayload.activeJob.totalFee || dashPayload.stats?.totalFee || '').replace(/[^0-9.]/g, ''));
           const resolvedApiTotal = dashPayload.activeJob.invoices?.[0]?.total || (!isNaN(parsedTotalFee) && parsedTotalFee > 0 ? parsedTotalFee : null);
@@ -284,8 +284,8 @@ export const CustomerDashboardPage = () => {
     paymentStatus: (isApiJobPaid || baseJob?.paymentStatus === 'Paid')
       ? 'Paid'
       : isApiJobClaimed
-      ? 'Claimed (Verification Pending)'
-      : (baseJob?.paymentStatus || apiActiveJob?.paymentStatus || 'Pending'),
+        ? 'Claimed (Verification Pending)'
+        : (baseJob?.paymentStatus || apiActiveJob?.paymentStatus || 'Pending'),
     termsStatus: (baseJob?.termsStatus === 'Signed' || isApiJobSigned || apiActiveJob?.terms?.[0]?.signed || isApiJobDelivered || (apiTracking?.currentStep || 0) >= 4) ? 'Signed' : 'Pending',
   } : null;
 
@@ -296,11 +296,11 @@ export const CustomerDashboardPage = () => {
   const currentStageStep = isDeliveredActive ? 10 : computeRICSStage(customerJob, apiTracking, userEmail);
   const resolvedCustomerJob = customerJob
     ? {
-        ...customerJob,
-        status: isDeliveredActive ? 'Completed' : customerJob.status,
-        timelineStep: currentStageStep,
-        paymentStatus: isDeliveredActive ? 'Paid' : customerJob.paymentStatus,
-      }
+      ...customerJob,
+      status: isDeliveredActive ? 'Completed' : customerJob.status,
+      timelineStep: currentStageStep,
+      paymentStatus: isDeliveredActive ? 'Paid' : customerJob.paymentStatus,
+    }
     : null;
   const customerEmails = customerJob?.emails || [];
   const [selectedCustomerEmail, setSelectedCustomerEmail] = useState(null);
@@ -506,8 +506,8 @@ export const CustomerDashboardPage = () => {
       subtext: confirmedBookings.length > 0
         ? `${confirmedBookings[0].property || confirmedBookings[0].propertyAddress || 'Your Property'} (${confirmedBookings[0].surveyType?.includes('Level 3') ? 'Level 3' : 'Level 2'})`
         : isDeliveredActive
-        ? 'All instructions completed'
-        : customerJob ? 'Survey slot pending quote & terms' : 'No active bookings',
+          ? 'All instructions completed'
+          : customerJob ? 'Survey slot pending quote & terms' : 'No active bookings',
       icon: CalendarCheck,
       color: 'bg-blue-50 text-[#2563EB]',
       path: '/customer/my-bookings',
@@ -518,13 +518,13 @@ export const CustomerDashboardPage = () => {
       value: pendingQuotes.length > 0
         ? `${pendingQuotes.length} ${pendingQuotes.some(q => q.status === 'Enquiry' || q.timelineStep === 1) ? 'In Review' : 'New'}`
         : isDeliveredActive
-        ? '0 Active'
-        : (currentStageStep >= 3 ? '1 Confirmed' : (resolvedFee ? '1 Proposal' : (customerJob ? '1 In Review' : '0 Quotes'))),
+          ? '0 Active'
+          : (currentStageStep >= 3 ? '1 Confirmed' : (resolvedFee ? '1 Proposal' : (customerJob ? '1 In Review' : '0 Quotes'))),
       subtext: pendingQuotes.length > 0
         ? 'Review & accept proposal'
         : isDeliveredActive
-        ? 'All proposals concluded'
-        : (currentStageStep >= 3 ? 'Quotation accepted' : (resolvedFee ? `Fee proposal: Â£${resolvedFee.toFixed(2)}` : 'Awaiting NJS fee proposal')),
+          ? 'All proposals concluded'
+          : (currentStageStep >= 3 ? 'Quotation accepted' : (resolvedFee ? `Fee proposal: £${resolvedFee.toFixed(2)}` : 'Awaiting NJS fee proposal')),
       icon: Receipt,
       color: 'bg-indigo-50 text-indigo-600',
       path: '/customer/quotations',
@@ -534,18 +534,18 @@ export const CustomerDashboardPage = () => {
       title: 'Payment Status',
       value: (() => {
         const isPaid = isDeliveredActive || customerJob?.paymentStatus === 'Paid' || currentStageStep >= 6;
-        if (isPaid) return resolvedFee ? `Paid (Â£${resolvedFee.toFixed(2)})` : 'Â£0.00 (Settled)';
-        if (!customerJob) return 'Â£0.00';
+        if (isPaid) return resolvedFee ? `Paid (£${resolvedFee.toFixed(2)})` : '£0.00 (Settled)';
+        if (!customerJob) return '£0.00';
         const isClaimed =
           customerJob.paymentStatus === 'Claimed (Verification Pending)' ||
           customerJob.paymentStatus === 'Claimed' ||
           customerJob.paymentStatus?.includes('Claimed') ||
           currentStageStep === 5;
         if (isClaimed) {
-          return resolvedFee ? `Â£${resolvedFee.toFixed(2)}` : 'Payment Claimed';
+          return resolvedFee ? `£${resolvedFee.toFixed(2)}` : 'Payment Claimed';
         }
         if (resolvedFee) {
-          return `Â£${resolvedFee.toFixed(2)}`;
+          return `£${resolvedFee.toFixed(2)}`;
         }
         return 'Pending Quote';
       })(),
@@ -559,7 +559,7 @@ export const CustomerDashboardPage = () => {
           customerJob.paymentStatus?.includes('Claimed') ||
           currentStageStep === 5;
         if (isClaimed) {
-          return 'Bank transfer submitted â€” awaiting verification';
+          return 'Bank transfer submitted — awaiting verification';
         }
         if (resolvedFee) {
           return currentStageStep >= 3 ? 'Bank transfer pending settlement' : 'Official fee proposal issued';
@@ -606,8 +606,8 @@ export const CustomerDashboardPage = () => {
     statusClass: b.status === 'Completed'
       ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
       : b.termsStatus === 'Pending'
-      ? 'bg-amber-50 text-amber-800 border-amber-200'
-      : 'bg-blue-50 text-[#2563EB] border-blue-200',
+        ? 'bg-amber-50 text-amber-800 border-amber-200'
+        : 'bg-blue-50 text-[#2563EB] border-blue-200',
   }));
 
   // Dynamically isolated recent reports for current customer
@@ -689,11 +689,10 @@ export const CustomerDashboardPage = () => {
                 <span className="break-words sm:truncate max-w-full sm:max-w-md">
                   {customerJob?.surveyType} &bull; {customerJob?.property || customerJob?.location}
                 </span>
-                <span className={`px-2.5 py-0.5 text-[10px] font-bold rounded-full uppercase shrink-0 whitespace-nowrap ${
-                  isDeliveredActive
-                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                    : 'bg-blue-100 text-blue-800 border border-blue-200'
-                }`}>
+                <span className={`px-2.5 py-0.5 text-[10px] font-bold rounded-full uppercase shrink-0 whitespace-nowrap ${isDeliveredActive
+                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                  : 'bg-blue-100 text-blue-800 border border-blue-200'
+                  }`}>
                   {isDeliveredActive ? 'Completed âœ“' : (customerJob?.status || 'Active')}
                 </span>
               </div>
@@ -715,7 +714,7 @@ export const CustomerDashboardPage = () => {
                 const isDeliv = isJobDelivered(j, userEmail);
                 return (
                   <option key={j.id} value={j.id}>
-                    {isDeliv ? 'âœ“ Completed: ' : idx === 0 ? 'â˜… Active: ' : 'ðŸ“‹ History: '} {j.surveyType} â€” {j.property || j.location} ({j.id}){isDeliv ? ' [Report Delivered]' : ''}
+                    {isDeliv ? 'âœ“ Completed: ' : idx === 0 ? 'â˜… Active: ' : 'ðŸ“‹ History: '} {j.surveyType} — {j.property || j.location} ({j.id}){isDeliv ? ' [Report Delivered]' : ''}
                   </option>
                 );
               })}
@@ -866,7 +865,7 @@ export const CustomerDashboardPage = () => {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-blue-900 bg-blue-100 px-2 py-0.5 rounded-md border border-blue-200">
-                  Stage 2 Ready â€¢ Action Required
+                  Stage 2 Ready • Action Required
                 </span>
                 <span className="text-xs font-bold text-slate-700">Formal Proposal Issued</span>
               </div>
@@ -901,7 +900,7 @@ export const CustomerDashboardPage = () => {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-900 bg-emerald-100 px-2 py-0.5 rounded-md border border-emerald-200">
-                  Stage 3 Active â€¢ Next Action Required
+                  Stage 3 Active • Next Action Required
                 </span>
                 <span className="text-xs font-bold text-slate-700">Quotation Accepted</span>
               </div>
@@ -943,7 +942,7 @@ export const CustomerDashboardPage = () => {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-900 bg-indigo-100 px-2 py-0.5 rounded-md border border-indigo-200">
-                  Stage 4 Complete â€¢ Terms Executed
+                  Stage 4 Complete • Terms Executed
                 </span>
                 <span className="text-xs font-bold text-slate-700">Bank Transfer Required</span>
               </div>
@@ -968,7 +967,7 @@ export const CustomerDashboardPage = () => {
         </div>
       )}
 
-      {/* Payment Claimed â€” Awaiting NJS Admin Verification Prompt Banner */}
+      {/* Payment Claimed — Awaiting NJS Admin Verification Prompt Banner */}
       {!isDeliveredActive && (customerJob?.paymentStatus === 'Claimed (Verification Pending)' || customerJob?.paymentStatus === 'Claimed' || customerJob?.paymentStatus?.includes('Claimed')) && customerJob?.paymentStatus !== 'Paid' && (
         <div className="p-4 sm:p-5 rounded-3xl bg-amber-50/90 border border-amber-300 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
@@ -978,7 +977,7 @@ export const CustomerDashboardPage = () => {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-amber-900 bg-amber-200/80 px-2 py-0.5 rounded-md border border-amber-300">
-                  Payment Claimed â€” Awaiting NJS Admin Verification
+                  Payment Claimed — Awaiting NJS Admin Verification
                 </span>
                 <span className="text-xs font-bold text-slate-700">Bank Transfer Logged</span>
               </div>
@@ -1214,7 +1213,7 @@ export const CustomerDashboardPage = () => {
                           {report.property}
                         </h5>
                         <span className="text-[10px] text-slate-400 block font-mono">
-                          {report.date} â€¢ {report.size} â€¢ {report.surveyor}
+                          {report.date} • {report.size} • {report.surveyor}
                         </span>
                       </div>
                     </div>
@@ -1239,7 +1238,7 @@ export const CustomerDashboardPage = () => {
                   Your official RICS survey report with photographic defect evidence will become available for instant PDF download once on-site inspection and Quality Assurance (QA) are finalized.
                 </p>
                 <div className="pt-2 border-t border-slate-200/50 flex items-center justify-between text-[10.5px] text-slate-500">
-                  <span>Standard SLA: 48â€“72 hours post-visit</span>
+                  <span>Standard SLA: 48–72 hours post-visit</span>
                   <span className="font-semibold text-emerald-700 flex items-center gap-1">
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                     RICS Accredited

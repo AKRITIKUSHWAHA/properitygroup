@@ -288,11 +288,11 @@ export const AdminReportsPage = () => {
 
   // Dynamic KPI Metrics based on live backend database metrics (Real Data Only)
   const kpiData = useMemo(() => {
-    const rev = backendMetrics?.settledRevenue || 'Â£0';
+    const rev = backendMetrics?.settledRevenue || '£0';
     const completed = backendMetrics?.completedReports !== undefined ? backendMetrics.completedReports : 0;
     const conv = backendMetrics?.conversionRate || '0%';
-    const sla = backendMetrics?.turnaroundTime || 'â€”';
-    const passRate = backendMetrics?.qaAuditPassRate || 'â€”';
+    const sla = backendMetrics?.turnaroundTime || '—';
+    const passRate = backendMetrics?.qaAuditPassRate || '—';
 
     return {
       revenue: rev,
@@ -302,9 +302,9 @@ export const AdminReportsPage = () => {
       survChange: `${backendMetrics?.totalJobs || completed} Total Dispatched`,
       conversion: conv,
       convChange: 'Quotes to Job Conversion',
-      slaCount: sla !== 'â€”' ? String(sla).replace(/[^\d.]/g, '') || '48' : 'â€”',
-      slaUnit: sla !== 'â€”' ? 'Hours' : '',
-      slaNote: passRate !== 'â€”' ? `${passRate} Pass Rate` : 'No audits completed yet',
+      slaCount: sla !== '—' ? String(sla).replace(/[^\d.]/g, '') || '48' : '—',
+      slaUnit: sla !== '—' ? 'Hours' : '',
+      slaNote: passRate !== '—' ? `${passRate} Pass Rate` : 'No audits completed yet',
     };
   }, [backendMetrics]);
 
@@ -340,10 +340,10 @@ export const AdminReportsPage = () => {
           ? s.surveyorProfile.postcodesCovered.join(', ')
           : (s.surveyorProfile?.postcodesCovered || 'London & Home Counties'),
         surveys: completedCount,
-        onTimeRate: completedCount > 0 ? '100%' : 'â€”',
-        revenue: completedCount > 0 ? `Â£${(completedCount * 850).toLocaleString()}` : 'Â£0',
+        onTimeRate: completedCount > 0 ? '100%' : '—',
+        revenue: completedCount > 0 ? `£${(completedCount * 850).toLocaleString()}` : '£0',
         email: s.email,
-        phone: s.phone || 'â€”',
+        phone: s.phone || '—',
         specialism: s.surveyorProfile?.specialism || 'RICS Level 2, Level 3 & Valuation',
       };
     });
@@ -595,7 +595,7 @@ export const AdminReportsPage = () => {
                 <span className="text-[10px] sm:text-[11px] font-black tracking-wider uppercase px-2 py-0.5 rounded bg-sky-400/20 text-sky-200 border border-sky-400/30">
                   RICS Quality Assurance Protocol
                 </span>
-                <span className="text-xs text-slate-300 hidden sm:inline">â€¢</span>
+                <span className="text-xs text-slate-300 hidden sm:inline">•</span>
                 <span className="text-xs text-slate-300 font-semibold hidden sm:inline">Regulated Practice</span>
               </div>
               <h3 className="text-sm sm:text-lg font-extrabold text-white">
@@ -1184,7 +1184,7 @@ export const AdminReportsPage = () => {
           isOpen={!!viewingSurveyor}
           onClose={() => setViewingSurveyor(null)}
           title={viewingSurveyor.name}
-          subtitle={`${viewingSurveyor.credentials} â€¢ Field Territory: ${viewingSurveyor.postcodes}`}
+          subtitle={`${viewingSurveyor.credentials} • Field Territory: ${viewingSurveyor.postcodes}`}
           maxWidth="max-w-lg"
           footer={
             <div className="flex items-center justify-between w-full">

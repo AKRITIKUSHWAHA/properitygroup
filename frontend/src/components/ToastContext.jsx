@@ -11,7 +11,7 @@ export const ToastProvider = ({ children }) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const addToast = useCallback(({ type = 'info', title, message, duration = 4000 }) => {
+  const addToast = useCallback(({ type = 'info', title, message, duration = 4000, actionLabel, onAction }) => {
     const dedupKey = `${type}|${title || ''}|${message || ''}`;
     const now = Date.now();
     const lastShown = recentToastMapRef.current.get(dedupKey);
@@ -28,7 +28,7 @@ export const ToastProvider = ({ children }) => {
     }
 
     const id = Date.now().toString() + Math.random().toString(36).substring(2, 7);
-    const newToast = { id, type, title, message };
+    const newToast = { id, type, title, message, actionLabel, onAction };
     setToasts((prev) => [...prev, newToast]);
 
     if (duration > 0) {
@@ -66,6 +66,18 @@ export const ToastProvider = ({ children }) => {
               <div className="flex-1 pr-1 min-w-0">
                 {toast.title && <div className="text-xs font-bold leading-tight">{toast.title}</div>}
                 <div className="text-[11px] text-slate-200 mt-0.5 leading-relaxed">{toast.message}</div>
+                {toast.actionLabel && typeof toast.onAction === 'function' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toast.onAction();
+                      removeToast(toast.id);
+                    }}
+                    className="mt-1.5 inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#F3AF36] text-[#0B1F4D] hover:bg-[#e5a028] transition-colors cursor-pointer"
+                  >
+                    {toast.actionLabel}
+                  </button>
+                )}
               </div>
               <button
                 onClick={() => removeToast(toast.id)}

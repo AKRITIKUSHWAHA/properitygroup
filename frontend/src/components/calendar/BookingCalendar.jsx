@@ -112,7 +112,7 @@ export const BookingCalendar = () => {
             date: formattedDate,
             time: j.timeSlot || j.inspectionTime || '10:00 AM - 01:00 PM',
             title: `Inspection: ${j.property || j.propertyAddress || 'Subject Property'} (${j.id || j.jobNo})`,
-            subtitle: `Client: ${j.customer || j.clientName || 'Client'} â€¢ Surveyor: ${j.surveyor || 'Assigned'}`,
+            subtitle: `Client: ${j.customer || j.clientName || 'Client'} • Surveyor: ${j.surveyor || 'Assigned'}`,
             type: 'inspection',
             color: 'bg-[#2563EB] text-white',
             surveyorId: j.surveyorId,
@@ -129,7 +129,7 @@ export const BookingCalendar = () => {
               date: formattedDate,
               time: '05:00 PM - 07:00 PM',
               title: `Report Milestone: ${j.property || j.propertyAddress || 'Property'}`,
-              subtitle: `RICS Compliance â€¢ Status: ${j.status || 'Active'}`,
+              subtitle: `RICS Compliance • Status: ${j.status || 'Active'}`,
               type: 'report',
               color: 'bg-[#6D28D9] text-white',
               surveyorId: j.surveyorId,
@@ -289,7 +289,7 @@ export const BookingCalendar = () => {
     // 3. Dispatch Admin In-App Notification
     emitNotification({
       role: 'ADMIN',
-      title: `Inspection Scheduled â€” ${completeJob.jobNo || completeJob.id}`,
+      title: `Inspection Scheduled — ${completeJob.jobNo || completeJob.id}`,
       desc: `Inspection appointment scheduled for ${completeJob.customer} (${completeJob.property}) on ${completeJob.date} (${completeJob.timeSlot}) with ${completeJob.surveyor}.`,
       type: 'booking',
       link: '/admin/calendar',
@@ -525,7 +525,7 @@ export const BookingCalendar = () => {
                   ? `${getDayName(selectedDayDate)}, ${selectedDayDate} (Today)`
                   : `${getDayName(selectedDayDate)}, ${selectedDayDate}`
                 : viewMode === 'week'
-                ? `${currentWeekDays[0]?.shortDate || ''} â€“ ${currentWeekDays[6]?.shortDate || ''} ${currentWeekDays[6]?.date ? currentWeekDays[6].date.split('/')[2] : ''}`
+                ? `${currentWeekDays[0]?.shortDate || ''} – ${currentWeekDays[6]?.shortDate || ''} ${currentWeekDays[6]?.date ? currentWeekDays[6].date.split('/')[2] : ''}`
                 : monthLabel}
             </span>
             <button

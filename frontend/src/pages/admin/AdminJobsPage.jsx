@@ -85,7 +85,7 @@ const mapBackendJobToFrontend = (bj) => {
     surveyType: bj.serviceType || 'RICS Level 2 Home Survey',
     property: bj.propertyAddress || 'London Property',
     location: bj.postcode ? `${bj.postcode}, London` : 'London, UK',
-    postcode: bj.postcode || 'â€”',
+    postcode: bj.postcode || '—',
     surveyor: surveyorName,
     surveyorId: sId,
     status: mappedStatus,

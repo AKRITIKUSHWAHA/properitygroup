@@ -72,9 +72,9 @@ export const NewLeadModal = ({ isOpen, onClose, onSubmit }) => {
       return;
     }
 
-    const formattedValue = formData.estimatedValue.startsWith('Â£')
+    const formattedValue = formData.estimatedValue.startsWith('£')
       ? formData.estimatedValue
-      : `Â£${parseFloat(formData.estimatedValue || 0).toLocaleString('en-GB', { minimumFractionDigits: 2 })}`;
+      : `£${parseFloat(formData.estimatedValue || 0).toLocaleString('en-GB', { minimumFractionDigits: 2 })}`;
 
     const isLsd = (formData.source || '').toLowerCase().includes('local') || (formData.source || '').toLowerCase().includes('lsd');
     const prefix = isLsd ? 'LSD' : 'NJS';
@@ -330,7 +330,7 @@ export const NewLeadModal = ({ isOpen, onClose, onSubmit }) => {
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Estimated Fee (Â£)
+              Estimated Fee (£)
             </label>
             <div className="relative">
               <PoundSterling className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
