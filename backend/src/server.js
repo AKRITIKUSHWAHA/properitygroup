@@ -4,6 +4,7 @@ import { prisma } from './config/db.js';
 import { logger } from './utils/logger.js';
 import { startBookingReminderScheduler } from './services/bookingReminderJob.js';
 import { startPropertyPulseScheduler } from './services/propertyPulseService.js';
+import { getEffectiveAdmin2faPolicy } from './services/admin2faPolicyService.js';
 
 const PORT = env.PORT || 5000;
 
@@ -13,6 +14,10 @@ async function bootstrap() {
     try {
       await prisma.$connect();
       logger.success('Connected successfully to MySQL database via Prisma ORM.');
+      const twoFaInfo = await getEffectiveAdmin2faPolicy();
+      if (twoFaInfo.isProduction && twoFaInfo.policy === 'OFF') {
+        logger.warn('[SECURITY WARNING] Admin two-factor authentication is OFF in production.');
+      }
     } catch (dbErr) {
       logger.error(`Failed to connect to MySQL database at startup: ${dbErr.message}`);
     }

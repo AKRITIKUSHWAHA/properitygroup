@@ -10,6 +10,7 @@ import { validatePasswordPolicy } from '../utils/passwordPolicy.js';
 import { generateActivationToken } from '../services/customerUserService.js';
 import { sendPortalActivationEmail, sendPasswordResetEmail } from '../services/emailService.js';
 import { clearLoginLockoutForEmail } from '../middlewares/rateLimiter.js';
+import { getEffectiveAdmin2faPolicy } from '../services/admin2faPolicyService.js';
 import {
   encryptSecret,
   decryptSecret,
@@ -244,10 +245,14 @@ export const login = async (req, res, next) => {
       throw ApiError.forbidden('Your account has been deactivated or blocked by management. Please contact support.');
     }
 
-    // Enforce Admin 2FA when enabled for this admin user (supports TOTP or single-use backup code)
+    // Enforce Admin 2FA according to effective admin_2fa_policy (OFF | OPTIONAL | REQUIRED)
     let twoFactorVerified = false;
-    const enforce2fa = user.role === 'ADMIN' && env.ADMIN_2FA_ENFORCED && !isDev2faBypass();
-    if (user.role === 'ADMIN' && user.twoFactorEnabled && enforce2fa) {
+    const { policy: admin2faPolicy, isProduction } =
+      user.role === 'ADMIN'
+        ? await getEffectiveAdmin2faPolicy()
+        : { policy: 'OFF', isProduction: false };
+
+    if (user.role === 'ADMIN' && user.twoFactorEnabled && admin2faPolicy !== 'OFF') {
       const totpCode = req.body?.totpCode;
       const backupCode = req.body?.backupCode;
       if (!totpCode && !backupCode) {
@@ -267,6 +272,8 @@ export const login = async (req, res, next) => {
             require2faSetup: false,
             twoFactorEnabled: true,
             twoFactorVerified: false,
+            admin2faPolicy,
+            isProduction,
           },
           message: 'Two-factor authentication code is required.',
           errors: [],
@@ -306,12 +313,14 @@ export const login = async (req, res, next) => {
       email: user.email,
       role: user.role,
       adminLevel: user.adminLevel || 'OWNER',
-      require2faSetup: Boolean(user.require2faSetup && !user.twoFactorEnabled),
+      require2faSetup: admin2faPolicy === 'REQUIRED' && Boolean(user.require2faSetup && !user.twoFactorEnabled),
       phone: user.phone,
       avatar: user.avatar,
       status: user.status,
       twoFactorEnabled: Boolean(user.twoFactorEnabled),
       twoFactorVerified: Boolean(twoFactorVerified),
+      admin2faPolicy,
+      isProduction,
       surveyorProfile: user.surveyorProfile || null,
     };
 
@@ -350,14 +359,21 @@ export const getMe = async (req, res, next) => {
       throw ApiError.notFound('User not found');
     }
 
+    const { policy: admin2faPolicy, isProduction } =
+      user.role === 'ADMIN'
+        ? await getEffectiveAdmin2faPolicy()
+        : { policy: 'OFF', isProduction: false };
+
     return ApiResponse.success(
       res,
       {
         user: {
           ...user,
-          require2faSetup: Boolean(user.require2faSetup && !user.twoFactorEnabled),
+          require2faSetup: admin2faPolicy === 'REQUIRED' && Boolean(user.require2faSetup && !user.twoFactorEnabled),
           twoFactorEnabled: Boolean(user.twoFactorEnabled),
           twoFactorVerified: Boolean(req.twoFactorVerified),
+          admin2faPolicy,
+          isProduction,
         },
       },
       'User retrieved successfully'
@@ -713,11 +729,15 @@ export const getAdmin2faStatus = async (req, res, next) => {
     } catch {
       backupCodesRemaining = 0;
     }
+    const { policy: admin2faPolicy, source: policySource, isProduction } = await getEffectiveAdmin2faPolicy();
     return ApiResponse.success(res, {
       twoFactorEnabled: Boolean(user?.twoFactorEnabled),
-      require2faSetup: Boolean(user?.require2faSetup && !user?.twoFactorEnabled),
+      require2faSetup: admin2faPolicy === 'REQUIRED' && Boolean(user?.require2faSetup && !user?.twoFactorEnabled),
       twoFactorVerified: Boolean(req.twoFactorVerified),
-      enforced: Boolean(env.ADMIN_2FA_ENFORCED && !isDev2faBypass()),
+      enforced: admin2faPolicy === 'REQUIRED',
+      admin2faPolicy,
+      policySource,
+      isProduction,
       backupCodesRemaining,
     });
   } catch (error) {

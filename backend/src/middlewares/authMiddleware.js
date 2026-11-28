@@ -3,6 +3,7 @@ import { env } from '../config/env.js';
 import { prisma } from '../config/db.js';
 import { ApiError } from '../utils/ApiError.js';
 import { touchUserPresence } from '../services/userPresenceService.js';
+import { getEffectiveAdmin2faPolicy } from '../services/admin2faPolicyService.js';
 
 export const verifyJWT = async (req, res, next) => {
   try {
@@ -66,19 +67,20 @@ export const verifyJWT = async (req, res, next) => {
       throw ApiError.forbidden('Client portal access is currently deactivated');
     }
 
-    // P42 / P55: Block admin dashboard/API access until mandatory 2FA setup & session verification are completed
+    // P42 / P55 / P57: Enforce Admin 2FA according to effective admin_2fa_policy (OFF | OPTIONAL | REQUIRED)
     const cleanPath = String(req.originalUrl || '').split('?')[0];
     const isAuthAllowedBefore2fa =
       (req.method === 'GET' && cleanPath.endsWith('/auth/me')) ||
       (req.method === 'POST' && cleanPath.endsWith('/auth/logout')) ||
       cleanPath.includes('/auth/2fa/');
 
-    const isDevBypass =
-      String(process.env.NODE_ENV || '').toLowerCase().trim() === 'development' &&
-      String(process.env.ADMIN_2FA_ENFORCED || '').toLowerCase().trim() === 'false';
+    const { policy: admin2faPolicy, isProduction } =
+      user.role === 'ADMIN'
+        ? await getEffectiveAdmin2faPolicy()
+        : { policy: 'OFF', isProduction: false };
 
-    if (user.role === 'ADMIN' && env.ADMIN_2FA_ENFORCED && !isDevBypass && !isAuthAllowedBefore2fa) {
-      if (user.require2faSetup && !user.twoFactorEnabled) {
+    if (user.role === 'ADMIN' && admin2faPolicy !== 'OFF' && !isAuthAllowedBefore2fa) {
+      if (admin2faPolicy === 'REQUIRED' && user.require2faSetup && !user.twoFactorEnabled) {
         throw ApiError.forbidden(
           'Two-factor authentication setup is required before accessing the admin area.',
           'TWO_FACTOR_SETUP_REQUIRED'
@@ -96,6 +98,8 @@ export const verifyJWT = async (req, res, next) => {
 
     req.user = user;
     req.twoFactorVerified = Boolean(decoded.twoFactorVerified);
+    req.admin2faPolicy = admin2faPolicy;
+    req.isProduction = isProduction;
     next();
   } catch (error) {
     next(error);

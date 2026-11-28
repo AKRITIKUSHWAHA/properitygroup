@@ -14,6 +14,8 @@ import {
   setAdminStatus,
   resetAdmin2fa,
   getAdminActivityLogs,
+  getAdmin2faPolicySetting,
+  updateAdmin2faPolicySetting,
 } from '../controllers/adminSecurityController.js';
 import { verifyJWT, authorizeRoles, authorizeOwner } from '../middlewares/authMiddleware.js';
 
@@ -35,6 +37,8 @@ router.post('/admin-team/:id/disable', authorizeOwner, setAdminStatus(false));
 router.post('/admin-team/:id/reactivate', authorizeOwner, setAdminStatus(true));
 router.post('/admin-team/:id/reset-2fa', authorizeOwner, resetAdmin2fa);
 router.get('/activity-logs', authorizeOwner, getAdminActivityLogs);
+router.get('/2fa-policy', getAdmin2faPolicySetting);
+router.put('/2fa-policy', authorizeOwner, updateAdmin2faPolicySetting);
 
 // Menu 2: Users & Roles Endpoints
 router.get('/', getUsersAndRoles);

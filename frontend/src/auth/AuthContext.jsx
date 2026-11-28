@@ -111,6 +111,8 @@ export const AuthProvider = ({ children }) => {
               require2faSetup: Boolean(backendUser.require2faSetup && !backendUser.twoFactorEnabled),
               twoFactorEnabled: Boolean(backendUser.twoFactorEnabled),
               twoFactorVerified: Boolean(backendUser.twoFactorVerified),
+              admin2faPolicy: backendUser.admin2faPolicy || 'REQUIRED',
+              isProduction: Boolean(backendUser.isProduction),
               roleLabel:
                 mappedRole === 'super_admin'
                   ? 'Admin'
@@ -249,6 +251,8 @@ export const AuthProvider = ({ children }) => {
       require2faSetup: Boolean(backendUser.require2faSetup && !backendUser.twoFactorEnabled),
       twoFactorEnabled: Boolean(backendUser.twoFactorEnabled),
       twoFactorVerified: Boolean(backendUser.twoFactorVerified),
+      admin2faPolicy: backendUser.admin2faPolicy || 'REQUIRED',
+      isProduction: Boolean(backendUser.isProduction),
       roleLabel:
         mappedRole === 'super_admin'
           ? 'Admin'
@@ -334,8 +338,8 @@ export const AuthProvider = ({ children }) => {
 
     const destination = isTargetAllowed ? redirectTo : defaultRolePath;
 
-    if (matchedUser.role === 'super_admin' || matchedUser.role === 'admin') {
-      if (matchedUser.require2faSetup && !matchedUser.twoFactorEnabled) {
+    if ((matchedUser.role === 'super_admin' || matchedUser.role === 'admin') && matchedUser.admin2faPolicy !== 'OFF') {
+      if (matchedUser.admin2faPolicy === 'REQUIRED' && matchedUser.require2faSetup && !matchedUser.twoFactorEnabled) {
         try {
           sessionStorage.setItem('njs_2fa_return_to', destination);
         } catch {
@@ -546,6 +550,19 @@ export const AuthProvider = ({ children }) => {
     [user]
   );
 
+  const refresh2faPolicy = useCallback((nextPolicy) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, admin2faPolicy: nextPolicy };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+
   return (
     <AuthContext.Provider
       value={{
@@ -563,6 +580,7 @@ export const AuthProvider = ({ children }) => {
         hasRole,
         getRoleDashboard,
         complete2faSession,
+        refresh2faPolicy,
       }}
     >
       {children}
