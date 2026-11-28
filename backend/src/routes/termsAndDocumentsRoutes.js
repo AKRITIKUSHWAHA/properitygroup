@@ -3,6 +3,8 @@ import {
   getTermsAndDocuments,
   getTermsMetrics,
   getTermsTemplates,
+  approveTermsTemplate,
+  downloadOriginalTermsTemplate,
   saveTermsConfig,
   previewTermsAgreement,
   issueTermsAgreement,
@@ -21,6 +23,8 @@ router.use(authorizeRoles('ADMIN'));
 router.get('/', getTermsAndDocuments);
 router.get('/metrics', getTermsMetrics);
 router.get('/templates', getTermsTemplates);
+router.post('/templates/:templateId/approve', authorizeOwner, approveTermsTemplate);
+router.get('/templates/:templateId/download', downloadOriginalTermsTemplate);
 router.patch('/config', authorizeOwner, saveTermsConfig);
 router.post('/preview', previewTermsAgreement);
 router.post('/', issueTermsAgreement);

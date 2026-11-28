@@ -13,6 +13,7 @@
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate",
     "db:seed": "node prisma/seed.js",
+    "seed:terms": "node scripts/seed_terms.js",
     "db:clean": "node prisma/clean_db.js",
     "db:studio": "prisma studio"
   },

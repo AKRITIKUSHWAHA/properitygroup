@@ -10,9 +10,20 @@ import {
   handleUnconfiguredOrFailedEmail,
 } from './emailService.js';
 import { getActiveEmailProvider, maskSensitiveLinks } from './emailProvider.js';
+import { STORAGE_ROOT, ensureDir, toRelativeStoragePath } from '../utils/fileStorage.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const ATTACHMENTS_BASE_DIR = path.resolve(__dirname, '../../data/email_attachments');
+export const PROTECTED_ATTACHMENTS_DIR = path.join(STORAGE_ROOT, 'email-attachments');
+
+export const ATTACHMENT_CATEGORIES = [
+  { slug: 'level-2', label: 'Level 2 Home Survey', mappedSurveyTypes: 'Level 2 / Homebuyer Survey' },
+  { slug: 'level-3', label: 'Level 3 Building Survey', mappedSurveyTypes: 'Level 3 / Building Survey' },
+  { slug: 'valuation', label: 'Valuation', mappedSurveyTypes: 'RICS Valuation / Red Book Valuation' },
+  { slug: 'damp', label: 'Damp & Defect Survey', mappedSurveyTypes: 'Damp & Timber / Defect Survey' },
+  { slug: 'snagging', label: 'Snagging Report', mappedSurveyTypes: 'Snagging / New Build Inspection' },
+  { slug: 'general', label: 'General (Fallback)', mappedSurveyTypes: 'All other survey types / Expert Witness' },
+];
 
 export const DEFAULT_STAGE_TEMPLATES = {
   STAGE_1_WELCOME: {
@@ -54,7 +65,8 @@ export const DEFAULT_STAGE_TEMPLATES = {
 };
 
 export function mapServiceToAttachmentSlug(serviceName = '') {
-  const s = String(serviceName).toLowerCase();
+  const s = String(serviceName).toLowerCase().trim();
+  if (ATTACHMENT_CATEGORIES.some((c) => c.slug === s)) return s;
   if (s.includes('level 3') || s.includes('building survey')) return 'level-3';
   if (s.includes('level 2') || s.includes('homebuyer')) return 'level-2';
   if (s.includes('valuation') || s.includes('red book')) return 'valuation';
@@ -63,18 +75,61 @@ export function mapServiceToAttachmentSlug(serviceName = '') {
   return 'general';
 }
 
+export function stripAttachmentMentionWhenEmpty(bodyHtml = '', attachmentsCount = 0) {
+  if (attachmentsCount > 0) return bodyHtml;
+  return String(bodyHtml || '').replace(
+    /<p[^>]*>[^<]*(?:enclosed|attached)[^<]*(?:example report|overview)[^<]*<\/p>/gi,
+    ''
+  );
+}
+
+export async function loadServiceAttachmentsAsync(serviceNameOrSlug) {
+  const slug = mapServiceToAttachmentSlug(serviceNameOrSlug);
+  const loaded = [];
+  const seenNames = new Set();
+
+  try {
+    const dbRows = await prisma.stageEmailAttachment.findMany({
+      where: { serviceSlug: slug },
+      orderBy: { createdAt: 'asc' },
+    });
+    for (const row of dbRows) {
+      const absPath = path.resolve(STORAGE_ROOT, row.storagePath);
+      if (absPath.startsWith(path.resolve(STORAGE_ROOT)) && fs.existsSync(absPath)) {
+        loaded.push({
+          filename: row.originalName,
+          content: fs.readFileSync(absPath),
+        });
+        seenNames.add(row.originalName.toLowerCase());
+      }
+    }
+  } catch {
+    // Fallback to filesystem if DB unavailable
+  }
+
+  const legacyDir = path.join(ATTACHMENTS_BASE_DIR, slug);
+  if (fs.existsSync(legacyDir)) {
+    const files = fs.readdirSync(legacyDir).filter((f) => f.toLowerCase().endsWith('.pdf'));
+    for (const filename of files) {
+      if (!seenNames.has(filename.toLowerCase())) {
+        loaded.push({
+          filename,
+          content: fs.readFileSync(path.join(legacyDir, filename)),
+        });
+      }
+    }
+  }
+
+  return loaded;
+}
+
 export function loadServiceAttachments(serviceName) {
   const slug = mapServiceToAttachmentSlug(serviceName);
   const dir = path.join(ATTACHMENTS_BASE_DIR, slug);
   if (!fs.existsSync(dir)) {
-    console.warn(`[P39 Attachments] Directory missing for '${slug}' (${dir}); sending without attachments.`);
     return [];
   }
   const files = fs.readdirSync(dir).filter((f) => f.toLowerCase().endsWith('.pdf'));
-  if (files.length === 0) {
-    console.warn(`[P39 Attachments] No PDF attachments found in '${dir}'; sending without attachments.`);
-    return [];
-  }
   return files.map((filename) => ({
     filename,
     content: fs.readFileSync(path.join(dir, filename)),
@@ -242,8 +297,9 @@ export async function sendStage1WelcomeEmail({ lead, force = false }) {
   };
 
   const subject = renderTemplateStrict(tpl.subject, vars);
-  const bodyHtml = renderTemplateStrict(tpl.bodyHtml, vars);
-  const attachments = loadServiceAttachments(lead.serviceType);
+  const rawBodyHtml = renderTemplateStrict(tpl.bodyHtml, vars);
+  const attachments = await loadServiceAttachmentsAsync(lead.serviceType);
+  const bodyHtml = stripAttachmentMentionWhenEmpty(rawBodyHtml, attachments.length);
   const dedupeKey = force
     ? `STAGE_1_WELCOME:lead:${lead.id}:resend:${Date.now()}`
     : `STAGE_1_WELCOME:lead:${lead.id}`;

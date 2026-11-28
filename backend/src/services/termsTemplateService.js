@@ -82,6 +82,14 @@ export const TERMS_TEMPLATE_CATALOG = [
     sourceDoc: 'NJS_CPR_Part_35_Expert_Witness_Mandate.docx',
     file: 'cpr_part_35_expert_witness.md',
   },
+  {
+    templateId: 'survey_terms_google_docs',
+    version: '2026-11',
+    effectiveFrom: '2026-11-01',
+    title: 'Survey Terms of Engagement (Google Docs)',
+    sourceDoc: 'Survey Terms Of Engagement - Google Docs.html',
+    file: 'terms_l2_l3_nov_2024.md',
+  },
 ];
 
 export const SERVICE_GROUPS = [
@@ -205,6 +213,21 @@ export const resolveTermsTemplate = (
   };
 };
 
+export function getMissingFieldsForTemplate(rawBody = '', company = {}) {
+  const missingFields = [];
+  if (company.vatStatus === 'REGISTERED') {
+    if (!company.vatNumber) {
+      missingFields.push('vat_number (required when VAT status is REGISTERED)');
+    }
+  } else if (company.vatStatus !== 'NOT_REGISTERED') {
+    missingFields.push('vat_status (confirm in Admin Settings)');
+  }
+  if (String(rawBody).includes('[Confirm firm RICS registration number]') && !company.ricsFirmNumber) {
+    missingFields.push('rics_firm_number (required by this template)');
+  }
+  return missingFields;
+}
+
 export const renderTermsFromTemplate = async ({
   serviceType = '',
   templateId = null,
@@ -213,6 +236,7 @@ export const renderTermsFromTemplate = async ({
   surveyorName = null,
   customerSupplied = {},
   strict = false,
+  preferApproved = false,
 } = {}) => {
   const [{ serviceMapping, templateVersions }, company] = await Promise.all([
     getTermsConfig(),
@@ -225,25 +249,36 @@ export const renderTermsFromTemplate = async ({
     serviceMapping,
     templateVersions
   );
-  const filePath = path.join(TEMPLATES_DIR, tmpl.file);
-  const rawBody = fs.readFileSync(filePath, 'utf8');
 
-  const missingFields = [];
+  // Prefer DB-imported template version when available
+  let dbVersion = null;
+  try {
+    if (preferApproved) {
+      dbVersion = await prisma.termsTemplateVersion.findFirst({
+        where: { templateId: tmpl.templateId, status: 'APPROVED' },
+        orderBy: { versionNumber: 'desc' },
+      });
+    }
+    if (!dbVersion) {
+      dbVersion = await prisma.termsTemplateVersion.findFirst({
+        where: { templateId: tmpl.templateId },
+        orderBy: { versionNumber: 'desc' },
+      });
+    }
+  } catch {
+    dbVersion = null;
+  }
+
+  const filePath = path.join(TEMPLATES_DIR, tmpl.file);
+  const rawBody = dbVersion?.contentText || (fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8') : '');
+
+  const missingFields = getMissingFieldsForTemplate(rawBody, company);
 
   let vatText = 'VAT status not confirmed';
   if (company.vatStatus === 'REGISTERED') {
     vatText = 'VAT at 20% included';
-    if (!company.vatNumber) {
-      missingFields.push('vat_number (required when VAT status is REGISTERED)');
-    }
   } else if (company.vatStatus === 'NOT_REGISTERED') {
     vatText = 'VAT: not registered';
-  } else {
-    missingFields.push('vat_status (confirm in Admin Settings)');
-  }
-
-  if (rawBody.includes('[Confirm firm RICS registration number]') && !company.ricsFirmNumber) {
-    missingFields.push('rics_firm_number (required by this template)');
   }
 
   const clientName = (customerSupplied.clientName || job?.clientName || 'Client').trim();

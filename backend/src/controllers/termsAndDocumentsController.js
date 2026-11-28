@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import crypto from 'crypto';
 import { prisma } from '../config/db.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -11,7 +13,14 @@ import {
   getTermsConfig,
   updateTermsConfig,
   renderTermsFromTemplate,
+  getMissingFieldsForTemplate,
 } from '../services/termsTemplateService.js';
+import { getCompanyConfig } from '../config/companyConfig.js';
+import {
+  CLIENT_REQUIREMENTS_DIR,
+  CLIENT_TERMS_SOURCES,
+  ensureTermsTemplatesSeeded,
+} from '../services/termsImporterService.js';
 import { buildDocumentDownloadUrl } from '../utils/fileStorage.js';
 import { logActivity } from '../services/activityService.js';
 
@@ -83,12 +92,50 @@ export const getTermsMetrics = async (req, res, next) => {
 
 export const getTermsTemplates = async (req, res, next) => {
   try {
-    const { serviceMapping, templateVersions } = await getTermsConfig();
-    const templates = TERMS_TEMPLATE_CATALOG.map((t) => ({
-      ...t,
-      version: templateVersions[t.templateId]?.templateVersion || t.version,
-      effectiveFrom: templateVersions[t.templateId]?.effectiveFrom || t.effectiveFrom,
-    }));
+    await ensureTermsTemplatesSeeded();
+    const [{ serviceMapping, templateVersions }, company, dbRows] = await Promise.all([
+      getTermsConfig(),
+      getCompanyConfig(),
+      prisma.termsTemplateVersion.findMany({
+        orderBy: [{ templateId: 'asc' }, { versionNumber: 'desc' }],
+      }),
+    ]);
+
+    const latestByTemplate = new Map();
+    const approvedByTemplate = new Map();
+    for (const row of dbRows) {
+      if (!latestByTemplate.has(row.templateId)) {
+        latestByTemplate.set(row.templateId, row);
+      }
+      if (row.status === 'APPROVED' && !approvedByTemplate.has(row.templateId)) {
+        approvedByTemplate.set(row.templateId, row);
+      }
+    }
+
+    const templates = TERMS_TEMPLATE_CATALOG.map((t) => {
+      const latest = latestByTemplate.get(t.templateId);
+      const approved = approvedByTemplate.get(t.templateId);
+      const mappedServices = SERVICE_GROUPS.filter((g) => serviceMapping[g.key] === t.templateId);
+      const rawText = latest?.contentText || '';
+      const missingFields = getMissingFieldsForTemplate(rawText, company);
+
+      return {
+        ...t,
+        title: latest?.title || t.title,
+        sourceDoc: latest?.sourceFileName || t.sourceDoc,
+        sourceFileName: latest?.sourceFileName || t.sourceDoc,
+        versionNumber: latest?.versionNumber || 1,
+        version: templateVersions[t.templateId]?.templateVersion || latest?.versionLabel || t.version,
+        effectiveFrom: templateVersions[t.templateId]?.effectiveFrom || latest?.effectiveDate || t.effectiveFrom,
+        status: latest?.status || 'DRAFT',
+        hasApprovedVersion: Boolean(approved),
+        approvedAt: approved?.approvedAt || latest?.approvedAt || null,
+        dbVersionId: latest?.id || null,
+        mappedServices,
+        missingFields,
+      };
+    });
+
     return ApiResponse.success(res, {
       templates,
       serviceGroups: SERVICE_GROUPS,
@@ -96,6 +143,66 @@ export const getTermsTemplates = async (req, res, next) => {
       proposedMapping: PROPOSED_SERVICE_MAPPING,
       templateVersions,
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const approveTermsTemplate = async (req, res, next) => {
+  try {
+    const { templateId } = req.params;
+    const latest = await prisma.termsTemplateVersion.findFirst({
+      where: { templateId },
+      orderBy: { versionNumber: 'desc' },
+    });
+    if (!latest) {
+      throw ApiError.notFound(`Terms template '${templateId}' not found in database.`);
+    }
+
+    const updated = await prisma.termsTemplateVersion.update({
+      where: { id: latest.id },
+      data: {
+        status: 'APPROVED',
+        approvedById: req.user.id,
+        approvedAt: new Date(),
+      },
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        userId: req.user.id,
+        action: 'TERMS_TEMPLATE_APPROVED',
+        details: `${req.user.email} approved terms template ${templateId} v${updated.versionNumber}`,
+        ipAddress: req.ip || null,
+      },
+    }).catch(() => {});
+
+    return ApiResponse.success(res, { templateVersion: updated }, 'Terms template approved for customer dispatch.');
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const downloadOriginalTermsTemplate = async (req, res, next) => {
+  try {
+    const { templateId } = req.params;
+    const latest = await prisma.termsTemplateVersion.findFirst({
+      where: { templateId },
+      orderBy: { versionNumber: 'desc' },
+      select: { sourceFileName: true, sourceFilePath: true },
+    });
+    const catalogSrc = CLIENT_TERMS_SOURCES.find((s) => s.templateId === templateId);
+    const relPath = latest?.sourceFilePath || catalogSrc?.relPath;
+    if (!relPath) {
+      throw ApiError.notFound(`Original source file not found for '${templateId}'.`);
+    }
+
+    const absPath = path.resolve(CLIENT_REQUIREMENTS_DIR, relPath);
+    if (!absPath.startsWith(path.resolve(CLIENT_REQUIREMENTS_DIR)) || !fs.existsSync(absPath)) {
+      throw ApiError.notFound('Original terms source file is missing on disk.');
+    }
+
+    return res.download(absPath, latest?.sourceFileName || path.basename(absPath));
   } catch (error) {
     next(error);
   }
@@ -223,7 +330,24 @@ export const issueTermsAgreement = async (req, res, next) => {
       job,
       quote: acceptedQuote,
       strict: true,
+      preferApproved: true,
     });
+
+    // Enforce OWNER approval rule when DB-imported template versions exist for this templateId
+    const dbCount = await prisma.termsTemplateVersion.count({
+      where: { templateId: rendered.templateId },
+    });
+    if (dbCount > 0) {
+      const approvedVersion = await prisma.termsTemplateVersion.findFirst({
+        where: { templateId: rendered.templateId, status: 'APPROVED' },
+        orderBy: { versionNumber: 'desc' },
+      });
+      if (!approvedVersion) {
+        throw ApiError.badRequest(
+          `Terms template "${rendered.documentTitle}" is still in DRAFT status. An OWNER must approve it in Settings before sending to customers.`
+        );
+      }
+    }
 
     const term = await prisma.term.create({
       data: {

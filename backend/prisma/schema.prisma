@@ -1097,3 +1097,43 @@ model ActivityEvent {
   @@index([type])
   @@map("activity_events")
 }
+
+model TermsTemplateVersion {
+  id             Int       @id @default(autoincrement())
+  templateId     String    @db.VarChar(80)
+  title          String    @db.VarChar(255)
+  sourceFileName String    @db.VarChar(255)
+  sourceFilePath String    @db.VarChar(500)
+  fileHash       String    @db.VarChar(64)
+  versionNumber  Int       @default(1)
+  versionLabel   String    @db.VarChar(64)
+  effectiveDate  String    @db.VarChar(32)
+  status         String    @default("DRAFT") @db.VarChar(24)
+  contentText    String    @db.LongText
+  contentHtml    String?   @db.LongText
+  approvedById   Int?
+  approvedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([templateId, versionNumber])
+  @@index([templateId, status])
+  @@index([fileHash])
+  @@map("terms_template_versions")
+}
+
+model StageEmailAttachment {
+  id           Int      @id @default(autoincrement())
+  serviceSlug  String   @db.VarChar(48)
+  originalName String   @db.VarChar(255)
+  storedName   String   @db.VarChar(255)
+  storagePath  String   @db.VarChar(500)
+  sizeBytes    Int
+  mimeType     String   @default("application/pdf") @db.VarChar(100)
+  uploadedById Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([serviceSlug])
+  @@map("stage_email_attachments")
+}
