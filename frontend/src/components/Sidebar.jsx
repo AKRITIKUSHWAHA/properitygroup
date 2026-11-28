@@ -106,6 +106,10 @@ export const Sidebar = ({ isOpen, onClose }) => {
     };
   }, []);
 
+  // NOTE: state must be declared BEFORE menuItems filter uses it (avoids TDZ error)
+  const [unreadMsgCount, setUnreadMsgCount] = useState(0);
+  const [hasAcceptedQuoteOrTerms, setHasAcceptedQuoteOrTerms] = useState(false);
+
   const activeRole = getActiveRole();
   const roleConfig = ROLE_NAVIGATION[activeRole] || ROLE_NAVIGATION.super_admin;
   const allMenuItems = roleConfig.items || [];
@@ -119,10 +123,6 @@ export const Sidebar = ({ isOpen, onClose }) => {
 
     return true;
   });
-
-  // Live Unread Messages counter for the sidebar navigation badge
-  const [unreadMsgCount, setUnreadMsgCount] = useState(0);
-  const [hasAcceptedQuoteOrTerms, setHasAcceptedQuoteOrTerms] = useState(false);
 
   useEffect(() => {
     if (activeRole !== 'customer') return;
@@ -244,10 +244,9 @@ export const Sidebar = ({ isOpen, onClose }) => {
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         className={`fixed top-0 bottom-0 left-0 z-50 flex flex-col bg-white text-slate-700 shadow-xl border-r border-slate-300/80 transition-all duration-300 ease-in-out
-          ${
-            isOpen
-              ? 'translate-x-0 w-[270px] sm:w-[280px] lg:w-[260px]'
-              : '-translate-x-full lg:translate-x-0 lg:w-[260px]'
+          ${isOpen
+            ? 'translate-x-0 w-[270px] sm:w-[280px] lg:w-[260px]'
+            : '-translate-x-full lg:translate-x-0 lg:w-[260px]'
           }
         `}
       >
@@ -300,14 +299,14 @@ export const Sidebar = ({ isOpen, onClose }) => {
                   : 'text-slate-600 hover:bg-slate-100 hover:text-[#0B1F4D]'
                   }`}
               >
-                <div className="flex items-center gap-3 truncate w-full">
+                <div className="flex items-center gap-3 w-full min-w-0">
                   <IconComponent
                     className={`w-5 h-5 shrink-0 transition-transform group-hover:scale-105 ${isActive ? 'text-white' : 'text-slate-400 group-hover:text-[#0B1F4D]'
                       }`}
                   />
                   {/* Name label shown on mobile, desktop, and tablet when hovered */}
                   <span
-                    className={`truncate transition-opacity duration-200 ${isHovered ? 'md:inline' : 'md:hidden lg:inline'
+                    className={`leading-snug whitespace-normal transition-opacity duration-200 ${isHovered ? 'md:inline' : 'md:hidden lg:inline'
                       }`}
                   >
                     {item.name}

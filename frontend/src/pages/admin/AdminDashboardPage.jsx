@@ -156,20 +156,22 @@ export const AdminDashboardPage = () => {
       </section>
 
       {/* More / Admin Tools (De-cluttered secondary pages) */}
-      <section className="bg-white rounded-2xl border border-slate-200 p-5">
+      <section className="bg-white rounded-2xl border border-slate-200 p-5" aria-label="More Admin Tools">
         <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">More Admin Tools</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5">
           {MORE_ADMIN_TOOLS.map((item) => {
             const Icon = item.icon;
             return (
               <button
                 key={item.path}
                 type="button"
+                title={item.label}
+                aria-label={item.label}
                 onClick={() => navigate(item.path)}
-                className="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-[#0B1F4D] cursor-pointer text-left"
+                className="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-[#0B1F4D] cursor-pointer text-left min-w-0"
               >
                 <Icon className="w-4 h-4 text-[#2563EB] shrink-0" />
-                <span className="truncate">{item.label}</span>
+                <span className="leading-snug whitespace-normal break-words">{item.label}</span>
               </button>
             );
           })}

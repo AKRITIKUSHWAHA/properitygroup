@@ -41,8 +41,8 @@ export const TileCard = ({
         )}
       </div>
       <div className="mt-4 min-w-0">
-        <div className="text-base font-extrabold text-[#0B1F4D] truncate">{label}</div>
-        {displayHint && <div className="text-xs text-slate-500 mt-0.5 truncate">{displayHint}</div>}
+        <div className="text-base font-extrabold text-[#0B1F4D] leading-snug break-words" title={label}>{label}</div>
+        {displayHint && <div className="text-xs text-slate-500 mt-0.5 leading-snug break-words">{displayHint}</div>}
       </div>
     </button>
   );
