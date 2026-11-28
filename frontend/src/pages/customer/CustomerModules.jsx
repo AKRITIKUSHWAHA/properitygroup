@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import {
   FileText,
@@ -1565,12 +1565,17 @@ export const CustomerBookingsPage = () => {
   const { addToast } = useToast();
   const userEmail = (user?.email || '').toLowerCase().trim();
   const [apiBookings, setApiBookings] = useState([]);
+  const [bookingsError, setBookingsError] = useState(null);
 
-  useEffect(() => {
+  const loadBookings = useCallback(() => {
+    setBookingsError(null);
     Promise.allSettled([
       customerBookingsApi.getBookings(),
       customerDashboardApi.getDashboard(),
     ]).then(([bkRes, dashRes]) => {
+      if (bkRes.status === 'rejected') {
+        setBookingsError('Could not load bookings');
+      }
       const bookings = bkRes.status === 'fulfilled' ? (bkRes.value?.data?.bookings || bkRes.value?.bookings || []) : [];
       const dashJob = dashRes.status === 'fulfilled' ? (dashRes.value?.activeJob || dashRes.value?.data?.activeJob || null) : null;
       const list = Array.isArray(bookings) ? [...bookings] : [];
@@ -1594,8 +1599,15 @@ export const CustomerBookingsPage = () => {
           timelineStep: b.timelineStep || (b.stage === 'BOOKED' ? 6 : 5),
         })));
       }
-    }).catch((err) => { console.warn('Customer action sync note:', err); });
+    }).catch((err) => {
+      console.warn('Customer action sync note:', err);
+      setBookingsError('Could not load bookings');
+    });
   }, []);
+
+  useEffect(() => {
+    loadBookings();
+  }, [loadBookings]);
 
   const localBookings = jobs.filter((j) => isJobForCustomer(j, user));
   const myBookings = localBookings.length > 0 ? localBookings.map((lb) => {
@@ -1675,6 +1687,19 @@ export const CustomerBookingsPage = () => {
         subtitle="View your confirmed property appointments, assigned surveyors, and active inspections."
         breadcrumb={['Customer Portal', 'My Bookings']}
       />
+
+      {bookingsError && (
+        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-3">
+          <span className="text-xs font-semibold text-rose-800">{bookingsError}</span>
+          <button
+            type="button"
+            onClick={loadBookings}
+            className="px-3.5 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold cursor-pointer shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       <div className="space-y-4">
         {myBookings.map((b) => (
@@ -1848,14 +1873,24 @@ export const CustomerQuotationsPage = () => {
     };
   }, []);
 
-  useEffect(() => {
+  const [quotesError, setQuotesError] = useState(null);
+
+  const loadQuotations = useCallback(() => {
+    setQuotesError(null);
     customerQuotationsApi.getQuotations()
       .then((res) => {
         const list = res?.data?.quotes || res?.quotes || (Array.isArray(res) ? res : []);
         if (Array.isArray(list) && list.length > 0) setApiQuotes(list);
       })
-      .catch((err) => { console.warn('Customer API sync note:', err); });
-  }, [refreshKey]);
+      .catch((err) => {
+        console.warn('Customer API sync note:', err);
+        setQuotesError('Could not load quotations');
+      });
+  }, []);
+
+  useEffect(() => {
+    loadQuotations();
+  }, [loadQuotations, refreshKey]);
 
   let userEmail = (user?.email || '').toLowerCase().trim();
   let userName = (user?.name || '').toLowerCase().trim();
@@ -2200,6 +2235,19 @@ export const CustomerQuotationsPage = () => {
         subtitle="Review official transparent quotations issued under the NJS Property Group rate cards."
         breadcrumb={['Customer Portal', 'Quotations']}
       />
+
+      {quotesError && (
+        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-3">
+          <span className="text-xs font-semibold text-rose-800">{quotesError}</span>
+          <button
+            type="button"
+            onClick={loadQuotations}
+            className="px-3.5 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold cursor-pointer shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       <div className="space-y-4">
         {quotes.map((q) => {
@@ -2579,8 +2627,10 @@ export const CustomerQuotationsPage = () => {
 export const CustomerInvoicesPage = () => {
   const [apiInvoices, setApiInvoices] = useState([]);
   const [apiTracking, setApiTracking] = useState(null);
+  const [invoicesError, setInvoicesError] = useState(null);
 
-  useEffect(() => {
+  const loadInvoices = useCallback(() => {
+    setInvoicesError(null);
     customerInvoicesAndPaymentsApi.getInvoices()
       .then((res) => {
         const invs = res?.data?.invoices || res?.invoices || (Array.isArray(res) ? res : []);
@@ -2588,7 +2638,14 @@ export const CustomerInvoicesPage = () => {
           setApiInvoices(invs);
         }
       })
-      .catch((err) => { console.warn('Customer API sync note:', err); });
+      .catch((err) => {
+        console.warn('Customer API sync note:', err);
+        setInvoicesError('Could not load invoices');
+      });
+  }, []);
+
+  useEffect(() => {
+    loadInvoices();
 
     customerTrackSurveyApi.getTracking()
       .then((res) => {
@@ -2598,7 +2655,7 @@ export const CustomerInvoicesPage = () => {
         }
       })
       .catch((err) => { console.warn('Customer API sync note:', err); });
-  }, []);
+  }, [loadInvoices]);
 
   const { user } = useAuth();
   const { addToast } = useToast();
@@ -2802,6 +2859,19 @@ export const CustomerInvoicesPage = () => {
         subtitle="Download official HMRC-compliant VAT receipts, inspect payment audit logs, and settle outstanding balances."
         breadcrumb={['Customer Portal', 'Invoices & Payments']}
       />
+
+      {invoicesError && (
+        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-3">
+          <span className="text-xs font-semibold text-rose-800">{invoicesError}</span>
+          <button
+            type="button"
+            onClick={loadInvoices}
+            className="px-3.5 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold cursor-pointer shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Summary Metrics Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -3262,14 +3332,24 @@ export const CustomerInvoicesPage = () => {
 // ==========================================
 export const CustomerReportsPage = () => {
   const [apiReports, setApiReports] = useState([]);
-  useEffect(() => {
+  const [reportsError, setReportsError] = useState(null);
+
+  const loadReports = useCallback(() => {
+    setReportsError(null);
     customerReportsApi.getReports()
       .then((res) => {
         const list = res?.data?.reports || res?.reports || (Array.isArray(res) ? res : []);
         if (Array.isArray(list)) setApiReports(list);
       })
-      .catch((err) => { console.warn('Customer API sync note:', err); });
+      .catch((err) => {
+        console.warn('Customer API sync note:', err);
+        setReportsError('Could not load reports');
+      });
   }, []);
+
+  useEffect(() => {
+    loadReports();
+  }, [loadReports]);
   const { user } = useAuth();
   const { addToast } = useToast();
   const { jobs, updateJob, addJob } = useJobs();
@@ -3374,6 +3454,19 @@ export const CustomerReportsPage = () => {
         subtitle="Download accredited RICS condition & building survey reports with cryptographic watermark."
         breadcrumb={['Customer Portal', 'Reports']}
       />
+
+      {reportsError && (
+        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-3">
+          <span className="text-xs font-semibold text-rose-800">{reportsError}</span>
+          <button
+            type="button"
+            onClick={loadReports}
+            className="px-3.5 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold cursor-pointer shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       <div className="space-y-4">
         {reports.map((r) => (

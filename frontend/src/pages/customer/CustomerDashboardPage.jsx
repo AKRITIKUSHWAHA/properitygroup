@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Check,
@@ -107,11 +107,16 @@ export const CustomerDashboardPage = () => {
 
   const [apiActiveJob, setApiActiveJob] = useState(null);
   const [apiTracking, setApiTracking] = useState(null);
+  const [dashboardError, setDashboardError] = useState(null);
 
   // Sync Customer Dashboard & Tracking from live backend API
-  useEffect(() => {
+  const loadDashboard = useCallback(() => {
+    setDashboardError(null);
     Promise.all([
-      customerDashboardApi.getDashboard().catch(() => null),
+      customerDashboardApi.getDashboard().catch((err) => {
+        setDashboardError(err?.message || 'Could not load quotations');
+        return null;
+      }),
       customerTrackSurveyApi.getTracking().catch(() => null),
     ]).then(([dashRes, trackRes]) => {
       const dashPayload = dashRes?.activeJob ? dashRes : (dashRes?.data || dashRes);
@@ -219,6 +224,10 @@ export const CustomerDashboardPage = () => {
       }
     });
   }, [userEmail]);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
 
   const baseJob = myCustomerJobs.find((j) => j.id === selectedJobId) || myCustomerJobs[0] || null;
   const rawApiStage = apiActiveJob?.stage || apiTracking?.currentStage || baseJob?.stage;
@@ -515,16 +524,20 @@ export const CustomerDashboardPage = () => {
     {
       id: 'quotations',
       title: 'Quotations',
-      value: pendingQuotes.length > 0
-        ? `${pendingQuotes.length} ${pendingQuotes.some(q => q.status === 'Enquiry' || q.timelineStep === 1) ? 'In Review' : 'New'}`
-        : isDeliveredActive
-          ? '0 Active'
-          : (currentStageStep >= 3 ? '1 Confirmed' : (resolvedFee ? '1 Proposal' : (customerJob ? '1 In Review' : '0 Quotes'))),
-      subtext: pendingQuotes.length > 0
-        ? 'Review & accept proposal'
-        : isDeliveredActive
-          ? 'All proposals concluded'
-          : (currentStageStep >= 3 ? 'Quotation accepted' : (resolvedFee ? `Fee proposal: £${resolvedFee.toFixed(2)}` : 'Awaiting NJS fee proposal')),
+      value: dashboardError
+        ? 'Unavailable'
+        : pendingQuotes.length > 0
+          ? `${pendingQuotes.length} ${pendingQuotes.some(q => q.status === 'Enquiry' || q.timelineStep === 1) ? 'In Review' : 'New'}`
+          : isDeliveredActive
+            ? '0 Active'
+            : (currentStageStep >= 3 ? '1 Confirmed' : (resolvedFee ? '1 Proposal' : (customerJob ? '1 In Review' : '0 Quotes'))),
+      subtext: dashboardError
+        ? 'Could not load quotations'
+        : pendingQuotes.length > 0
+          ? 'Review & accept proposal'
+          : isDeliveredActive
+            ? 'All proposals concluded'
+            : (currentStageStep >= 3 ? 'Quotation accepted' : (resolvedFee ? `Fee proposal: £${resolvedFee.toFixed(2)}` : 'Awaiting NJS fee proposal')),
       icon: Receipt,
       color: 'bg-indigo-50 text-indigo-600',
       path: '/customer/quotations',
@@ -658,6 +671,21 @@ export const CustomerDashboardPage = () => {
           </div>
         }
       />
+
+      {dashboardError && (
+        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="text-xs font-semibold text-rose-800">
+            Could not load quotations and dashboard summary ({dashboardError}).
+          </div>
+          <button
+            type="button"
+            onClick={loadDashboard}
+            className="px-3.5 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* 2. FOUR METRIC CARDS in 2x2 grid on phone, 4 on desktop */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">

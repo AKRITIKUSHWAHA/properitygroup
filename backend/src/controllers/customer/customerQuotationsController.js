@@ -129,17 +129,6 @@ export const getCustomerQuotations = async (req, res, next) => {
       };
     });
 
-    await logActivity({
-      jobId: activeJobId,
-      leadId: quote.leadId || null,
-      type: 'QUOTE_ACCEPTED',
-      actorType: 'CUSTOMER',
-      actorId: userId || null,
-      summary: `Customer accepted quotation ${quoteRef}`,
-      dedupeKey: `quote-accepted-${quote.id}`,
-      metadata: { quoteId: quote.id, reference: quoteRef },
-    }).catch(() => {});
-
     return ApiResponse.success(res, { quotes: mappedQuotes, total: mappedQuotes.length });
   } catch (error) {
     next(error);
