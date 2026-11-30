@@ -41,12 +41,40 @@ function isPrivateOrLocalHostname(hostname = '') {
  */
 export function getLogoUrl() {
   const explicit = String(process.env.NJS_LOGO_URL || '').trim();
-  const baseRaw =
-    process.env.FRONTEND_URL ||
-    process.env.CLIENT_URL ||
-    env.CLIENT_URL ||
-    (process.env.NODE_ENV === 'production' ? 'https://njspropertygroup.com' : 'http://localhost:5173');
-  const baseUrl = String(baseRaw).split(',')[0].trim().replace(/\/+$/, '');
+  const frontendUrlRaw = String(process.env.FRONTEND_URL || '').trim();
+  const clientUrlRaw = String(process.env.CLIENT_URL || env.CLIENT_URL || '').trim();
+
+  let baseUrl = '';
+  if (frontendUrlRaw) {
+    baseUrl = frontendUrlRaw.split(',')[0].trim().replace(/\/+$/, '');
+  } else if (clientUrlRaw) {
+    const candidates = clientUrlRaw
+      .split(',')
+      .map((u) => u.trim().replace(/\/+$/, ''))
+      .filter(Boolean);
+    const publicHttps = candidates.find((u) => {
+      try {
+        const p = new URL(u);
+        return p.protocol === 'https:' && !isPrivateOrLocalHostname(p.hostname);
+      } catch {
+        return false;
+      }
+    });
+    if (publicHttps) {
+      baseUrl = publicHttps;
+    } else if (process.env.NODE_ENV === 'development') {
+      // Localhost URLs cannot be fetched by Gmail/Outlook image proxies when testing emails locally
+      baseUrl = 'https://njspropertygroup.com';
+    } else {
+      baseUrl = candidates[0] || '';
+    }
+  }
+
+  if (!baseUrl) {
+    baseUrl = process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'development'
+      ? 'https://njspropertygroup.com'
+      : 'http://localhost:5173';
+  }
   const candidate = explicit || `${baseUrl}${LOGO_PATH}`;
 
   let parsed;
