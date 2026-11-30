@@ -48,6 +48,51 @@ const COMPANY_AUDIT_KEYS = new Set([
   'opening_hours',
 ]);
 
+const ALLOWED_SETTINGS_KEYS = new Set([
+  ...COMPANY_AUDIT_KEYS,
+  'default_turnaround_days',
+  'data_retention_months',
+  'email_notifications_active',
+  'sms_reminders_active',
+  'from_name',
+  'email_from',
+  'reply_to',
+  'footer_text',
+  'smtp_from_name',
+  'smtp_from_email',
+  'smtp_reply_to',
+  'smtp_footer_text',
+  'practice_name',
+  'operations_email',
+  'operations_phone',
+  'trustpilot_review_url',
+  'trustpilot_enabled',
+  'cancellation_fee_percent',
+  'cancellation_notice_hours',
+  'cancellation_policy_summary',
+  'bank_account_name',
+  'bank_sort_code',
+  'bank_account_number',
+  'early_start_default_behaviour',
+  'payment_reference_format',
+  'follow_up_after_days',
+  'follow_up_digest_enabled',
+]);
+
+const UK_POSTCODE_IN_TEXT_RE = /\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/i;
+const UK_PHONE_RE = /^(?:(?:\+44\s?|0)(?:7\d{3}|[123]\d{3}|[1-9]\d{2})\s?\d{3}\s?\d{3,4})$/;
+
+function getMaxUpdatedAtIso(rows = []) {
+  let maxMs = 0;
+  for (const r of rows) {
+    if (r?.updatedAt) {
+      const t = new Date(r.updatedAt).getTime();
+      if (!isNaN(t) && t > maxMs) maxMs = t;
+    }
+  }
+  return maxMs > 0 ? new Date(maxMs).toISOString() : new Date(0).toISOString();
+}
+
 /**
  * Superadmin Menu 11: Settings (Practice Config, UK VAT Status, RICS Credentials)
  */
@@ -71,7 +116,11 @@ export const getSettings = async (req, res, next) => {
       settingsObject[s.key] = s.value;
     }
 
-    return ApiResponse.success(res, { settings: settingsObject, raw: settings.filter((s) => !FORBIDDEN_DB_SECRET_KEYS.has(s.key)) });
+    return ApiResponse.success(res, {
+      settings: settingsObject,
+      raw: settings.filter((s) => !FORBIDDEN_DB_SECRET_KEYS.has(s.key)),
+      updatedAt: getMaxUpdatedAtIso(settings),
+    });
   } catch (error) {
     next(error);
   }
@@ -109,38 +158,95 @@ export const getPublicCompanySettings = async (_req, res, next) => {
 
 export const updateSettings = async (req, res, next) => {
   try {
-    const updates = { ...(req.body || {}) };
+    const rawBody = { ...(req.body || {}) };
+    const expectedUpdatedAt = rawBody.expectedUpdatedAt;
+    delete rawBody.expectedUpdatedAt;
 
     if (
-      (updates.resend_api_key !== undefined && String(updates.resend_api_key || '').trim() !== '') ||
-      (updates.smtp_password !== undefined && String(updates.smtp_password || '').trim() !== '')
+      (rawBody.resend_api_key !== undefined && String(rawBody.resend_api_key || '').trim() !== '') ||
+      (rawBody.smtp_password !== undefined && String(rawBody.smtp_password || '').trim() !== '')
     ) {
       throw ApiError.badRequest('Email provider API keys and passwords must be configured via environment variables, not stored in the database.');
     }
     for (const forbiddenKey of FORBIDDEN_DB_SECRET_KEYS) {
-      delete updates[forbiddenKey];
+      delete rawBody[forbiddenKey];
+    }
+
+    const unknownKeys = Object.keys(rawBody).filter((k) => !ALLOWED_SETTINGS_KEYS.has(k));
+    if (unknownKeys.length > 0) {
+      throw ApiError.badRequest(`Unknown setting key(s): ${unknownKeys.join(', ')}`);
+    }
+
+    const existingRows = await prisma.systemSetting.findMany();
+    const currentMaxIso = getMaxUpdatedAtIso(existingRows);
+    if (expectedUpdatedAt && new Date(currentMaxIso).getTime() > new Date(expectedUpdatedAt).getTime()) {
+      throw ApiError.conflict('Settings were modified by another user. Please reload and try again.');
+    }
+
+    const existingMap = new Map(existingRows.map((r) => [r.key, r.value]));
+    const updates = {};
+    for (const [k, v] of Object.entries(rawBody)) {
+      updates[k] = typeof v === 'string' ? v.trim() : String(v ?? '').trim();
     }
 
     if (updates.trustpilot_review_url !== undefined) {
       updates.trustpilot_review_url = validateTrustpilotUrl(updates.trustpilot_review_url);
     }
 
+    if (updates.company_legal_name !== undefined && !updates.company_legal_name) {
+      throw ApiError.badRequest('Legal name cannot be empty.');
+    }
+    if (updates.company_number !== undefined && !/^[A-Za-z0-9]{8}$/.test(updates.company_number)) {
+      throw ApiError.badRequest('Company number must be exactly 8 characters.');
+    }
+    if (updates.registered_office_address !== undefined && !UK_POSTCODE_IN_TEXT_RE.test(updates.registered_office_address)) {
+      throw ApiError.badRequest('Registered office address must include a valid UK postcode.');
+    }
+    if (updates.trading_address !== undefined && updates.trading_address && !UK_POSTCODE_IN_TEXT_RE.test(updates.trading_address)) {
+      throw ApiError.badRequest('Trading address must include a valid UK postcode.');
+    }
+    if (updates.phone_main !== undefined && updates.phone_main && !UK_PHONE_RE.test(updates.phone_main)) {
+      throw ApiError.badRequest('Main phone must be a valid UK phone number.');
+    }
+    if (updates.phone_mobile !== undefined && updates.phone_mobile && !UK_PHONE_RE.test(updates.phone_mobile)) {
+      throw ApiError.badRequest('Mobile phone must be a valid UK phone number.');
+    }
+    if (updates.email_info !== undefined && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(updates.email_info)) {
+      throw ApiError.badRequest('Info email must be a valid email address.');
+    }
+    if (updates.opening_hours !== undefined && updates.opening_hours.length > 120) {
+      throw ApiError.badRequest('Opening hours must be 120 characters or fewer.');
+    }
+    if (updates.rics_firm_number !== undefined && updates.rics_firm_number !== '' && !/^\d{3,8}$/.test(updates.rics_firm_number)) {
+      throw ApiError.badRequest('RICS firm number must be 3 to 8 digits only.');
+    }
+    if (updates.vat_number !== undefined && updates.vat_number !== '') {
+      const normalizedVat = updates.vat_number.replace(/\s+/g, '').toUpperCase();
+      if (!/^GB\d{9}$/.test(normalizedVat)) {
+        throw ApiError.badRequest('VAT number must be "GB" followed by 9 digits (e.g. GB 123 4567 89).');
+      }
+      updates.vat_number = normalizedVat;
+    }
+
+    const effectiveVatStatus =
+      updates.vat_status !== undefined
+        ? updates.vat_status.toUpperCase()
+        : String(existingMap.get('vat_status') || '').trim().toUpperCase();
+
     if (updates.vat_status !== undefined) {
-      const normalizedVatStatus = String(updates.vat_status || '').trim().toUpperCase();
-      if (!['', 'REGISTERED', 'NOT_REGISTERED'].includes(normalizedVatStatus)) {
+      if (!['', 'REGISTERED', 'NOT_REGISTERED'].includes(effectiveVatStatus)) {
         throw ApiError.badRequest('vat_status must be "", "REGISTERED", or "NOT_REGISTERED".');
       }
-      updates.vat_status = normalizedVatStatus;
+      updates.vat_status = effectiveVatStatus;
+    }
 
-      if (normalizedVatStatus === 'REGISTERED') {
-        let candidateVatNum = updates.vat_number !== undefined ? String(updates.vat_number || '').trim() : null;
-        if (candidateVatNum === null) {
-          const existing = await prisma.systemSetting.findUnique({ where: { key: 'vat_number' } });
-          candidateVatNum = String(existing?.value || '').trim();
-        }
-        if (!candidateVatNum) {
-          throw ApiError.badRequest('vat_number is required when vat_status is REGISTERED.');
-        }
+    if (effectiveVatStatus === 'REGISTERED') {
+      const candidateVatNum =
+        updates.vat_number !== undefined
+          ? updates.vat_number
+          : String(existingMap.get('vat_number') || '').trim();
+      if (!candidateVatNum) {
+        throw ApiError.badRequest('vat_number is required when vat_status is REGISTERED.');
       }
     }
 
@@ -158,21 +264,43 @@ export const updateSettings = async (req, res, next) => {
 
     await Promise.all(operations);
 
-    const touchedCompanyKeys = Object.keys(updates).filter((k) => COMPANY_AUDIT_KEYS.has(k));
-    if (touchedCompanyKeys.length > 0) {
-      const safeSnapshot = {};
-      for (const k of touchedCompanyKeys) safeSnapshot[k] = updates[k];
+    const changedEntries = Object.entries(updates)
+      .filter(([k, v]) => (existingMap.get(k) ?? '') !== String(v ?? ''))
+      .map(([k, v]) => ({
+        key: k,
+        oldValue: existingMap.get(k) ?? '',
+        newValue: String(v ?? ''),
+      }));
+
+    if (changedEntries.length > 0) {
       await prisma.auditLog.create({
         data: {
           userId: req.user?.id || null,
-          action: 'COMPANY_SETTINGS_UPDATED',
-          details: JSON.stringify(safeSnapshot),
+          action: changedEntries.some((c) => COMPANY_AUDIT_KEYS.has(c.key)) ? 'COMPANY_SETTINGS_UPDATED' : 'SETTINGS_UPDATED',
+          details: JSON.stringify({
+            updatedBy: req.user?.email || req.user?.id || 'owner',
+            changes: changedEntries,
+          }),
           ipAddress: req.ip || null,
         },
       }).catch(() => {});
     }
 
-    return ApiResponse.success(res, null, 'Settings saved successfully');
+    const latestRows = await prisma.systemSetting.findMany();
+    const settingsObject = {};
+    for (const s of latestRows) {
+      if (FORBIDDEN_DB_SECRET_KEYS.has(s.key)) continue;
+      settingsObject[s.key] = s.value;
+    }
+
+    return ApiResponse.success(
+      res,
+      {
+        settings: settingsObject,
+        updatedAt: getMaxUpdatedAtIso(latestRows),
+      },
+      'Settings saved successfully'
+    );
   } catch (error) {
     next(error);
   }

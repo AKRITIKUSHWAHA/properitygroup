@@ -34,9 +34,9 @@ export const AdminSettingsPage = () => {
   const { addToast } = useToast();
   const { user } = useAuth();
   const { refreshCompanySettings } = useCompanySettings();
-  const isOwner = user?.adminLevel === 'OWNER' || !user?.adminLevel;
+  const isOwner = String(user?.adminLevel || '').toUpperCase() === 'OWNER' || !user?.adminLevel;
 
-  const [companyForm, setCompanyForm] = useState({
+  const INITIAL_COMPANY_DEFAULTS = {
     company_legal_name: siteConfig.legalName,
     company_number: siteConfig.companyNumber,
     registered_office_address: siteConfig.registeredOfficeAddress || '203 West Street, Fareham, PO16 0EN (England)',
@@ -48,61 +48,103 @@ export const AdminSettingsPage = () => {
     vat_status: '',
     vat_number: '',
     opening_hours: siteConfig.contact.openingHours,
-  });
+  };
+
+  const [companyForm, setCompanyForm] = useState(INITIAL_COMPANY_DEFAULTS);
+  const [initialCompanyForm, setInitialCompanyForm] = useState(INITIAL_COMPANY_DEFAULTS);
+  const [companyUpdatedAt, setCompanyUpdatedAt] = useState(null);
+  const [companyErrors, setCompanyErrors] = useState({});
+  const [lastSavedAt, setLastSavedAt] = useState(null);
   const [savingCompany, setSavingCompany] = useState(false);
 
   const [emailConfig, setEmailConfig] = useState(DEFAULT_EMAIL_CONFIG);
   const [emailStatus, setEmailStatus] = useState(null);
+  const [emailStatusError, setEmailStatusError] = useState(false);
   const [isTestModalOpen, setIsTestModalOpen] = useState(false);
   const [testEmailAddress, setTestEmailAddress] = useState(user?.email || '');
   const [isSendingTest, setIsSendingTest] = useState(false);
   const [testEmailResult, setTestEmailResult] = useState(null);
 
-  const loadEmailStatus = () => {
-    adminSettingsApi
-      .getEmailStatus()
+  const companyDirty = Object.keys(companyForm).some(
+    (k) => String(companyForm[k] ?? '') !== String(initialCompanyForm[k] ?? '')
+  );
+
+  const applyServerSettings = (s, updatedAtVal = null) => {
+    if (!s) return;
+    const nextCompany = {
+      company_legal_name: s.company_legal_name ?? INITIAL_COMPANY_DEFAULTS.company_legal_name,
+      company_number: s.company_number ?? INITIAL_COMPANY_DEFAULTS.company_number,
+      registered_office_address: s.registered_office_address ?? INITIAL_COMPANY_DEFAULTS.registered_office_address,
+      trading_address: s.trading_address ?? INITIAL_COMPANY_DEFAULTS.trading_address,
+      phone_main: s.phone_main ?? INITIAL_COMPANY_DEFAULTS.phone_main,
+      phone_mobile: s.phone_mobile ?? INITIAL_COMPANY_DEFAULTS.phone_mobile,
+      email_info: s.email_info ?? INITIAL_COMPANY_DEFAULTS.email_info,
+      rics_firm_number: s.rics_firm_number ?? '',
+      vat_status: s.vat_status ?? '',
+      vat_number: s.vat_number ?? '',
+      opening_hours: s.opening_hours ?? INITIAL_COMPANY_DEFAULTS.opening_hours,
+    };
+    setCompanyForm(nextCompany);
+    setInitialCompanyForm(nextCompany);
+    setCompanyErrors({});
+    if (updatedAtVal) setCompanyUpdatedAt(updatedAtVal);
+    setEmailConfig((prev) => ({
+      ...prev,
+      fromName: s.from_name || s.smtp_from_name || s.practice_name || prev.fromName,
+      fromEmail: s.email_from || s.smtp_from_email || s.operations_email || prev.fromEmail,
+      replyTo: s.reply_to || s.smtp_reply_to || s.operations_email || prev.replyTo,
+      footerText: s.footer_text || s.smtp_footer_text || prev.footerText,
+    }));
+  };
+
+  const loadSettings = () => {
+    return adminSettingsApi
+      .getSettings()
       .then((res) => {
-        const d = res?.data?.data || res?.data;
-        if (d) setEmailStatus(d);
+        const payload = res?.data?.data || res?.data || res || {};
+        const s = payload.settings;
+        if (s) applyServerSettings(s, payload.updatedAt || null);
+      })
+      .catch((err) => {
+        console.warn('Failed to load settings from API:', err);
+      });
+  };
+
+  const loadEmailStatus = () => {
+    setEmailStatusError(false);
+    const timeoutPromise = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error('Email status check timed out')), 5000)
+    );
+    Promise.race([adminSettingsApi.getEmailStatus(), timeoutPromise])
+      .then((res) => {
+        const d = res?.data?.data || res?.data || res;
+        if (d && typeof d === 'object') {
+          setEmailStatus(d);
+          setEmailStatusError(false);
+        } else {
+          setEmailStatusError(true);
+        }
       })
       .catch((err) => {
         console.warn('Failed to load email status:', err);
+        setEmailStatusError(true);
       });
   };
+
+  useEffect(() => {
+    if (!companyDirty) return undefined;
+    const handler = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [companyDirty]);
 
   // Sync settings and real email status from backend API
   useEffect(() => {
     loadEmailStatus();
-    adminSettingsApi.getSettings()
-      .then((res) => {
-        const s = res?.data?.data?.settings || res?.data?.settings;
-        if (s) {
-          setCompanyForm((prev) => ({
-            ...prev,
-            company_legal_name: s.company_legal_name ?? prev.company_legal_name,
-            company_number: s.company_number ?? prev.company_number,
-            registered_office_address: s.registered_office_address ?? prev.registered_office_address,
-            trading_address: s.trading_address ?? prev.trading_address,
-            phone_main: s.phone_main ?? prev.phone_main,
-            phone_mobile: s.phone_mobile ?? prev.phone_mobile,
-            email_info: s.email_info ?? prev.email_info,
-            rics_firm_number: s.rics_firm_number ?? '',
-            vat_status: s.vat_status ?? '',
-            vat_number: s.vat_number ?? '',
-            opening_hours: s.opening_hours ?? prev.opening_hours,
-          }));
-          setEmailConfig((prev) => ({
-            ...prev,
-            fromName: s.from_name || s.smtp_from_name || s.practice_name || prev.fromName,
-            fromEmail: s.email_from || s.smtp_from_email || s.operations_email || prev.fromEmail,
-            replyTo: s.reply_to || s.smtp_reply_to || s.operations_email || prev.replyTo,
-            footerText: s.footer_text || s.smtp_footer_text || prev.footerText,
-          }));
-        }
-      })
-      .catch((err) => {
-        console.warn('Failed to load email settings from API:', err);
-      });
+    loadSettings();
   }, []);
 
   // Handle Input Changes
@@ -113,31 +155,105 @@ export const AdminSettingsPage = () => {
     }));
   };
 
+  const validateCompanyForm = (form) => {
+    const errs = {};
+    const trimmed = {};
+    for (const [k, v] of Object.entries(form)) {
+      trimmed[k] = typeof v === 'string' ? v.trim() : String(v ?? '').trim();
+    }
+    if (!trimmed.company_legal_name) errs.company_legal_name = 'Legal name is required.';
+    if (!/^[A-Za-z0-9]{8}$/.test(trimmed.company_number)) {
+      errs.company_number = 'Company number must be exactly 8 characters.';
+    }
+    const ukPostcodeRe = /\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/i;
+    if (!ukPostcodeRe.test(trimmed.registered_office_address)) {
+      errs.registered_office_address = 'Include a valid UK postcode (e.g. PO16 0EN).';
+    }
+    if (trimmed.trading_address && !ukPostcodeRe.test(trimmed.trading_address)) {
+      errs.trading_address = 'Include a valid UK postcode (e.g. UB8 1QS).';
+    }
+    const ukPhoneRe = /^(?:(?:\+44\s?|0)(?:7\d{3}|[123]\d{3}|[1-9]\d{2})\s?\d{3}\s?\d{3,4})$/;
+    if (trimmed.phone_main && !ukPhoneRe.test(trimmed.phone_main)) {
+      errs.phone_main = 'Enter a valid UK phone number (e.g. 0333 305 2777).';
+    }
+    if (trimmed.phone_mobile && !ukPhoneRe.test(trimmed.phone_mobile)) {
+      errs.phone_mobile = 'Enter a valid UK mobile number (e.g. 07444 918809).';
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed.email_info)) {
+      errs.email_info = 'Enter a valid email address.';
+    }
+    if (trimmed.opening_hours.length > 120) {
+      errs.opening_hours = 'Opening hours must be 120 characters or fewer.';
+    }
+    if (trimmed.rics_firm_number && !/^\d{3,8}$/.test(trimmed.rics_firm_number)) {
+      errs.rics_firm_number = 'RICS firm number must be 3 to 8 digits only.';
+    }
+    if (trimmed.vat_number) {
+      const normalizedVat = trimmed.vat_number.replace(/\s+/g, '').toUpperCase();
+      if (!/^GB\d{9}$/.test(normalizedVat)) {
+        errs.vat_number = 'VAT number must be "GB" followed by 9 digits (e.g. GB 123 4567 89).';
+      } else {
+        trimmed.vat_number = normalizedVat;
+      }
+    }
+    if (trimmed.vat_status === 'REGISTERED' && !trimmed.vat_number) {
+      errs.vat_number = 'VAT number is required when VAT status is REGISTERED.';
+    }
+    return { valid: Object.keys(errs).length === 0, errors: errs, trimmed };
+  };
+
   const handleSaveCompanyDetails = async (e) => {
     e?.preventDefault();
-    if (!isOwner) return;
-    if (companyForm.vat_status === 'REGISTERED' && !companyForm.vat_number.trim()) {
+    if (!isOwner || !companyDirty) return;
+    const { valid, errors, trimmed } = validateCompanyForm(companyForm);
+    setCompanyErrors(errors);
+    if (!valid) {
       addToast({
         type: 'error',
-        title: 'VAT Number Required',
-        message: 'Enter the official UK VAT number when VAT status is REGISTERED.',
+        title: 'Validation Error',
+        message: Object.values(errors)[0],
       });
       return;
     }
+
+    const changedPayload = {};
+    for (const k of Object.keys(trimmed)) {
+      if (String(trimmed[k] ?? '') !== String(initialCompanyForm[k] ?? '')) {
+        changedPayload[k] = trimmed[k];
+      }
+    }
+    if (Object.keys(changedPayload).length === 0) return;
+    if (companyUpdatedAt) {
+      changedPayload.expectedUpdatedAt = companyUpdatedAt;
+    }
+
     setSavingCompany(true);
     try {
-      await adminSettingsApi.updateSettings(companyForm);
+      const res = await adminSettingsApi.updateSettings(changedPayload);
+      const payload = res?.data?.data || res?.data || res || {};
+      if (payload.settings) {
+        applyServerSettings(payload.settings, payload.updatedAt || null);
+      } else {
+        await loadSettings();
+      }
       await refreshCompanySettings();
+      const hhmm = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+      setLastSavedAt(hhmm);
       addToast({
         type: 'success',
         title: 'Company Details Saved',
-        message: 'Company, RICS, and VAT settings updated and audited.',
+        message: `Saved at ${hhmm}. Company, RICS, and VAT settings updated and audited.`,
       });
     } catch (err) {
+      const status = err?.status || err?.response?.status;
+      const msg = err?.response?.data?.message || err?.message || 'Failed to save company details.';
+      if (status === 409) {
+        await loadSettings();
+      }
       addToast({
         type: 'error',
-        title: 'Save Failed',
-        message: err?.response?.data?.message || 'Only OWNER admins can update company settings.',
+        title: status === 409 ? 'Settings Conflict' : 'Save Failed',
+        message: msg,
       });
     } finally {
       setSavingCompany(false);
@@ -176,7 +292,7 @@ export const AdminSettingsPage = () => {
       addToast({
         type: 'error',
         title: 'Save Failed',
-        message: err?.response?.data?.message || 'Only OWNER admins can update email settings.',
+        message: err?.response?.data?.message || err?.message || 'Only OWNER admins can update email settings.',
       });
     }
   };
@@ -197,7 +313,7 @@ export const AdminSettingsPage = () => {
     setTestEmailResult(null);
     try {
       const res = await adminSettingsApi.sendTestEmail(testEmailAddress.trim());
-      const data = res?.data?.data || res?.data || {};
+      const data = res?.data?.data || res?.data || res || {};
       const msg = `Sent via ${data.provider || 'provider'} (ID: ${data.messageId || 'logged'}) to ${testEmailAddress.trim()}.`;
       setTestEmailResult({ type: 'success', message: msg });
       addToast({
@@ -237,14 +353,22 @@ export const AdminSettingsPage = () => {
             </p>
           </div>
           {isOwner && (
-            <button
-              type="submit"
-              disabled={savingCompany}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0B1F4D] hover:bg-[#162E6E] disabled:opacity-60 text-white text-xs font-bold transition-all cursor-pointer self-start"
-            >
-              <Save className="w-4 h-4" />
-              <span>{savingCompany ? 'Saving...' : 'Save Company Details'}</span>
-            </button>
+            <div className="flex items-center gap-3 self-start">
+              {lastSavedAt && !companyDirty && (
+                <span className="text-xs font-semibold text-emerald-700">Saved at {lastSavedAt}</span>
+              )}
+              {companyDirty && (
+                <span className="text-xs font-semibold text-amber-700">Unsaved changes</span>
+              )}
+              <button
+                type="submit"
+                disabled={!companyDirty || savingCompany}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0B1F4D] hover:bg-[#162E6E] disabled:opacity-50 text-white text-xs font-bold transition-all cursor-pointer"
+              >
+                <Save className="w-4 h-4" />
+                <span>{savingCompany ? 'Saving...' : 'Save Company Details'}</span>
+              </button>
+            </div>
           )}
         </div>
 
@@ -267,23 +391,42 @@ export const AdminSettingsPage = () => {
             ['rics_firm_number', 'RICS Firm Number (leave blank if unconfirmed)'],
           ].map(([key, label]) => (
             <div key={key}>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">{label}</label>
+              <label htmlFor={`company-${key}`} className="block text-xs font-semibold text-slate-700 mb-1">{label}</label>
               <input
+                id={`company-${key}`}
+                name={key}
                 type="text"
                 disabled={!isOwner}
-                value={companyForm[key] || ''}
-                onChange={(e) => setCompanyForm((p) => ({ ...p, [key]: e.target.value }))}
+                value={companyForm[key] ?? ''}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setCompanyForm((p) => ({ ...p, [key]: val }));
+                  if (companyErrors[key]) {
+                    setCompanyErrors((prev) => ({ ...prev, [key]: undefined }));
+                  }
+                }}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 disabled:opacity-60"
               />
+              {companyErrors[key] && (
+                <p className="text-[11px] text-rose-700 font-medium mt-1">{companyErrors[key]}</p>
+              )}
             </div>
           ))}
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">VAT Status</label>
+            <label htmlFor="company-vat_status" className="block text-xs font-semibold text-slate-700 mb-1">VAT Status</label>
             <select
+              id="company-vat_status"
+              name="vat_status"
               disabled={!isOwner}
               value={companyForm.vat_status}
-              onChange={(e) => setCompanyForm((p) => ({ ...p, vat_status: e.target.value }))}
+              onChange={(e) => {
+                const val = e.target.value;
+                setCompanyForm((p) => ({ ...p, vat_status: val }));
+                if (companyErrors.vat_number) {
+                  setCompanyErrors((prev) => ({ ...prev, vat_number: undefined }));
+                }
+              }}
               className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 disabled:opacity-60"
             >
               <option value="">Not confirmed (quotes blocked)</option>
@@ -293,17 +436,28 @@ export const AdminSettingsPage = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label htmlFor="company-vat_number" className="block text-xs font-semibold text-slate-700 mb-1">
               VAT Number {companyForm.vat_status === 'REGISTERED' ? '(Required)' : '(Optional)'}
             </label>
             <input
+              id="company-vat_number"
+              name="vat_number"
               type="text"
-              disabled={!isOwner || companyForm.vat_status !== 'REGISTERED'}
-              placeholder={companyForm.vat_status === 'REGISTERED' ? 'e.g. GB 123 4567 89' : 'Only required if VAT registered'}
-              value={companyForm.vat_number}
-              onChange={(e) => setCompanyForm((p) => ({ ...p, vat_number: e.target.value }))}
+              disabled={!isOwner}
+              placeholder={companyForm.vat_status === 'REGISTERED' ? 'e.g. GB 123 4567 89' : 'Optional unless VAT registered (e.g. GB 123 4567 89)'}
+              value={companyForm.vat_number ?? ''}
+              onChange={(e) => {
+                const val = e.target.value;
+                setCompanyForm((p) => ({ ...p, vat_number: val }));
+                if (companyErrors.vat_number) {
+                  setCompanyErrors((prev) => ({ ...prev, vat_number: undefined }));
+                }
+              }}
               className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 disabled:opacity-60"
             />
+            {companyErrors.vat_number && (
+              <p className="text-[11px] text-rose-700 font-medium mt-1">{companyErrors.vat_number}</p>
+            )}
           </div>
         </div>
       </form>
@@ -321,7 +475,12 @@ export const AdminSettingsPage = () => {
                 <h3 className="text-base font-bold text-[#0B1F4D]">
                   Transactional Email Delivery
                 </h3>
-                {emailStatus === null ? (
+                {emailStatusError ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                    <AlertCircle className="w-3 h-3 text-rose-700" />
+                    Not reachable
+                  </span>
+                ) : emailStatus === null ? (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
                     Checking...
                   </span>
@@ -353,7 +512,7 @@ export const AdminSettingsPage = () => {
                 {' • '}
                 Logo reachable:{' '}
                 <span className={`font-semibold ${emailStatus?.logoReachable ? 'text-emerald-700' : 'text-amber-700'}`}>
-                  {emailStatus ? (emailStatus.logoReachable ? 'yes' : 'no') : 'checking...'}
+                  {emailStatusError ? 'Not reachable' : emailStatus ? (emailStatus.logoReachable ? 'yes' : 'no') : 'checking...'}
                 </span>
               </p>
             </div>
