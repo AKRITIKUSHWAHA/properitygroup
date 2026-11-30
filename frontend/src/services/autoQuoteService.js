@@ -374,7 +374,7 @@ export const dispatchQuoteAcceptance = async (quoteOrJob, customOverrides = {}) 
       quoteOrJob.id ||
       '';
     if (acceptTarget) {
-      await fetch(`${getApiBaseUrl()}/customer/quotations/${encodeURIComponent(String(acceptTarget))}/accept`, {
+      const acceptRes = await fetch(`${getApiBaseUrl()}/customer/quotations/${encodeURIComponent(String(acceptTarget))}/accept`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -382,11 +382,13 @@ export const dispatchQuoteAcceptance = async (quoteOrJob, customOverrides = {}) 
         },
       }).catch((err) => {
         console.warn('Customer quote accept API error:', err);
+        return null;
       });
 
-      const numericOnlyId = parseInt(String(quoteOrJob.numericId || quoteOrJob.dbId || '').replace(/[^0-9]/g, ''), 10);
-      if (!isNaN(numericOnlyId) && numericOnlyId > 0) {
-        await fetch(`${getApiBaseUrl()}/quotations-and-payments/quotes/${numericOnlyId}/status`, {
+      if (!acceptRes || !acceptRes.ok) {
+        const rawNumeric = String(quoteOrJob.numericId || quoteOrJob.dbId || '').trim();
+        const statusTarget = /^\d+$/.test(rawNumeric) ? rawNumeric : String(acceptTarget);
+        await fetch(`${getApiBaseUrl()}/quotations-and-payments/quotes/${encodeURIComponent(statusTarget)}/status`, {
           method: 'PATCH',
           headers: {
             'Content-Type': 'application/json',

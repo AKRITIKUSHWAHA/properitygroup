@@ -143,9 +143,9 @@ export const acceptCustomerQuotation = async (req, res, next) => {
     const userId = req.user?.id;
     const userName = req.user?.name || 'Valued Client';
 
-    // 1. Strict lookup by ID or exact reference
+    // 1. Strict lookup by ID or exact reference (with QUO/QTE-YYYY-<id> fallback)
     let quote = null;
-    if (!isNaN(quoteId) && quoteId > 0) {
+    if (/^\d+$/.test(String(id).trim())) {
       quote = await prisma.quote.findUnique({
         where: { id: quoteId },
         include: { job: true, lead: true },
@@ -154,6 +154,27 @@ export const acceptCustomerQuotation = async (req, res, next) => {
     if (!quote && id) {
       quote = await prisma.quote.findUnique({
         where: { reference: String(id) },
+        include: { job: true, lead: true },
+      });
+    }
+    if (!quote && id) {
+      const refMatch = String(id).trim().match(/^(?:QUO|QTE)-\d{4}-(\d+)$/i);
+      if (refMatch) {
+        quote = await prisma.quote.findUnique({
+          where: { id: parseInt(refMatch[1], 10) },
+          include: { job: true, lead: true },
+        });
+      }
+    }
+    if (!quote && id) {
+      const cleanRef = String(id).trim().replace(/^(QUO|QTE)-/i, '');
+      quote = await prisma.quote.findFirst({
+        where: {
+          OR: [
+            { reference: `QTE-${cleanRef}` },
+            { reference: `QUO-${cleanRef}` },
+          ],
+        },
         include: { job: true, lead: true },
       });
     }
