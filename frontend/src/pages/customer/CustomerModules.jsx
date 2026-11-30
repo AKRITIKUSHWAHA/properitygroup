@@ -753,31 +753,80 @@ export const CustomerTermsPage = () => {
       window.dispatchEvent(new Event('propertygroup_jobs_updated'));
       window.dispatchEvent(new Event('propertygroup_agreements_updated'));
 
-      // Call backend API to record payment and trigger VAT receipt / payment confirmation email
+      // Call backend API to record BACS payment claim against the real Invoice ID
+      const token = localStorage.getItem('property_group_auth_token');
+      let invoiceNumericId =
+        apiTerm?.job?.invoices?.[0]?.id ||
+        currentJob?.invoices?.[0]?.id ||
+        null;
+
+      if (!invoiceNumericId) {
+        try {
+          const invListRes = await fetch(`${getApiBaseUrl()}/customer/invoices-and-payments`, {
+            headers: {
+              Accept: 'application/json',
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+          });
+          if (invListRes.ok) {
+            const invJson = await invListRes.json().catch(() => ({}));
+            const invs = invJson?.data?.invoices || invJson?.invoices || [];
+            const targetJobId = apiTerm?.jobId || apiTerm?.job?.id;
+            const matchInv = targetJobId
+              ? invs.find((inv) => inv.jobId === targetJobId || inv.job?.id === targetJobId)
+              : invs[0];
+            if (matchInv?.id) invoiceNumericId = matchInv.id;
+          }
+        } catch {
+          // Handled below if invoiceNumericId remains null
+        }
+      }
+
+      if (!invoiceNumericId) {
+        setIsProcessingPayment(false);
+        addToast({
+          type: 'error',
+          title: 'Invoice Not Found',
+          message: 'Could not locate the invoice for this instruction. Please open View Invoices & Payments.',
+        });
+        return;
+      }
+
       try {
-        const token = localStorage.getItem('property_group_auth_token');
-        const resolvedEmail = (currentUser?.email || user?.email || '').toLowerCase().trim();
-        const invoiceNumericId =
-          currentJob?.invoices?.[0]?.id ||
-          currentJob?.dbId ||
-          apiTerm?.job?.id ||
-          parseInt(String(currentJob?.id || '0').replace(/\D/g, ''), 10) ||
-          1;
-        await fetch(`${getApiBaseUrl()}/customer/invoices-and-payments/${invoiceNumericId}/pay`, {
+        const payRes = await fetch(`${getApiBaseUrl()}/customer/invoices-and-payments/${invoiceNumericId}/pay`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            Accept: 'application/json',
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
           body: JSON.stringify({
-            paymentMethod: 'Direct Bank Transfer (BACS Faster Payments)',
+            paymentMethod: 'BACS',
+            bacsReference: bankProofRef || '',
             amount: grossTotal,
             property: propertyAddress,
             clientName: currentUser?.name || currentJob?.customer || typedName,
-            transferReference: bankProofRef || '',
           }),
-        }).catch((e) => console.warn('Backend payment record error:', e));
-      } catch (err) { console.warn('Customer local state note:', err); }
+        });
+        const payData = await payRes.json().catch(() => ({}));
+        if (!payRes.ok) {
+          setIsProcessingPayment(false);
+          addToast({
+            type: 'error',
+            title: 'Payment Submission Failed',
+            message: payData?.message || `Could not submit bank transfer claim (HTTP ${payRes.status}).`,
+          });
+          return;
+        }
+      } catch (err) {
+        setIsProcessingPayment(false);
+        addToast({
+          type: 'error',
+          title: 'Payment Submission Failed',
+          message: err?.message || 'Network error while submitting bank transfer claim.',
+        });
+        return;
+      }
 
       setIsProcessingPayment(false);
       setStage('confirmed');
