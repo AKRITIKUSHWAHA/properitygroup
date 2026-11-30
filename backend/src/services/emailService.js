@@ -7,6 +7,15 @@ import { getLogoUrl, renderEmailLogoHtml } from '../utils/emailLogo.js';
 
 export { getLogoUrl, renderEmailLogoHtml };
 
+const getFrontendBaseUrl = () => {
+  const raw =
+    process.env.FRONTEND_URL ||
+    process.env.CLIENT_URL ||
+    env.CLIENT_URL ||
+    (process.env.NODE_ENV === 'production' ? 'https://njspropertygroup.com' : 'http://localhost:5175');
+  return String(raw).split(',')[0].trim().replace(/\/+$/, '');
+};
+
 export const getResend = () => {
   const key = (process.env.RESEND_API_KEY || '').trim();
   if (key && key.startsWith('re_') && key.length >= 12) {

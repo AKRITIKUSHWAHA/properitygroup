@@ -34,6 +34,12 @@ export const TermsMappingPanel = () => {
     title: '',
     data: null,
   });
+  const [checklistModal, setChecklistModal] = useState({
+    open: false,
+    templateId: null,
+    title: '',
+    items: [],
+  });
 
   const loadConfig = async () => {
     setLoading(true);
@@ -87,15 +93,16 @@ export const TermsMappingPanel = () => {
     }
   };
 
-  const handleApprove = async (templateId, title) => {
+  const handleApprove = async (templateId, title, checklist = null) => {
     setApprovingId(templateId);
     try {
-      await apiClient.post(`/terms-and-documents/templates/${templateId}/approve`, {});
+      await apiClient.post(`/terms-and-documents/templates/${templateId}/approve`, checklist ? { checklist } : {});
       addToast({
         type: 'success',
         title: 'Template Approved',
         message: `"${title}" is now APPROVED and can be sent to customers.`,
       });
+      setChecklistModal({ open: false, templateId: null, title: '', items: [] });
       await loadConfig();
     } catch (err) {
       addToast({
@@ -106,6 +113,19 @@ export const TermsMappingPanel = () => {
     } finally {
       setApprovingId(null);
     }
+  };
+
+  const openApproveFlow = (tpl) => {
+    if (tpl.hasInternalChecklist && Array.isArray(tpl.approvalChecklist) && tpl.approvalChecklist.length > 0) {
+      setChecklistModal({
+        open: true,
+        templateId: tpl.templateId,
+        title: tpl.title,
+        items: tpl.approvalChecklist.map((i) => ({ ...i })),
+      });
+      return;
+    }
+    handleApprove(tpl.templateId, tpl.title);
   };
 
   const handlePreview = async (tpl) => {
@@ -340,11 +360,11 @@ export const TermsMappingPanel = () => {
                         <Link2 className="w-3.5 h-3.5 text-[#2563EB]" /> Set Mapping
                       </button>
 
-                      {isOwner && !isApproved && (
+                      {isOwner && !isApproved && !t.archived && (
                         <button
                           type="button"
                           disabled={approvingId === t.templateId}
-                          onClick={() => handleApprove(t.templateId, t.title)}
+                          onClick={() => openApproveFlow(t)}
                           className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
@@ -359,6 +379,64 @@ export const TermsMappingPanel = () => {
           </div>
         )}
       </div>
+
+      {checklistModal.open && (
+        <Modal
+          isOpen={checklistModal.open}
+          onClose={() => setChecklistModal({ open: false, templateId: null, title: '', items: [] })}
+          title={`OWNER Review Checklist — ${checklistModal.title}`}
+        >
+          <div className="space-y-3 text-xs">
+            <p className="text-slate-600">
+              Complete every review item below (recorded with your name and timestamp) before approving this contract pack for customer issue:
+            </p>
+            <div className="space-y-2">
+              {checklistModal.items.map((item, idx) => (
+                <label
+                  key={item.key}
+                  className="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer"
+                >
+                  <input
+                    type="checkbox"
+                    checked={Boolean(item.checked)}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setChecklistModal((prev) => {
+                        const next = [...prev.items];
+                        next[idx] = {
+                          ...next[idx],
+                          checked,
+                          checkedByName: checked ? (user?.name || user?.email || 'Owner') : null,
+                          checkedAt: checked ? new Date().toISOString() : null,
+                        };
+                        return { ...prev, items: next };
+                      });
+                    }}
+                  />
+                  <span className="font-semibold text-slate-800">{item.label}</span>
+                </label>
+              ))}
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setChecklistModal({ open: false, templateId: null, title: '', items: [] })}
+                className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 font-semibold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={approvingId === checklistModal.templateId || !checklistModal.items.every((i) => i.checked)}
+                onClick={() => handleApprove(checklistModal.templateId, checklistModal.title, checklistModal.items)}
+                className="px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-bold cursor-pointer"
+              >
+                Confirm &amp; Approve
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
 
       {previewModal.open && (
         <Modal

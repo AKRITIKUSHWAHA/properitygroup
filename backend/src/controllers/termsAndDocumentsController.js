@@ -23,6 +23,13 @@ import {
 } from '../services/termsImporterService.js';
 import { buildDocumentDownloadUrl } from '../utils/fileStorage.js';
 import { logActivity } from '../services/activityService.js';
+import {
+  VALUATION_PACK_TEMPLATE_IDS,
+  validateApprovalChecklistComplete,
+  getMissingValuationScheduleFields,
+  validateVerifiedValuerForPack,
+  buildDefaultApprovalChecklist,
+} from '../services/termsContractPackService.js';
 
 /**
  * Superadmin Menu 9: Terms & Documents (Legal Terms, Digital Signature Audit)
@@ -128,9 +135,14 @@ export const getTermsTemplates = async (req, res, next) => {
         version: templateVersions[t.templateId]?.templateVersion || latest?.versionLabel || t.version,
         effectiveFrom: templateVersions[t.templateId]?.effectiveFrom || latest?.effectiveDate || t.effectiveFrom,
         status: latest?.status || 'DRAFT',
+        archived: Boolean(latest?.archived || t.archived),
+        offeredForNewJobs: !(latest?.archived || t.archived),
         hasApprovedVersion: Boolean(approved),
         approvedAt: approved?.approvedAt || latest?.approvedAt || null,
         dbVersionId: latest?.id || null,
+        approvalChecklist: latest?.approvalChecklistJson || (VALUATION_PACK_TEMPLATE_IDS.has(t.templateId) ? buildDefaultApprovalChecklist() : null),
+        hasInternalChecklist: Boolean(latest?.sectionsJson?.INTERNAL_REVIEW_CHECKLIST || VALUATION_PACK_TEMPLATE_IDS.has(t.templateId)),
+        sections: latest?.sectionsJson || null,
         mappedServices,
         missingFields,
       };
@@ -148,6 +160,88 @@ export const getTermsTemplates = async (req, res, next) => {
   }
 };
 
+export const updateTemplateChecklist = async (req, res, next) => {
+  try {
+    const { templateId } = req.params;
+    const { checklist } = req.body || {};
+    const latest = await prisma.termsTemplateVersion.findFirst({
+      where: { templateId },
+      orderBy: { versionNumber: 'desc' },
+    });
+    if (!latest) {
+      throw ApiError.notFound(`Terms template '${templateId}' not found in database.`);
+    }
+
+    const base = Array.isArray(latest.approvalChecklistJson)
+      ? latest.approvalChecklistJson
+      : buildDefaultApprovalChecklist();
+    const incomingMap = new Map((Array.isArray(checklist) ? checklist : []).map((c) => [c.key, c]));
+    const nowIso = new Date().toISOString();
+
+    const merged = base.map((item) => {
+      const inc = incomingMap.get(item.key);
+      if (!inc) return item;
+      const isChecked = Boolean(inc.checked);
+      return {
+        ...item,
+        checked: isChecked,
+        checkedById: isChecked ? (inc.checkedById || req.user.id) : null,
+        checkedByName: isChecked ? (inc.checkedByName || req.user.name || req.user.email) : null,
+        checkedAt: isChecked ? (inc.checkedAt || nowIso) : null,
+      };
+    });
+
+    const updated = await prisma.termsTemplateVersion.update({
+      where: { id: latest.id },
+      data: { approvalChecklistJson: merged },
+    });
+
+    return ApiResponse.success(res, { templateVersion: updated }, 'Template approval checklist updated');
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateJobValuationSchedule = async (req, res, next) => {
+  try {
+    const jobId = parseInt(req.params.jobId, 10);
+    if (isNaN(jobId)) throw ApiError.badRequest('Invalid jobId');
+
+    const job = await prisma.job.findUnique({ where: { id: jobId } });
+    if (!job) throw ApiError.notFound('Job not found');
+
+    const { valuationSchedule, valuerId } = req.body || {};
+    const updateData = {};
+    if (valuationSchedule && typeof valuationSchedule === 'object') {
+      updateData.valuationScheduleJson = valuationSchedule;
+    }
+    if (valuerId !== undefined) {
+      updateData.valuerId = valuerId ? parseInt(valuerId, 10) : null;
+    }
+
+    const updated = await prisma.job.update({
+      where: { id: jobId },
+      data: updateData,
+    });
+
+    const missingScheduleFields = getMissingValuationScheduleFields(updated);
+    const valuerCheck = await validateVerifiedValuerForPack(updated);
+
+    return ApiResponse.success(
+      res,
+      {
+        job: updated,
+        missingScheduleFields,
+        valuerValid: valuerCheck.valid,
+        valuerReason: valuerCheck.reason,
+      },
+      'Valuation schedule updated'
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const approveTermsTemplate = async (req, res, next) => {
   try {
     const { templateId } = req.params;
@@ -159,10 +253,37 @@ export const approveTermsTemplate = async (req, res, next) => {
       throw ApiError.notFound(`Terms template '${templateId}' not found in database.`);
     }
 
+    const requiresChecklist =
+      VALUATION_PACK_TEMPLATE_IDS.has(templateId) ||
+      Boolean(latest.sectionsJson?.INTERNAL_REVIEW_CHECKLIST);
+
+    let checklistToSave = latest.approvalChecklistJson;
+    if (Array.isArray(req.body?.checklist)) {
+      const nowIso = new Date().toISOString();
+      checklistToSave = req.body.checklist.map((item) => ({
+        ...item,
+        checked: Boolean(item.checked),
+        checkedById: item.checked ? (item.checkedById || req.user.id) : null,
+        checkedByName: item.checked ? (item.checkedByName || req.user.name || req.user.email) : null,
+        checkedAt: item.checked ? (item.checkedAt || nowIso) : null,
+      }));
+    }
+
+    if (requiresChecklist) {
+      const check = validateApprovalChecklistComplete(checklistToSave);
+      if (!check.complete) {
+        throw ApiError.badRequest(
+          `OWNER must complete all review checklist items before approving: missing ${check.missing.join(', ')}`
+        );
+      }
+    }
+
     const updated = await prisma.termsTemplateVersion.update({
       where: { id: latest.id },
       data: {
         status: 'APPROVED',
+        archived: false,
+        approvalChecklistJson: checklistToSave,
         approvedById: req.user.id,
         approvedAt: new Date(),
       },
@@ -346,6 +467,19 @@ export const issueTermsAgreement = async (req, res, next) => {
         throw ApiError.badRequest(
           `Terms template "${rendered.documentTitle}" is still in DRAFT status. An OWNER must approve it in Settings before sending to customers.`
         );
+      }
+    }
+
+    if (VALUATION_PACK_TEMPLATE_IDS.has(rendered.templateId)) {
+      const missingSchedule = getMissingValuationScheduleFields(job);
+      if (missingSchedule.length > 0) {
+        throw ApiError.badRequest(
+          `Valuation schedule is incomplete. Missing required fields: ${missingSchedule.map((f) => f.label).join(', ')}`
+        );
+      }
+      const valuerCheck = await validateVerifiedValuerForPack(job);
+      if (!valuerCheck.valid) {
+        throw ApiError.badRequest(valuerCheck.reason);
       }
     }
 

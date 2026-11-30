@@ -3,6 +3,8 @@ import {
   getTermsAndDocuments,
   getTermsMetrics,
   getTermsTemplates,
+  updateTemplateChecklist,
+  updateJobValuationSchedule,
   approveTermsTemplate,
   downloadOriginalTermsTemplate,
   saveTermsConfig,
@@ -23,7 +25,9 @@ router.use(authorizeRoles('ADMIN'));
 router.get('/', getTermsAndDocuments);
 router.get('/metrics', getTermsMetrics);
 router.get('/templates', getTermsTemplates);
+router.patch('/templates/:templateId/checklist', authorizeOwner, updateTemplateChecklist);
 router.post('/templates/:templateId/approve', authorizeOwner, approveTermsTemplate);
+router.patch('/jobs/:jobId/valuation-schedule', updateJobValuationSchedule);
 router.get('/templates/:templateId/download', downloadOriginalTermsTemplate);
 router.patch('/config', authorizeOwner, saveTermsConfig);
 router.post('/preview', previewTermsAgreement);

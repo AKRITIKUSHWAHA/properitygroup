@@ -4,6 +4,10 @@ import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import mammoth from 'mammoth';
 import { prisma } from '../config/db.js';
+import {
+  parseContractPackSections,
+  buildDefaultApprovalChecklist,
+} from './termsContractPackService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -16,6 +20,7 @@ export const CLIENT_TERMS_SOURCES = [
     relPath: 'TERMS OF ENGAGEMENT - L2_ L3 - NOV 2024.docx',
     versionLabel: '2024-11',
     effectiveDate: '2024-11-01',
+    archived: true,
   },
   {
     templateId: 'level_2_with_valuation',
@@ -28,15 +33,15 @@ export const CLIENT_TERMS_SOURCES = [
     templateId: 'level_3_with_valuation',
     title: 'RICS Level 3 Building Survey with Valuation Terms of Engagement',
     relPath: 'NJS_Level_3_With_Valuation_Terms.docx',
-    versionLabel: '2026-11',
-    effectiveDate: '2026-11-01',
+    versionLabel: '2026-11-13',
+    effectiveDate: '2026-11-13',
   },
   {
     templateId: 'level_2_and_valuation_07',
     title: 'RICS Level 2 and Valuation Terms (07)',
     relPath: '07_Level_2_and_Valuation.docx',
-    versionLabel: '2026-11',
-    effectiveDate: '2026-11-01',
+    versionLabel: '2026-11-10',
+    effectiveDate: '2026-11-10',
   },
   {
     templateId: 'rics_standard_valuation',
@@ -157,6 +162,8 @@ export async function importClientTermsTemplates({ baseDir = CLIENT_REQUIREMENTS
     const { contentHtml, contentText } = await extractTermsSource(absPath);
     const nextVersionNumber = (latest?.versionNumber || 0) + 1;
     const versionLabel = nextVersionNumber === 1 ? src.versionLabel : `${src.versionLabel}-v${nextVersionNumber}`;
+    const sectionsJson = parseContractPackSections(contentText, src.templateId);
+    const approvalChecklistJson = buildDefaultApprovalChecklist();
 
     const created = await prisma.termsTemplateVersion.create({
       data: {
@@ -168,9 +175,12 @@ export async function importClientTermsTemplates({ baseDir = CLIENT_REQUIREMENTS
         versionNumber: nextVersionNumber,
         versionLabel,
         effectiveDate: src.effectiveDate,
-        status: 'DRAFT',
+        status: src.archived ? 'ARCHIVED' : 'DRAFT',
+        archived: Boolean(src.archived),
         contentText,
         contentHtml,
+        sectionsJson,
+        approvalChecklistJson,
       },
     });
 

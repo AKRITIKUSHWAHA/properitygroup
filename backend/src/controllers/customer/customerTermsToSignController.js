@@ -13,6 +13,14 @@ import {
 } from '../../services/termsTemplateService.js';
 import { buildDocumentDownloadUrl } from '../../utils/fileStorage.js';
 import { logActivity, recordTermsView } from '../../services/activityService.js';
+import { getCompanyConfig } from '../../config/companyConfig.js';
+import {
+  stripInternalReviewContent,
+  parseContractPackSections,
+  getCustomerSafeSections,
+  buildCancellationFormPayload,
+  REQUIRED_CONFIRMATIONS,
+} from '../../services/termsContractPackService.js';
 
 /**
  * Customer Menu 7: Terms to Sign (/customer/terms-to-sign)
@@ -111,8 +119,13 @@ export const getTermsToSign = async (req, res, next) => {
         select: { id: true },
         orderBy: { createdAt: 'desc' },
       });
+      const cleanContent = stripInternalReviewContent(term.content || '');
+      const parsedSections = getCustomerSafeSections(parseContractPackSections(cleanContent, term.templateId || ''));
       resultTerm = {
         ...term,
+        content: cleanContent,
+        sections: parsedSections,
+        requiredConfirmations: REQUIRED_CONFIRMATIONS,
         signed: Boolean(term.signed || isJobAdvanced),
         signedPdfUrl: signedDoc ? buildDocumentDownloadUrl(signedDoc.id) : null,
         customerFields: {
@@ -142,6 +155,9 @@ export const executeDigitalSignature = async (req, res, next) => {
       customerPhone,
       correspondenceAddress,
       secondCustomerName,
+      confirmations,
+      earlyStartRequested,
+      customerOrderFields,
     } = req.body;
     const termId = parseInt(id);
     const userId = req.user?.id;
@@ -180,7 +196,7 @@ export const executeDigitalSignature = async (req, res, next) => {
     const signedAt = new Date();
     const signerIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '86.142.19.42';
     const signerUserAgent = req.headers['user-agent'] || 'Chrome Browser (Client Portal)';
-    let finalContent = String(term?.content || '');
+    let finalContent = stripInternalReviewContent(String(term?.content || ''));
     if (customerSupplied.customerPhone || customerSupplied.correspondenceAddress || customerSupplied.secondCustomerName) {
       const suppliedLines = [
         '\n--- CUSTOMER-SUPPLIED DETAILS AT SIGNING ---',
@@ -203,6 +219,7 @@ export const executeDigitalSignature = async (req, res, next) => {
           data: { clientPhone: customerSupplied.customerPhone },
         }).catch(() => {});
       }
+      const earlyStartBool = Boolean(earlyStartRequested);
       updatedTerm = await prisma.term.update({
         where: { id: term.id },
         data: {
@@ -213,6 +230,12 @@ export const executeDigitalSignature = async (req, res, next) => {
           signerIp,
           signerUserAgent,
           tamperAuditHash,
+          confirmationsJson: confirmations || null,
+          earlyStartRequested: earlyStartBool,
+          earlyStartRequestedAt: earlyStartBool ? signedAt : null,
+          earlyStartIp: earlyStartBool ? String(signerIp).slice(0, 64) : null,
+          customerOrderFieldsJson: customerOrderFields || customerSupplied || null,
+          valuationScheduleSnapshotJson: term.job?.valuationScheduleJson || null,
         },
       });
 
@@ -449,6 +472,80 @@ export const executeDigitalSignature = async (req, res, next) => {
       },
       'Terms of Engagement executed successfully. Your survey appointment is now being booked!'
     );
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * GET /api/v1/customer/terms-to-sign/:id/cancellation-form
+ * Downloadable optional 14-day cancellation form.
+ */
+export const getCancellationForm = async (req, res, next) => {
+  try {
+    const termId = parseInt(req.params.id, 10);
+    const term = await prisma.term.findUnique({
+      where: { id: termId },
+      include: { job: true },
+    });
+    if (!term) throw ApiError.notFound('Terms agreement not found.');
+    const isOwner = Boolean(term.job?.clientId && term.job.clientId === req.user.id);
+    const isAdmin = req.user?.role === 'ADMIN' || req.user?.role === 'SUPER_ADMIN';
+    if (!isOwner && !isAdmin) throw ApiError.forbidden('Not authorized.');
+
+    const company = await getCompanyConfig();
+    const payload = buildCancellationFormPayload({ term, job: term.job, company });
+
+    if (req.query.download === '1' || req.query.format === 'txt') {
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="Cancellation_Form_${term.reference}.txt"`);
+      return res.send(payload.noticeText);
+    }
+
+    return ApiResponse.success(res, { cancellationForm: payload });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * POST /api/v1/customer/terms-to-sign/:id/cancel-within-14-days
+ * Customer 14-day cancellation request feeding the P21 cancellation flow.
+ */
+export const requestCancellationWithin14Days = async (req, res, next) => {
+  try {
+    const termId = parseInt(req.params.id, 10);
+    const term = await prisma.term.findUnique({
+      where: { id: termId },
+      include: { job: true },
+    });
+    if (!term || !term.job) throw ApiError.notFound('Terms agreement not found.');
+    const isOwner = Boolean(term.job?.clientId && term.job.clientId === req.user.id);
+    const isAdmin = req.user?.role === 'ADMIN' || req.user?.role === 'SUPER_ADMIN';
+    if (!isOwner && !isAdmin) throw ApiError.forbidden('Not authorized.');
+
+    const reason = String(req.body?.reason || 'Customer requested contract cancellation within 14-day cooling-off period').trim();
+
+    const changeRequest = await prisma.bookingChangeRequest.create({
+      data: {
+        jobId: term.job.id,
+        customerId: req.user.id,
+        requestType: 'CANCEL',
+        status: 'PENDING',
+        reason,
+      },
+    });
+
+    await logActivity({
+      jobId: term.job.id,
+      type: 'CANCELLATION_REQUESTED_14D',
+      actorType: 'CUSTOMER',
+      actorId: req.user.id,
+      summary: `Customer requested 14-day cancellation for ${term.reference}`,
+      metadata: { termId: term.id, changeRequestId: changeRequest.id },
+    }).catch(() => {});
+
+    return ApiResponse.created(res, { changeRequest }, '14-day cancellation request submitted.');
   } catch (error) {
     next(error);
   }

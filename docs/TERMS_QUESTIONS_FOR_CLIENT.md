@@ -24,3 +24,10 @@ Please review and confirm the following items. Where a source `.docx` document c
 
 5. **Client Money Protection Scheme Wording:**
    - Source documents state that advance fees are not protected by the RICS Client Money Protection Scheme. Please confirm this remains accurate for your current banking/regulatory setup.
+
+6. **Payment Reference Format Conflict (`payment_reference_format`):**
+   - `NJS_Level_3_With_Valuation_Terms.docx` instructs clients to quote `"YOUR FULL NAME"` as the bank transfer reference, whereas the CRM payment tracker (P9) uses a unique reference per invoice (`INV-2026-XXXX`).
+   - Configurable via `payment_reference_format` in `system_settings` (`UNIQUE_INVOICE_REF` vs `CLIENT_FULL_NAME`). Please confirm which format should be active.
+
+7. **14-Day Cooling-Off / Early Start Default Behaviour (`early_start_default_behaviour`):**
+   - Configurable via `early_start_default_behaviour` in `system_settings` (`WAIT_14_DAYS` vs `ALLOW_WITH_WARNING`). Please confirm the default policy when a client does not tick the optional early-start request checkbox.

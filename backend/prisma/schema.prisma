@@ -65,9 +65,11 @@ model User {
 model SurveyorProfile {
   id               Int       @id @default(autoincrement())
   userId           Int       @unique
-  accreditation    String?
-  ricsNumber       String?
-  piiPolicyNumber  String?
+  accreditation          String?
+  ricsNumber             String?
+  isVerifiedValuer       Boolean   @default(false)
+  valuerRegistrationNumber String? @db.VarChar(64)
+  piiPolicyNumber        String?
   piiExpiryDate    DateTime?
   piiValidated     Boolean   @default(false)
   postcodesCovered String    @default("SW, W, WC, EC, NW")
@@ -212,6 +214,8 @@ model Job {
   inspectionDate          DateTime?
   inspectionTime          String?
   keyCollectionDetails    String?          @db.Text
+  valuationScheduleJson   Json?
+  valuerId                Int?
   specialInstructions     String?          @db.Text
   estateAgentName         String?
   estateAgentPhone        String?
@@ -337,8 +341,14 @@ model Term {
   signedAt        DateTime?
   signerIp        String?
   signerUserAgent String?
-  tamperAuditHash String?
-  createdAt       DateTime  @default(now())
+  tamperAuditHash              String?
+  confirmationsJson            Json?
+  earlyStartRequested          Boolean   @default(false)
+  earlyStartRequestedAt        DateTime?
+  earlyStartIp                 String?   @db.VarChar(64)
+  customerOrderFieldsJson      Json?
+  valuationScheduleSnapshotJson Json?
+  createdAt                    DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
   job             Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
 
@@ -1112,8 +1122,11 @@ model TermsTemplateVersion {
   effectiveDate  String    @db.VarChar(32)
   status         String    @default("DRAFT") @db.VarChar(24)
   contentText    String    @db.LongText
-  contentHtml    String?   @db.LongText
-  approvedById   Int?
+  contentHtml           String?   @db.LongText
+  sectionsJson          Json?
+  approvalChecklistJson Json?
+  archived              Boolean   @default(false)
+  approvedById          Int?
   approvedAt     DateTime?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt

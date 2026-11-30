@@ -15,6 +15,7 @@ import {
   isValidTransition,
   ALLOWED_TRANSITIONS,
 } from '../utils/jobStages.js';
+import { checkCoolingOffWarning } from '../services/termsContractPackService.js';
 
 /**
  * Superadmin Menu 6: Survey Jobs (6-Stage Pipeline & Key Logistics)
@@ -459,7 +460,7 @@ export const assignSurveyor = async (req, res, next) => {
     const { surveyorId, inspectionDate, inspectionTime, keyCollectionDetails } = req.body;
     const jobId = parseInt(id);
 
-    const currentJob = await prisma.job.findUnique({ where: { id: jobId }, include: { invoices: true, terms: true } });
+    const currentJob = await prisma.job.findUnique({ where: { id: jobId }, include: { invoices: true, terms: true, quotes: true } });
     if (!currentJob) {
       throw ApiError.notFound(`Job not found with id: ${jobId}`);
     }
@@ -471,6 +472,32 @@ export const assignSurveyor = async (req, res, next) => {
     }
     if (!hasSigned) {
       throw ApiError.badRequest('Cannot assign surveyor before Terms of Engagement are signed.');
+    }
+
+    const activeTerm = currentJob.terms.find((t) => !String(t.documentTitle || '').startsWith('[SUPERSEDED]')) || currentJob.terms[0];
+    const acceptedQuote = currentJob.quotes?.find((q) => q.status === 'ACCEPTED') || currentJob.quotes?.[0];
+    const coolingOff = checkCoolingOffWarning({
+      term: activeTerm,
+      quote: acceptedQuote,
+      inspectionDate,
+    });
+    if (coolingOff.warningRequired && !req.body?.confirmCoolingOffOverride) {
+      return res.status(409).json({
+        success: false,
+        code: 'COOLING_OFF_WARNING',
+        earliestStartDate: coolingOff.earliestStartDate,
+        message: coolingOff.message,
+      });
+    }
+    if (coolingOff.warningRequired && req.body?.confirmCoolingOffOverride) {
+      await prisma.auditLog.create({
+        data: {
+          jobId: currentJob.id,
+          userId: req.user.id,
+          action: 'COOLING_OFF_OVERRIDE',
+          details: `Admin overrode 14-day cooling-off warning (earliest ${coolingOff.earliestStartDate}) for inspection ${inspectionDate}. Reason: ${req.body.coolingOffOverrideReason || 'Admin confirmed'}`,
+        },
+      }).catch(() => {});
     }
 
     // Determine new stage: move to BOOKED only if an inspection date is being set

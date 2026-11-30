@@ -12,6 +12,10 @@ import {
   ensureDir,
   toRelativeStoragePath,
 } from '../utils/fileStorage.js';
+import {
+  stripInternalReviewContent,
+  parseContractPackSections,
+} from './termsContractPackService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -22,7 +26,8 @@ export const TERMS_TEMPLATE_CATALOG = [
     templateId: 'terms_l2_l3_nov_2024',
     version: '2024-11',
     effectiveFrom: '2024-11-01',
-    title: 'RICS Level 2 / Level 3 Survey Terms of Engagement',
+    archived: true,
+    title: 'RICS Level 2 / Level 3 Survey Terms of Engagement (Archived)',
     sourceDoc: 'TERMS OF ENGAGEMENT - L2_ L3 - NOV 2024.docx',
     file: 'terms_l2_l3_nov_2024.md',
   },
@@ -36,16 +41,16 @@ export const TERMS_TEMPLATE_CATALOG = [
   },
   {
     templateId: 'level_2_and_valuation_07',
-    version: '2026-11',
-    effectiveFrom: '2026-11-01',
+    version: '2026-11-10',
+    effectiveFrom: '2026-11-10',
     title: 'RICS Level 2 and Valuation Terms (07)',
     sourceDoc: '07_Level_2_and_Valuation.docx',
     file: 'level_2_and_valuation_07.md',
   },
   {
     templateId: 'level_3_with_valuation',
-    version: '2026-11',
-    effectiveFrom: '2026-11-01',
+    version: '2026-11-13',
+    effectiveFrom: '2026-11-13',
     title: 'RICS Level 3 Building Survey with Valuation Terms of Engagement',
     sourceDoc: 'NJS_Level_3_With_Valuation_Terms.docx',
     file: 'level_3_with_valuation.md',
@@ -270,7 +275,8 @@ export const renderTermsFromTemplate = async ({
   }
 
   const filePath = path.join(TEMPLATES_DIR, tmpl.file);
-  const rawBody = dbVersion?.contentText || (fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8') : '');
+  const rawLoaded = dbVersion?.contentText || (fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8') : '');
+  const rawBody = stripInternalReviewContent(rawLoaded);
 
   const missingFields = getMissingFieldsForTemplate(rawBody, company);
 
@@ -308,7 +314,7 @@ export const renderTermsFromTemplate = async ({
     : 'Not disclosed';
   const inspectionDate = job?.scheduledDate
     ? new Date(job.scheduledDate).toLocaleDateString('en-GB')
-    : 'To be scheduled upon confirmation';
+    : 'to be agreed';
   const reportDate = job?.reportTargetDate
     ? new Date(job.reportTargetDate).toLocaleDateString('en-GB')
     : 'Within 5 working days of inspection';
@@ -483,7 +489,16 @@ export const generateAndStoreSignedTermsPdf = async ({
     doc.moveTo(50, doc.y).lineTo(545, doc.y).stroke();
     doc.moveDown(0.75);
 
-    doc.fontSize(9).font('Helvetica').text(String(term.content || ''), {
+    const cleanedContent = stripInternalReviewContent(String(term.content || ''));
+    const parsedSections = parseContractPackSections(cleanedContent, term.templateId || '');
+    const pdfBody =
+      parsedSections.ORDER_FORM || parsedSections.TERMS_CLAUSES
+        ? [parsedSections.ORDER_FORM, parsedSections.TERMS_CLAUSES, parsedSections.ACCEPTANCE]
+            .filter(Boolean)
+            .join('\n\n')
+        : cleanedContent;
+
+    doc.fontSize(9).font('Helvetica').text(pdfBody, {
       align: 'left',
       lineGap: 2,
     });
