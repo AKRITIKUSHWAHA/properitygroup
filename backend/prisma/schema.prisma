@@ -41,6 +41,7 @@ model User {
   submittedReports  ReportVersion[] @relation("SubmittedReports")
   reviewedReports   ReportVersion[] @relation("ReviewedReports")
   deletedQuotes     Quote[]         @relation("DeletedQuotes")
+  sentQuotes        Quote[]         @relation("SentQuotes")
   customerConversations Conversation[] @relation("CustomerConversations")
   assignedConversations Conversation[] @relation("AssignedConversations")
   availabilities        Availability[] @relation("SurveyorAvailabilities")
@@ -126,6 +127,7 @@ model Lead {
   isHistorical    Boolean        @default(false)
   importBatchId   Int?
   needsReview     Boolean        @default(false)
+  lsdFee          Decimal?       @db.Decimal(12, 2)
   status          LeadStatus     @default(NEW)
   companyId       Int?
   viewedAt        DateTime?
@@ -147,6 +149,9 @@ model Lead {
   @@index([postcode])
   @@index([clientName])
   @@index([createdAt])
+  @@index([source, createdAt])
+  @@index([status, createdAt])
+  @@index([isHistorical, createdAt])
   @@map("leads")
 }
 
@@ -303,6 +308,8 @@ model Quote {
   calculationBreakdown String?     @db.Text
   status               QuoteStatus @default(DRAFT)
   validUntil           DateTime?
+  sentAt               DateTime?
+  sentById             Int?
   acceptedAt           DateTime?
   deletedAt            DateTime?
   deletedById          Int?
@@ -311,6 +318,7 @@ model Quote {
   job                  Job?        @relation(fields: [jobId], references: [id], onDelete: Cascade)
   lead                 Lead?       @relation(fields: [leadId], references: [id], onDelete: Cascade)
   deletedBy            User?       @relation("DeletedQuotes", fields: [deletedById], references: [id], onDelete: SetNull)
+  sentBy               User?       @relation("SentQuotes", fields: [sentById], references: [id], onDelete: SetNull)
   rateCard             RateCard?   @relation(fields: [rateCardId], references: [id], onDelete: SetNull)
 
   @@unique([externalSource, externalRef])
@@ -323,6 +331,9 @@ model Quote {
   @@index([importedId])
   @@index([status, createdAt])
   @@index([createdAt])
+  @@index([sentAt])
+  @@index([acceptedAt])
+  @@index([sentById])
   @@map("quotes")
 }
 
@@ -348,6 +359,7 @@ model Term {
   earlyStartIp                 String?   @db.VarChar(64)
   customerOrderFieldsJson      Json?
   valuationScheduleSnapshotJson Json?
+  sentAt                       DateTime?
   createdAt                    DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
   job             Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
@@ -357,6 +369,8 @@ model Term {
   /// Prisma DSL (MySQL partial indexes are not yet supported by prisma migrate).
   /// App-layer guard: before create, check term.findFirst({ where: { jobId, NOT: { documentTitle: { startsWith: '[SUPERSEDED]' } } } }).
   @@index([jobId], map: "terms_jobId_fkey")
+  @@index([signed, signedAt])
+  @@index([sentAt])
   @@map("terms")
 }
 
@@ -375,6 +389,7 @@ model Invoice {
   stripeReceiptUrl      String?
   bacsReference         String?
   paidAt                DateTime?
+  requestedAt           DateTime?
   reminderCount         Int           @default(0)
   lastReminderAt        DateTime?
   createdAt             DateTime      @default(now())
@@ -384,6 +399,8 @@ model Invoice {
   refunds               Refund[]
 
   @@index([jobId], map: "invoices_jobId_fkey")
+  @@index([status, createdAt])
+  @@index([paidAt])
   @@map("invoices")
 }
 
@@ -683,6 +700,7 @@ model ReportVersion {
   @@unique([jobId, version])
   @@index([jobId])
   @@index([documentId])
+  @@index([releasedAt])
   @@map("report_versions")
 }
 
@@ -801,6 +819,8 @@ model EmailLog {
   @@index([providerId])
   @@index([recipientEmail])
   @@index([status])
+  @@index([sentAt])
+  @@index([templateKey, sentAt])
   @@map("email_logs")
 }
 

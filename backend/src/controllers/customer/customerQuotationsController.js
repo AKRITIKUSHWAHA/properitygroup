@@ -351,6 +351,7 @@ export const acceptCustomerQuotation = async (req, res, next) => {
             vatAmount: vatFee,
             total: totalFee,
             status: 'PENDING',
+            requestedAt: new Date(),
           },
         });
       } else if (!isAlreadyPaid) {
@@ -363,6 +364,7 @@ export const acceptCustomerQuotation = async (req, res, next) => {
             vatAmount: vatFee,
             total: totalFee,
             status: 'PENDING',
+            requestedAt: new Date(),
           },
         });
       }

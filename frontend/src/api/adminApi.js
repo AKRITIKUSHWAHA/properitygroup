@@ -39,6 +39,8 @@ const leadsCache = createCache((params = '') => api.get(`/crm-and-leads${params 
 // Menu 1: Dashboard
 export const adminDashboardApi = {
   getSummary: () => api.get('/dashboard/summary'),
+  getHistory: (params = {}) => api.get('/dashboard/history', { params }),
+  getSentLog: (params = {}) => api.get('/dashboard/sent-log', { params }),
   getStats: () => statsCache.get(),
   getActionBuckets: () => bucketsCache.get(),
   getRecentActivity: () => api.get('/dashboard/recent-activity'),

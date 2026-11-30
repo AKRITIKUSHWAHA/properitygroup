@@ -19,6 +19,7 @@ import { useToast } from '../../components/ToastContext';
 import { PageHeader } from '../../components/PageHeader';
 import { StatCard } from '../../components/common/StatCard';
 import { TileCard } from '../../components/common/TileCard';
+import { DashboardHistorySection } from '../../components/admin/DashboardHistorySection';
 
 const TILE_ICONS = {
   quotes: CreditCard,
@@ -154,6 +155,9 @@ export const AdminDashboardPage = () => {
           })}
         </div>
       </section>
+
+      {/* P71: History and Statistics (Collapsible, below the 5 tiles) */}
+      <DashboardHistorySection />
 
       {/* More / Admin Tools (De-cluttered secondary pages) */}
       <section className="bg-white rounded-2xl border border-slate-200 p-5" aria-label="More Admin Tools">

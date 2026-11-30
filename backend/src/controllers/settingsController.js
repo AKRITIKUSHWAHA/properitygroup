@@ -70,6 +70,7 @@ const ALLOWED_SETTINGS_KEYS = new Set([
   'cancellation_fee_percent',
   'cancellation_notice_hours',
   'cancellation_policy_summary',
+  'dashboard_show_money_to_staff',
   'bank_account_name',
   'bank_sort_code',
   'bank_account_number',

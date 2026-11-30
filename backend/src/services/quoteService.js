@@ -153,6 +153,8 @@ export const issueQuote = async ({
           ]),
         status: 'SENT',
         validUntil: validUntilDate,
+        sentAt: new Date(),
+        sentById: issuedBy || null,
       },
     });
 

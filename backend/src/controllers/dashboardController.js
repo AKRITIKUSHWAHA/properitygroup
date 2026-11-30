@@ -2,6 +2,7 @@ import { prisma } from '../config/db.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { getAnalyticsSummary } from '../services/analyticsService.js';
 import { DASHBOARD_COUNTER_WHERE } from '../utils/dashboardDefinitions.js';
+import { getDashboardHistory, getSentLog } from '../services/dashboardHistoryService.js';
 
 /**
  * Superadmin Menu 1: Dashboard
@@ -183,6 +184,80 @@ export const getDashboardSummary = async (req, res, next) => {
         { id: 'companies', label: 'Companies', count: companiesCount, route: '/admin/companies' },
       ],
     });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const getDashboardHistoryHandler = async (req, res, next) => {
+  try {
+    const { range, from, to, includeHistorical, includeTestDuplicates, refresh } = req.query || {};
+    const data = await getDashboardHistory({
+      range: range || '30d',
+      from,
+      to,
+      includeHistorical: String(includeHistorical) === 'true' || includeHistorical === '1',
+      includeTestDuplicates: String(includeTestDuplicates) === 'true' || includeTestDuplicates === '1',
+      bypassCache: String(refresh) === 'true' || refresh === '1',
+      user: req.user,
+    });
+    return ApiResponse.success(res, data);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const getDashboardSentLogHandler = async (req, res, next) => {
+  try {
+    const { range, from, to, type, status, search, page, pageSize } = req.query || {};
+    const data = await getSentLog({ range: range || '30d', from, to, type, status, search, page, pageSize });
+    return ApiResponse.success(res, data);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const csvEscape = (v) => {
+  const s = String(v ?? '');
+  return `"${s.replace(/"/g, '""')}"`;
+};
+
+export const exportDashboardSentLogCsvHandler = async (req, res, next) => {
+  try {
+    const { range, from, to, type, status, search } = req.query || {};
+    const data = await getSentLog({ range: range || '30d', from, to, type, status, search, page: 1, pageSize: 5000 });
+
+    await prisma.auditLog.create({
+      data: {
+        action: 'DASHBOARD_SENT_LOG_EXPORTED',
+        userId: req.user?.id || null,
+        details: JSON.stringify({ range: range || '30d', from: from || null, to: to || null, type: type || '', status: status || '', count: data.items.length }),
+      },
+    }).catch(() => {});
+
+    const header = ['Date (Europe/London)', 'Type', 'Customer', 'Recipient Email', 'Property/Address', 'Reference', 'Sent By', 'Status'];
+    const lines = [
+      header.map(csvEscape).join(','),
+      ...data.items.map((row) => {
+        const dt = row.sentAt
+          ? new Intl.DateTimeFormat('en-GB', {
+              timeZone: 'Europe/London',
+              year: 'numeric',
+              month: '2-digit',
+              day: '2-digit',
+              hour: '2-digit',
+              minute: '2-digit',
+            }).format(new Date(row.sentAt))
+          : 'Unknown';
+        return [dt, row.type, row.customer, row.recipientEmail, row.propertyAddress, row.reference, row.sentBy, row.status]
+          .map(csvEscape)
+          .join(',');
+      }),
+    ];
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="njs-sent-log.csv"');
+    return res.status(200).send(lines.join('\n'));
   } catch (error) {
     return next(error);
   }

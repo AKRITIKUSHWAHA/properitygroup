@@ -318,6 +318,8 @@ export const updateQuoteStatus = async (req, res, next) => {
       where: { id: quote.id },
       data: {
         status: normalizedStatus,
+        sentAt: normalizedStatus === 'SENT' ? (quote.sentAt || new Date()) : quote.sentAt,
+        sentById: normalizedStatus === 'SENT' ? (quote.sentById || req.user?.id || null) : quote.sentById,
         acceptedAt: normalizedStatus === 'ACCEPTED' ? (quote.acceptedAt || new Date()) : quote.acceptedAt,
       },
       include: { job: true, lead: true },

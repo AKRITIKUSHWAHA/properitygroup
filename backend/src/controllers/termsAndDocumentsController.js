@@ -494,6 +494,7 @@ export const issueTermsAgreement = async (req, res, next) => {
         templateVersion: rendered.templateVersion,
         content: rendered.renderedContent,
         signed: false,
+        sentAt: new Date(),
       },
     });
 
