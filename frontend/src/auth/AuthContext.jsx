@@ -153,7 +153,7 @@ export const AuthProvider = ({ children }) => {
       return '/customer/my-dashboard';
     }
     if (role === 'surveyor') {
-      return '/surveyor/my-calendar';
+      return '/surveyor/dashboard';
     }
     if (role === 'super_admin' || role === 'admin') {
       return '/admin/dashboard';

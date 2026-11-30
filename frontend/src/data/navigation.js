@@ -34,7 +34,7 @@ export const ROLE_NAVIGATION = {
     ],
   },
   surveyor: {
-    defaultPath: '/surveyor/my-calendar',
+    defaultPath: '/surveyor/dashboard',
     label: 'Surveyor',
     items: [
       { id: 'dashboard', name: 'Field Dashboard', path: '/surveyor/dashboard', icon: 'LayoutDashboard', badge: null },
