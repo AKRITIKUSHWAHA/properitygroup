@@ -1,15 +1,17 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useCallback } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ToastProvider } from './components/ToastContext';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { CompanySettingsProvider } from './context/CompanySettingsContext';
 import { ProtectedRoute } from './auth/ProtectedRoute';
 import { siteConfig } from './config/siteConfig';
+import { checkBackendHealth } from './api/apiClient';
 
 // Layouts
 import { AppLayout } from './layouts/AppLayout';
 import { PublicLayout } from './components/layout/PublicLayout';
 import { CookieConsentBanner } from './components/common/CookieConsentBanner';
+import { BackendStatusBanner } from './components/common/BackendStatusBanner';
 
 // Core Landing Page - Statically loaded for instant First Contentful Paint
 import { HomePage } from './pages/public/HomePage';
@@ -133,10 +135,23 @@ const PortalRedirect = () => {
 };
 
 function AppRoutes() {
+  const [recoveryKey, setRecoveryKey] = useState(0);
+
+  const handleBackendRecover = useCallback(() => {
+    setRecoveryKey((k) => k + 1);
+  }, []);
+
+  useEffect(() => {
+    if (import.meta.env.DEV) {
+      checkBackendHealth({ logOnDown: true });
+    }
+  }, []);
+
   return (
     <Suspense fallback={<PageLoader />}>
+      <BackendStatusBanner onRecover={handleBackendRecover} />
       <CookieConsentBanner />
-      <Routes>
+      <Routes key={recoveryKey}>
         {/* 1. Public Marketing Website Routes */}
         <Route element={<PublicLayout />}>
           <Route path="/" element={<HomePage />} />

@@ -1,18 +1,29 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Sidebar } from '../components/Sidebar';
 import { TopBar } from '../components/TopBar';
 import { BottomTabBar } from '../components/BottomTabBar';
 import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { useAuth } from '../auth/AuthContext';
-import { useToast } from '../components/ToastContext';
+import { checkBackendHealth, isBackendCurrentlyUnreachable } from '../api/apiClient';
 
 export const AppLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [backendDown, setBackendDown] = useState(() => isBackendCurrentlyUnreachable());
   const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { addToast } = useToast();
+
+  useEffect(() => {
+    const onDown = () => setBackendDown(true);
+    const onUp = () => setBackendDown(false);
+    window.addEventListener('njs_backend_unreachable', onDown);
+    window.addEventListener('njs_backend_reachable', onUp);
+    return () => {
+      window.removeEventListener('njs_backend_unreachable', onDown);
+      window.removeEventListener('njs_backend_reachable', onUp);
+    };
+  }, []);
 
   const isMessagesPage =
     location.pathname.startsWith('/admin/messages') ||
@@ -75,7 +86,26 @@ export const AppLayout = () => {
             }
           >
             <ErrorBoundary key={location.pathname} locationKey={location.pathname}>
-              <Outlet />
+              {backendDown ? (
+                <div
+                  data-testid="backend-inline-error"
+                  className="rounded-2xl bg-rose-50 border border-rose-200 p-8 text-center space-y-3 my-6"
+                >
+                  <h2 className="text-base font-bold text-rose-900">Server Temporarily Unreachable</h2>
+                  <p className="text-xs text-rose-700 max-w-md mx-auto">
+                    Data cannot be loaded while the backend API is offline. Retrying automatically every 5 seconds.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => checkBackendHealth()}
+                    className="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold cursor-pointer"
+                  >
+                    Retry Now
+                  </button>
+                </div>
+              ) : (
+                <Outlet />
+              )}
             </ErrorBoundary>
           </main>
         </div>

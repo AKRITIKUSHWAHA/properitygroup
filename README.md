@@ -15,7 +15,15 @@ Full-stack property surveying platform built with **React 19 + Vite** (`frontend
 ---
 
 ## 2. Local Setup
-1. **Backend**
+1. **Quick Start (Both Backend + Frontend together)**
+   From the repository root, after installing dependencies and configuring `.env` files below:
+   ```bash
+   npm install
+   npm run dev:all
+   ```
+   This runs both `backend` (`nodemon src/server.js`) and `frontend` (`vite`) with colour-prefixed logs (`BACKEND` / `FRONTEND`).
+
+2. **Backend**
    ```bash
    cd backend
    cp .env.example .env

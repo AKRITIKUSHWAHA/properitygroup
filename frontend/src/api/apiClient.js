@@ -28,6 +28,59 @@ export class ApiError extends Error {
     this.status = status;
     this.errors = errors;
     this.code = code;
+    this.isBackendUnreachable = status === 0 || status === 502 || status === 503 || status === 504 || code === 'BACKEND_UNREACHABLE';
+  }
+}
+
+const UNREACHABLE_STATUSES = new Set([502, 503, 504]);
+let backendUnreachableState = false;
+
+export function isBackendCurrentlyUnreachable() {
+  return backendUnreachableState;
+}
+
+function notifyBackendUnreachable(detail = {}) {
+  backendUnreachableState = true;
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('njs_backend_unreachable', { detail }));
+  }
+}
+
+function notifyBackendReachable() {
+  if (backendUnreachableState) {
+    backendUnreachableState = false;
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('njs_backend_reachable'));
+    }
+  }
+}
+
+export async function checkBackendHealth({ logOnDown = false } = {}) {
+  const healthUrl = `${getApiBaseUrl()}/health`;
+  try {
+    const res = await fetch(healthUrl, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    if (res.ok) {
+      notifyBackendReachable();
+      return { ok: true, status: res.status };
+    }
+    if (logOnDown) {
+      console.warn(
+        `[NJS Dev] Backend health check failed (${res.status}) at ${healthUrl}. Start both servers with "npm run dev:all" from the repo root.`
+      );
+    }
+    notifyBackendUnreachable({ status: res.status, code: 'BACKEND_UNREACHABLE' });
+    return { ok: false, status: res.status };
+  } catch (err) {
+    if (logOnDown) {
+      console.warn(
+        `[NJS Dev] Backend is not reachable at ${healthUrl} (${err?.message || 'network error'}). Start both servers with "npm run dev:all" from the repo root.`
+      );
+    }
+    notifyBackendUnreachable({ status: 0, code: 'BACKEND_UNREACHABLE', message: err?.message });
+    return { ok: false, status: 0 };
   }
 }
 
@@ -151,6 +204,10 @@ export async function apiRequest(endpoint, { method = 'GET', body, headers = {},
       }
       const errorMessage = data?.message || data || `Request failed with status ${response.status}`;
       const apiErr = new ApiError(errorMessage, response.status, data?.errors || [], data?.code || null);
+      if (UNREACHABLE_STATUSES.has(response.status) || data?.code === 'BACKEND_UNREACHABLE') {
+        apiErr.isBackendUnreachable = true;
+        notifyBackendUnreachable({ status: response.status, code: data?.code || 'BACKEND_UNREACHABLE', message: errorMessage });
+      }
       const retryHeader = response.headers.get('Retry-After');
       if (retryHeader || data?.retryAfter) {
         apiErr.retryAfter = Number(data?.retryAfter || retryHeader) || null;
@@ -158,13 +215,15 @@ export async function apiRequest(endpoint, { method = 'GET', body, headers = {},
       throw apiErr;
     }
 
+    notifyBackendReachable();
     return data?.data !== undefined ? data.data : data;
   } catch (error) {
     if (error instanceof ApiError) {
       throw error;
     }
     // Network or offline fallback
-    throw new ApiError(error.message || 'Network connection to backend failed', 0);
+    notifyBackendUnreachable({ status: 0, code: 'BACKEND_UNREACHABLE', message: error?.message });
+    throw new ApiError(error.message || 'Network connection to backend failed', 0, [], 'BACKEND_UNREACHABLE');
   }
 }
 

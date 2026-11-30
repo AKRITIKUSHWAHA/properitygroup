@@ -44,13 +44,15 @@ router.get('/health', async (req, res) => {
       service: 'NJS Property Group API',
     });
   } catch (err) {
+    const reason = process.env.NODE_ENV === 'production' ? 'Database check failed' : err.message;
     return res.status(503).json({
       status: 'unhealthy',
       database: 'disconnected',
+      reason,
       latencyMs: Date.now() - startedAt,
       timestamp: new Date().toISOString(),
       service: 'NJS Property Group API',
-      error: process.env.NODE_ENV === 'production' ? 'Database check failed' : err.message,
+      error: reason,
     });
   }
 });
