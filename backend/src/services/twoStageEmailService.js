@@ -10,6 +10,7 @@ import {
   handleUnconfiguredOrFailedEmail,
 } from './emailService.js';
 import { getActiveEmailProvider, maskSensitiveLinks } from './emailProvider.js';
+import { renderAccreditationBadgesHtml } from '../utils/emailLogo.js';
 import { STORAGE_ROOT, ensureDir, toRelativeStoragePath } from '../utils/fileStorage.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -193,6 +194,7 @@ async function dispatchCustomerStageEmail({
       <div style="padding:26px;color:#1e293b;font-size:14px;line-height:1.6;">
         ${bodyHtml}
       </div>
+      ${templateKey === 'STAGE_1_WELCOME' ? renderAccreditationBadgesHtml() : ''}
       ${buildEmailFooter()}
     </div>
   `;

@@ -119,6 +119,48 @@ export function renderEmailLogoHtml({
   return `<img src="${escapeHtml(url)}" alt="${escapeHtml(companyName)}" width="${width}" height="${height}" style="width: ${width}px; max-width: 100%; height: auto; display: block; border: 0; font-family: Arial, sans-serif; font-size: 16px; font-weight: 800; color: #0B1F4D;" />`;
 }
 
+/**
+ * Renders the 4 official accreditation badges (Regulated by RICS, RICS Registered Valuer, CIOB, RPSA)
+ * using the same verified public HTTPS origin as getLogoUrl().
+ */
+export function renderAccreditationBadgesHtml() {
+  const logoUrl = getLogoUrl();
+  if (!logoUrl) return '';
+  let origin = '';
+  try {
+    origin = new URL(logoUrl).origin;
+  } catch {
+    return '';
+  }
+  const badges = [
+    { file: 'rics-regulated-logo.jpeg', alt: 'Regulated by RICS', width: 92 },
+    { file: 'rics-valuer-logo.png', alt: 'RICS Registered Valuer', width: 92 },
+    { file: 'ciob-logo.png', alt: 'CIOB Chartered Institute of Building', width: 92 },
+    { file: 'rpsa-logo.png', alt: 'RPSA Residential Property Surveyors Association', width: 92 },
+  ];
+  const cells = badges
+    .map(
+      (b) => `
+        <td align="center" style="padding: 6px 8px; vertical-align: middle;">
+          <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 8px; display: inline-block;">
+            <img src="${escapeHtml(`${origin}/images/${b.file}`)}" alt="${escapeHtml(b.alt)}" width="${b.width}" style="width: ${b.width}px; max-width: 100%; height: auto; display: block; border: 0;" />
+          </div>
+        </td>`
+    )
+    .join('');
+
+  return `
+    <div style="background: #f8fafc; padding: 14px 20px; border-top: 1px solid #e2e8f0; text-align: center;">
+      <div style="font-size: 10.5px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 8px;">
+        Professional Accreditations &amp; Regulation
+      </div>
+      <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin: 0 auto; border-collapse: collapse;">
+        <tr>${cells}</tr>
+      </table>
+    </div>
+  `;
+}
+
 let cachedLogoCheck = null;
 
 /**
