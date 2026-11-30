@@ -106,9 +106,9 @@ export const getCustomerQuotations = async (req, res, next) => {
       const totalAmount = hasFee ? (rawTotal || Math.round((baseFee + vatAmount) * 100) / 100) : null;
 
       return {
-        id: q.reference || `QUO-2026-${q.id}`,
+        id: q.id,
         numericId: q.id,
-        reference: q.reference,
+        reference: q.reference || `QUO-2026-${q.id}`,
         jobId: q.job?.reference || (q.jobId ? `JOB-${q.jobId}` : `JOB-2026-${q.id}`),
         property,
         surveyType,
@@ -137,66 +137,59 @@ export const getCustomerQuotations = async (req, res, next) => {
 
 export const acceptCustomerQuotation = async (req, res, next) => {
   try {
-    const { id } = req.params;
-    const quoteId = parseInt(id, 10);
+    const rawId = String(req.params.id || '').trim();
     const userEmail = (req.user?.email || '').toLowerCase().trim();
     const userId = req.user?.id;
     const userName = req.user?.name || 'Valued Client';
 
-    // 1. Strict lookup by ID or exact reference (with QUO/QTE-YYYY-<id> fallback)
+    // 1. Strict lookup by exact database id OR exact reference only (no fuzzy/prefix-stripping)
     let quote = null;
-    if (/^\d+$/.test(String(id).trim())) {
+    if (/^\d+$/.test(rawId)) {
       quote = await prisma.quote.findUnique({
-        where: { id: quoteId },
+        where: { id: parseInt(rawId, 10) },
         include: { job: true, lead: true },
       });
     }
-    if (!quote && id) {
+    if (!quote && rawId) {
       quote = await prisma.quote.findUnique({
-        where: { reference: String(id) },
+        where: { reference: rawId },
         include: { job: true, lead: true },
       });
-    }
-    if (!quote && id) {
-      const refMatch = String(id).trim().match(/^(?:QUO|QTE)-\d{4}-(\d+)$/i);
-      if (refMatch) {
-        quote = await prisma.quote.findUnique({
-          where: { id: parseInt(refMatch[1], 10) },
-          include: { job: true, lead: true },
-        });
-      }
-    }
-    if (!quote && id) {
-      const cleanRef = String(id).trim().replace(/^(QUO|QTE)-/i, '');
-      quote = await prisma.quote.findFirst({
-        where: {
-          OR: [
-            { reference: `QTE-${cleanRef}` },
-            { reference: `QUO-${cleanRef}` },
-          ],
-        },
-        include: { job: true, lead: true },
-      });
-    }
-
-    if (!quote || quote.deletedAt) {
-      throw ApiError.notFound('Quotation not found.');
     }
 
     // 2. Ownership check: strict clientId match (or verified ACTIVE email on unlinked lead)
+    // Another customer's quote returns the exact same 404 as a nonexistent quote.
     const isVerifiedCustomer = req.user?.status === 'ACTIVE' && Boolean(userEmail);
-    const isOwner =
-      (userId && quote.job?.clientId === userId) ||
-      (isVerifiedCustomer && !quote.jobId && quote.lead?.clientEmail?.toLowerCase() === userEmail) ||
-      req.user?.role === 'ADMIN';
+    const isOwner = Boolean(
+      quote &&
+        !quote.deletedAt &&
+        ((userId && quote.job?.clientId === userId) ||
+          (isVerifiedCustomer && !quote.jobId && quote.lead?.clientEmail?.toLowerCase() === userEmail) ||
+          req.user?.role === 'ADMIN')
+    );
 
-    if (!isOwner) {
-      throw ApiError.forbidden('You are not authorized to accept this quotation.');
+    if (!quote || quote.deletedAt || !isOwner) {
+      throw ApiError.notFound('Quotation not found.');
     }
 
-    // 3. Status validity
-    if (quote.status === 'SUPERSEDED' || quote.status === 'EXPIRED') {
+    // 3. Status validity & idempotency
+    if (quote.status === 'SUPERSEDED' || quote.status === 'EXPIRED' || quote.status === 'DECLINED') {
       throw ApiError.badRequest(`This quotation is no longer valid (status: ${quote.status}).`);
+    }
+
+    if (quote.status === 'ACCEPTED') {
+      return ApiResponse.success(
+        res,
+        {
+          id: quote.id,
+          quoteId: quote.id,
+          reference: quote.reference,
+          jobId: quote.jobId,
+          status: 'ACCEPTED',
+          alreadyAccepted: true,
+        },
+        'Quotation already accepted.'
+      );
     }
 
     const leadTargetId = quote.leadId || quote.job?.leadId;
@@ -442,7 +435,7 @@ export const acceptCustomerQuotation = async (req, res, next) => {
 
     return ApiResponse.success(
       res,
-      { quoteId: quote.id, jobId: activeJobId, status: 'ACCEPTED', emailSent, emailError },
+      { id: quote.id, quoteId: quote.id, reference: quote.reference, jobId: activeJobId, status: 'ACCEPTED', emailSent, emailError },
       'Quotation accepted successfully. Please proceed to payment or terms.'
     );
   } catch (error) {

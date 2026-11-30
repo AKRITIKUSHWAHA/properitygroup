@@ -274,50 +274,68 @@ export const updateQuote = async (req, res, next) => {
   }
 };
 
+const ALLOWED_QUOTE_STATUSES = new Set(['DRAFT', 'SENT', 'ACCEPTED', 'DECLINED', 'EXPIRED', 'SUPERSEDED']);
+const ALLOWED_QUOTE_TRANSITIONS = {
+  DRAFT: new Set(['DRAFT', 'SENT', 'ACCEPTED', 'DECLINED', 'EXPIRED', 'SUPERSEDED']),
+  SENT: new Set(['SENT', 'DRAFT', 'ACCEPTED', 'DECLINED', 'EXPIRED', 'SUPERSEDED']),
+  ACCEPTED: new Set(['ACCEPTED', 'SUPERSEDED']),
+  DECLINED: new Set(['DECLINED', 'SENT', 'SUPERSEDED']),
+  EXPIRED: new Set(['EXPIRED', 'SENT', 'SUPERSEDED']),
+  SUPERSEDED: new Set(['SUPERSEDED']),
+};
+
 export const updateQuoteStatus = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { status } = req.body;
+    const rawStatus = req.body?.status;
+    if (!rawStatus || typeof rawStatus !== 'string') {
+      throw ApiError.badRequest('status is required.');
+    }
+    const normalizedStatus = rawStatus.trim().toUpperCase();
+    if (!ALLOWED_QUOTE_STATUSES.has(normalizedStatus)) {
+      throw ApiError.badRequest(`Invalid quote status "${rawStatus}". Allowed: ${Array.from(ALLOWED_QUOTE_STATUSES).join(', ')}.`);
+    }
 
-    let quoteId = parseInt(id, 10);
+    const rawId = String(id || '').trim();
     let quote = null;
-
-    if (!isNaN(quoteId)) {
-      quote = await prisma.quote.findUnique({ where: { id: quoteId } });
+    if (/^\d+$/.test(rawId)) {
+      quote = await prisma.quote.findUnique({ where: { id: parseInt(rawId, 10) } });
+    }
+    if (!quote && rawId) {
+      quote = await prisma.quote.findFirst({ where: { reference: rawId } });
     }
 
-    if (!quote) {
-      quote = await prisma.quote.findFirst({ where: { reference: String(id) } });
-    }
-
-    // Fallback reference resolution: match without prefix or partial reference (e.g. QUO-2026-373 vs QTE-2026-373)
-    if (!quote) {
-      const cleanRef = String(id).replace(/^(QUO|QTE)-/i, '');
-      quote = await prisma.quote.findFirst({
-        where: {
-          OR: [
-            { reference: { contains: cleanRef } },
-            { reference: `QTE-${cleanRef}` },
-            { reference: `QUO-${cleanRef}` },
-          ],
-        },
-      });
-    }
-
-    const normalizedStatus = (status || 'ACCEPTED').toUpperCase();
-
-    if (!quote) {
+    if (!quote || quote.deletedAt) {
       throw ApiError.notFound(`Quotation not found with identifier: ${id}`);
+    }
+
+    const allowedNext = ALLOWED_QUOTE_TRANSITIONS[quote.status] || new Set([quote.status]);
+    if (!allowedNext.has(normalizedStatus)) {
+      throw ApiError.badRequest(`Invalid status transition from ${quote.status} to ${normalizedStatus}.`);
     }
 
     const updated = await prisma.quote.update({
       where: { id: quote.id },
       data: {
-        status: normalizedStatus === 'PAID' ? 'ACCEPTED' : normalizedStatus,
-        acceptedAt: normalizedStatus === 'ACCEPTED' || normalizedStatus === 'PAID' ? new Date() : quote.acceptedAt,
+        status: normalizedStatus,
+        acceptedAt: normalizedStatus === 'ACCEPTED' ? (quote.acceptedAt || new Date()) : quote.acceptedAt,
       },
       include: { job: true, lead: true },
     });
+
+    await prisma.auditLog.create({
+      data: {
+        action: 'QUOTE_STATUS_UPDATED',
+        jobId: quote.jobId || null,
+        userId: req.user?.id || null,
+        details: JSON.stringify({
+          quoteId: quote.id,
+          reference: quote.reference,
+          oldStatus: quote.status,
+          newStatus: normalizedStatus,
+        }),
+      },
+    }).catch(() => {});
 
     let emailSent = false;
     let emailError = null;

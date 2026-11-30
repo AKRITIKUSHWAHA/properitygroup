@@ -26,8 +26,8 @@ const router = Router();
 
 router.use(verifyJWT);
 
-// Customer or Admin can update quote status (e.g. ACCEPTED when customer signs or accepts)
-router.patch('/quotes/:id/status', authorizeRoles('ADMIN', 'SUPER_ADMIN', 'CUSTOMER'), updateQuoteStatus);
+// Admin-only: customers change quote state only via dedicated customer endpoints (accept, sign terms, claim payment)
+router.patch('/quotes/:id/status', authorizeRoles('ADMIN', 'SUPER_ADMIN'), updateQuoteStatus);
 
 // All other Quotations & Payments Endpoints restricted to ADMIN and SUPER_ADMIN
 router.use(authorizeRoles('ADMIN', 'SUPER_ADMIN'));

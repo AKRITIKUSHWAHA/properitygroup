@@ -2064,6 +2064,8 @@ export const CustomerQuotationsPage = () => {
 
     return {
       id: q.reference || q.id || `QUO-${q.numericId || '101'}`,
+      numericId: q.numericId || q.rawQuote?.id || (typeof q.id === 'number' ? q.id : null),
+      reference: q.reference || q.rawQuote?.reference || null,
       jobId: q.jobId || q.job?.reference || q.id,
       property:
         q.property ||
@@ -2149,8 +2151,9 @@ export const CustomerQuotationsPage = () => {
       const existing = seenProperties.get(key);
       const isCandidateBetter =
         (!existing.isAccepted && candidate.isAccepted) ||
+        (!existing.hasFee && candidate.hasFee) ||
         (Boolean(candidate.rawQuote) && !existing.rawQuote) ||
-        (Boolean(candidate.rawJob) && !existing.rawJob);
+        (Boolean(candidate.rawJob) && !existing.rawJob && !existing.rawQuote);
 
       if (isCandidateBetter) {
         const idx = deduplicatedQuotes.indexOf(existing);
@@ -2171,35 +2174,39 @@ export const CustomerQuotationsPage = () => {
 
     try {
       const rawTotal = parseFloat(String(targetQuote.total).replace(/[^0-9.]/g, '')) || 0;
+      const dbQuoteId = targetQuote.numericId || targetQuote.rawQuote?.id || targetQuote.id;
       const payload = {
-        id: targetQuote.id,
-        numericId: targetQuote.numericId || targetQuote.rawQuote?.id || null,
-        dbId: targetQuote.rawQuote?.id || targetQuote.numericId || null,
+        ...(targetQuote.rawQuote || {}),
+        id: dbQuoteId,
+        numericId: dbQuoteId,
+        dbId: dbQuoteId,
         reference: targetQuote.reference || targetQuote.id,
-        refNo: targetQuote.id,
+        refNo: targetQuote.reference || targetQuote.id,
         client: user?.name || userName || 'Valued Client',
         clientEmail: userEmail || user?.email || 'customer@demo.com',
-        customer: user?.name || userName || 'Valued Client',
-        customerEmail: userEmail || user?.email || 'customer@demo.com',
-        customerName: user?.name || userName || 'Valued Client',
         property: targetQuote.property,
         propertyAddress: targetQuote.property,
         surveyType: targetQuote.surveyType,
         totalAmount: rawTotal,
         total: targetQuote.total,
-        ...(targetQuote.rawQuote || {}),
-        ...(targetQuote.rawJob || {}),
-        ...(targetQuote.rawLead || {}),
       };
 
       const result = await dispatchQuoteAcceptance(payload);
+      if (!result?.success) {
+        addToast({
+          type: 'error',
+          title: 'Acceptance Error',
+          message: result?.message || 'Could not complete quotation acceptance. Please try again.',
+        });
+        return;
+      }
 
       window.dispatchEvent(new Event('propertygroup_agreements_updated'));
 
       addToast({
         type: 'success',
         title: 'Proposal Accepted!',
-        message: `Proposal ${targetQuote.id} accepted. Opening Terms of Engagement agreement to e-sign.`,
+        message: `Proposal ${targetQuote.reference || targetQuote.id} accepted. Opening Terms of Engagement agreement to e-sign.`,
       });
 
       setConfirmQuote(null);

@@ -225,191 +225,64 @@ export const dispatchAutoQuoteForLead = async (lead, customOverrides = {}) => {
  * Moves job stage to Accepted in CRM buckets
  */
 export const dispatchQuoteAcceptance = async (quoteOrJob, customOverrides = {}) => {
-  if (!quoteOrJob) return { success: false, reason: 'Missing quote or job data' };
+  if (!quoteOrJob) return { success: false, message: 'Missing quote or job data' };
 
   const now = new Date();
   const formattedDate = `${now.getDate().toString().padStart(2, '0')}/${(now.getMonth() + 1).toString().padStart(2, '0')}/${now.getFullYear()}`;
   const formattedTime = `${formattedDate}, ${now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
 
-  const clientEmail = (quoteOrJob.clientEmail || quoteOrJob.customerEmail || '').toLowerCase().trim();
-  const clientName = quoteOrJob.client || quoteOrJob.customerName || quoteOrJob.customer || 'Valued Client';
-  const propertyAddress = quoteOrJob.property || quoteOrJob.propertyAddress || quoteOrJob.location || 'Subject Property, London';
-  const surveyType = quoteOrJob.surveyType || quoteOrJob.enquiry || 'RICS Level 2 Home Survey';
-  const quoteTotal = quoteOrJob.totalAmount ? quoteOrJob.totalAmount.toFixed(2) : (quoteOrJob.total || '650.00');
-  const refNo = quoteOrJob.id || quoteOrJob.refNo || 'QUO-2026-080';
+  const acceptTarget =
+    quoteOrJob.numericId ||
+    quoteOrJob.dbId ||
+    quoteOrJob.id ||
+    quoteOrJob.reference ||
+    '';
 
-  // 1. Fetch active email automations to check Trigger 2 (step-quote-accepted)
-  const automations = DEFAULT_EMAIL_AUTOMATIONS;
-
-  const acceptanceAutomation =
-    automations.find((a) => a.id === 'step-quote-accepted' || a.stepIndex === 10) || automations[1];
-
-  const templateData = {
-    customer: clientName,
-    customerName: clientName,
-    clientName: clientName,
-    property: propertyAddress,
-    propertyAddress: propertyAddress,
-    surveyType: surveyType,
-    quoteTotal: String(quoteTotal).replace('£', ''),
-    jobNo: refNo,
-    reference: refNo,
-    date: formattedDate,
-    actionLink: `${window.location.origin}/customer/terms-to-sign`,
-    bookingLink: `${window.location.origin}/customer/my-bookings`,
-    portalLink: `${window.location.origin}/customer/my-dashboard`,
-    companyName: 'NJS Property Group',
-    companyPhone: '0333 305 2777',
-    companyEmail: 'info@njspropertygroup.com',
-  };
-
-  const resolvedSubject = renderEmailTemplate(
-    acceptanceAutomation?.subject || 'Quotation Accepted: Next Steps for {{property_address}} - Ref: {{job_no}}',
-    templateData
-  );
-
-  const resolvedBody = renderEmailTemplate(
-    acceptanceAutomation?.templateBody || '',
-    templateData
-  );
-
-  // 2. Append Sent Email Log
-  const emailLogRecord = {
-    id: `EML-AC-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-    stepIndex: 10,
-    stepName: 'Quotation Accepted',
-    stageLabel: 'Stage 2: Quotation Accepted',
-    subject: resolvedSubject,
-    to: clientEmail,
-    recipientName: clientName,
-    date: formattedTime,
-    status: 'Delivered',
-    body: resolvedBody,
-    preview: `Quotation accepted for ${propertyAddress}. Next steps: sign terms & select date.`,
-    jobNo: refNo,
-  };
-
-  window.dispatchEvent(new Event('property_group_sent_emails_updated'));
-
-  // 3. Update in-memory Quotes store: mark as Accepted
-  try {
-    const storedQuotes = getStoredQuotes();
-    const updatedQuotes = storedQuotes.map((q) => {
-      const match =
-        q.id === quoteOrJob.id ||
-        q.refNo === quoteOrJob.refNo ||
-        (q.clientEmail && q.clientEmail.toLowerCase().trim() === clientEmail);
-      if (match) {
-        return {
-          ...q,
-          status: 'Accepted',
-          acceptedAt: formattedTime,
-          acceptanceEmailSent: true,
-          acceptanceEmailDispatchedAt: formattedTime,
-        };
-      }
-      return q;
-    });
-    saveStoredQuotes(updatedQuotes);
-  } catch (err) {
-    console.warn('Error updating quotes store on acceptance', err);
+  if (!acceptTarget) {
+    return { success: false, message: 'Quotation identifier is missing.' };
   }
 
-  // 4. Update in-memory Jobs store: mark stage as Accepted / quoteStatus: Accepted
-  try {
-    const storedJobs = getStoredJobs();
-    const targetId = String(quoteOrJob.id || quoteOrJob.jobNo || quoteOrJob.refNo || '').toUpperCase().trim();
-    const updatedJobs = storedJobs.map((j) => {
-      const jId = String(j.id || j.jobNo || '').toUpperCase().trim();
-      const match = targetId && jId && (jId === targetId || jId.replace('JOB-', '') === targetId.replace('JOB-', '').replace('QUO-', ''));
-      if (match) {
-        return {
-          ...j,
-          status: j.status === 'Completed' || j.status === 'Paid' ? j.status : 'Accepted',
-          quoteStatus: 'Accepted',
-          stage: 'QUOTE_ACCEPTED',
-          acceptedAt: formattedTime,
-          timelineStep: Math.max(j.timelineStep || 0, 3),
-        };
-      }
-      return j;
-    });
-    saveStoredJobs(updatedJobs);
-  } catch (err) {
-    console.warn('Error updating jobs store on acceptance', err);
-  }
-
-  // 5. Update in-memory Leads store: mark status as Converted / Accepted
-  try {
-    const storedLeads = getStoredLeads();
-    const updatedLeads = storedLeads.map((l) => {
-      const match =
-        l.id === quoteOrJob.id ||
-        (l.customerEmail && l.customerEmail.toLowerCase().trim() === clientEmail);
-      if (match) {
-        return {
-          ...l,
-          status: 'Converted',
-          quoteAccepted: true,
-          quoteAcceptedAt: formattedTime,
-          notes: l.notes
-            ? `${l.notes} • [Client accepted quote on ${formattedTime}]`
-            : `Client accepted quote on ${formattedTime}`,
-        };
-      }
-      return l;
-    });
-    saveStoredLeads(updatedLeads);
-  } catch (err) {
-    console.warn('Error updating leads store on acceptance', err);
-  }
-
-  // 6. Persist quotation acceptance in Backend DB (creates Job, Term, Invoice)
   try {
     const token = localStorage.getItem('property_group_auth_token');
-    const acceptTarget =
-      quoteOrJob.numericId ||
-      quoteOrJob.dbId ||
-      quoteOrJob.reference ||
-      quoteOrJob.id ||
-      '';
-    if (acceptTarget) {
-      const acceptRes = await fetch(`${getApiBaseUrl()}/customer/quotations/${encodeURIComponent(String(acceptTarget))}/accept`, {
+    const acceptRes = await fetch(
+      `${getApiBaseUrl()}/customer/quotations/${encodeURIComponent(String(acceptTarget))}/accept`,
+      {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          Accept: 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-      }).catch((err) => {
-        console.warn('Customer quote accept API error:', err);
-        return null;
-      });
-
-      if (!acceptRes || !acceptRes.ok) {
-        const rawNumeric = String(quoteOrJob.numericId || quoteOrJob.dbId || '').trim();
-        const statusTarget = /^\d+$/.test(rawNumeric) ? rawNumeric : String(acceptTarget);
-        await fetch(`${getApiBaseUrl()}/quotations-and-payments/quotes/${encodeURIComponent(statusTarget)}/status`, {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          body: JSON.stringify({ status: 'ACCEPTED' }),
-        }).catch((err) => {
-          console.warn('Quote status PATCH error:', err);
-        });
       }
-    }
-  } catch (err) {
-    console.warn('Quote accept backend sync skipped:', err);
-  }
+    );
 
-  return {
-    success: true,
-    acceptedAt: formattedTime,
-    resolvedSubject,
-    emailLogRecord,
-  };
+    const contentType = acceptRes.headers.get('content-type') || '';
+    const resData = contentType.includes('application/json')
+      ? await acceptRes.json().catch(() => ({}))
+      : {};
+
+    if (!acceptRes.ok) {
+      return {
+        success: false,
+        status: acceptRes.status,
+        message: resData?.message || `Could not accept quotation (HTTP ${acceptRes.status}).`,
+      };
+    }
+
+    const payload = resData?.data || resData || {};
+    return {
+      success: true,
+      acceptedAt: formattedTime,
+      data: payload,
+      alreadyAccepted: Boolean(payload.alreadyAccepted),
+    };
+  } catch (err) {
+    return {
+      success: false,
+      status: 0,
+      message: err?.message || 'Network error while accepting quotation. Please try again.',
+    };
+  }
 };
 
 /**
