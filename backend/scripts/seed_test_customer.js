@@ -6,22 +6,24 @@ async function main() {
   const email = 'test.customer@njspropertygroup-test.co.uk';
   const passwordHash = await bcrypt.hash('TestCustomer!2026', 10);
 
-  // 1. Hide any old Bhopal / MP Nagar manual test records from customer portal
-  const oldBhopalLeads = await prisma.lead.findMany({
-    where: {
-      OR: [
-        { propertyAddress: { contains: 'Bhopal' } },
-        { propertyAddress: { contains: 'MP Nagar' } },
-      ],
-    },
-    select: { id: true },
-  });
-  if (oldBhopalLeads.length > 0) {
-    const oldLeadIds = oldBhopalLeads.map((l) => l.id);
-    await prisma.quote.updateMany({
-      where: { leadId: { in: oldLeadIds }, deletedAt: null },
-      data: { deletedAt: new Date() },
+  // 1. Optional: hide old Bhopal / MP Nagar manual test records when --clean-demo is passed
+  if (process.argv.includes('--clean-demo')) {
+    const oldBhopalLeads = await prisma.lead.findMany({
+      where: {
+        OR: [
+          { propertyAddress: { contains: 'Bhopal' } },
+          { propertyAddress: { contains: 'MP Nagar' } },
+        ],
+      },
+      select: { id: true },
     });
+    if (oldBhopalLeads.length > 0) {
+      const oldLeadIds = oldBhopalLeads.map((l) => l.id);
+      await prisma.quote.updateMany({
+        where: { leadId: { in: oldLeadIds }, deletedAt: null },
+        data: { deletedAt: new Date() },
+      });
+    }
   }
 
   // 2. Upsert clean UK test customer
