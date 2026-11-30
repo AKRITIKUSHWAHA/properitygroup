@@ -98,27 +98,31 @@ export const RegisterPage = () => {
       return;
     }
 
-    if (formData.password.length < 6) {
-      setError('Password must be at least 6 characters.');
+    if (formData.password.trim().length < 10) {
+      setError('Password must be at least 10 characters long.');
       return;
     }
 
     setIsLoading(true);
     try {
-      await registerCustomer({
+      const regRes = await registerCustomer({
         fullName: formData.fullName,
         email: formData.email,
         phone: formData.phone,
         address: formData.address,
         postcode: formData.postcode,
-        password: formData.password,
+        password: formData.password.trim(),
       });
 
       // Switch to Sign In tab with email and password populated
       setLoginEmail(formData.email.trim().toLowerCase());
-      setLoginPassword(formData.password);
+      setLoginPassword(formData.password.trim());
       setActiveTab('login');
-      setSuccessMsg('Account registered successfully! Click "Sign In to Customer Dashboard" below to access your portal.');
+      setSuccessMsg(
+        regRes?.pendingVerification !== false
+          ? 'Account registered! Please check your email and click the activation link to verify your account before signing in.'
+          : 'Account registered successfully! Click "Sign In to Customer Dashboard" below to access your portal.'
+      );
       setIsLoading(false);
     } catch (err) {
       const msg = err.message || 'Registration failed.';

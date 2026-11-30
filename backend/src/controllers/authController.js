@@ -104,7 +104,8 @@ export const register = async (req, res, next) => {
       throw ApiError.badRequest('Name, email, and password are required');
     }
 
-    validatePasswordPolicy(password);
+    const cleanPassword = typeof password === 'string' ? password.trim() : '';
+    validatePasswordPolicy(cleanPassword);
 
     const cleanEmail = email.toLowerCase().trim();
     const existingUser = await prisma.user.findUnique({
@@ -114,10 +115,16 @@ export const register = async (req, res, next) => {
     const genericMsg = 'If this email can be registered, check your inbox';
 
     if (existingUser) {
-      // Never overwrite existing password/status and never return a token.
-      // If an unverified PENDING customer from a lead exists, dispatch activation email.
+      // Never overwrite ACTIVE or non-CUSTOMER accounts and never return a token.
+      // If an unverified PENDING customer from a lead exists, save their chosen password and dispatch activation email.
       if (existingUser.role === 'CUSTOMER' && existingUser.status === 'PENDING') {
         try {
+          const salt = await bcrypt.genSalt(10);
+          const hashedPendingPassword = await bcrypt.hash(cleanPassword, salt);
+          await prisma.user.update({
+            where: { id: existingUser.id },
+            data: { password: hashedPendingPassword, name: existingUser.name || name.trim() },
+          });
           const activationToken = generateActivationToken(existingUser);
           await sendPortalActivationEmail({
             to: cleanEmail,
@@ -132,7 +139,7 @@ export const register = async (req, res, next) => {
     }
 
     const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(password, salt);
+    const hashedPassword = await bcrypt.hash(cleanPassword, salt);
 
     const user = await prisma.user.create({
       data: {
@@ -476,7 +483,10 @@ export const activatePortal = async (req, res, next) => {
       throw ApiError.badRequest('Activation token is required.');
     }
 
-    validatePasswordPolicy(password);
+    const cleanPassword = typeof password === 'string' ? password.trim() : '';
+    if (cleanPassword) {
+      validatePasswordPolicy(cleanPassword);
+    }
 
     let payload;
     try {
@@ -506,13 +516,20 @@ export const activatePortal = async (req, res, next) => {
       throw ApiError.notFound('Customer account not found for this activation token.');
     }
 
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(password, salt);
+    if (!cleanPassword && !user.password) {
+      throw ApiError.badRequest('Password is required to activate your account.');
+    }
+
+    let nextPassword = user.password;
+    if (cleanPassword) {
+      const salt = await bcrypt.genSalt(10);
+      nextPassword = await bcrypt.hash(cleanPassword, salt);
+    }
 
     const updatedUser = await prisma.user.update({
       where: { id: user.id },
       data: {
-        password: hashedPassword,
+        password: nextPassword,
         status: 'ACTIVE',
       },
       select: {
