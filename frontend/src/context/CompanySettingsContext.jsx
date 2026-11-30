@@ -35,7 +35,7 @@ export const CompanySettingsProvider = ({ children }) => {
   const refreshCompanySettings = useCallback(async () => {
     try {
       const res = await apiClient.get('/public/company-settings');
-      const data = res?.data?.data || res?.data;
+      const data = res?.data?.data || res?.data || res;
       if (data && data.companyLegalName) {
         setCompanySettings((prev) => ({
           ...prev,

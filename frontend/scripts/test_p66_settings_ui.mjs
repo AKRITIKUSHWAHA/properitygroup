@@ -139,7 +139,20 @@ async function main() {
       throw new Error(`Second edit did not persist: rics=${ricsVal2}`);
     }
 
-    console.log('PASS: P66 Settings UI typing, validation, normalization, VAT warning clear, and reload persistence verified.');
+    // Also verify NOT_REGISTERED clears VAT warning on both Settings and Quotations page
+    await page.selectOption('#company-vat_status', 'NOT_REGISTERED');
+    await page.fill('#company-vat_number', '');
+    await page.click('button:has-text("Save Company Details")');
+    await page.waitForSelector('text=Saved at', { timeout: 8000 });
+    const warnSettings = await page.locator('text=VAT status not confirmed').count();
+    if (warnSettings !== 0) throw new Error('VAT warning still visible on Settings after NOT_REGISTERED');
+
+    await page.goto('http://127.0.0.1:5173/admin/quotations-and-payments', { waitUntil: 'networkidle' });
+    await page.waitForTimeout(500);
+    const warnQuotes = await page.locator('text=VAT status not confirmed').count();
+    if (warnQuotes !== 0) throw new Error('VAT warning still visible on Quotations page after NOT_REGISTERED');
+
+    console.log('PASS: P66 Settings UI typing, validation, normalization, VAT warning clear (REGISTERED & NOT_REGISTERED), and reload persistence verified.');
   } finally {
     await browser.close();
     if (frontend) frontend.kill();
