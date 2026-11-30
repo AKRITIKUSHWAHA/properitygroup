@@ -350,6 +350,11 @@ export const AdminSettingsPage = () => {
                 {emailStatus && emailStatus.totalEmails > 0
                   ? `Last 7 days: ${emailStatus.sentLast7Days} sent, ${emailStatus.failedLast7Days} failed`
                   : 'No emails sent yet'}
+                {' • '}
+                Logo reachable:{' '}
+                <span className={`font-semibold ${emailStatus?.logoReachable ? 'text-emerald-700' : 'text-amber-700'}`}>
+                  {emailStatus ? (emailStatus.logoReachable ? 'yes' : 'no') : 'checking...'}
+                </span>
               </p>
             </div>
           </div>
@@ -610,6 +615,7 @@ export const AdminSettingsPage = () => {
             <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100 space-y-1 font-mono text-[11px] text-slate-600">
               <div>Sender (env): <span className="font-bold text-slate-900">{emailStatus?.emailFrom || `${emailConfig.fromName} <${emailConfig.fromEmail}>`}</span></div>
               <div>Provider: <span className="text-slate-900">{emailStatus?.provider || 'not_configured'}</span></div>
+              <div>Logo reachable: <span className="text-slate-900">{emailStatus ? (emailStatus.logoReachable ? 'yes' : 'no') : 'checking...'}</span></div>
               <div>Subject: <span className="text-slate-900">[Test Email] NJS Property Group Email Delivery Check</span></div>
             </div>
 

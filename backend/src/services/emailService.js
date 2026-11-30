@@ -3,15 +3,9 @@ import { Resend } from 'resend';
 import { env } from '../config/env.js';
 import { DEFAULT_COMPANY_CONFIG, getCompanyConfig } from '../config/companyConfig.js';
 import { sendViaProvider } from './emailProvider.js';
+import { getLogoUrl, renderEmailLogoHtml } from '../utils/emailLogo.js';
 
-const getFrontendBaseUrl = () => {
-  const raw =
-    process.env.FRONTEND_URL ||
-    process.env.CLIENT_URL ||
-    env.CLIENT_URL ||
-    (process.env.NODE_ENV === 'production' ? 'https://njspropertygroup.com' : 'http://localhost:5175');
-  return String(raw).split(',')[0].trim().replace(/\/+$/, '');
-};
+export { getLogoUrl, renderEmailLogoHtml };
 
 export const getResend = () => {
   const key = (process.env.RESEND_API_KEY || '').trim();
@@ -92,9 +86,7 @@ export const handleUnconfiguredOrFailedEmail = async ({
 const SENDER_EMAIL = process.env.EMAIL_FROM || `${DEFAULT_COMPANY_CONFIG.companyName} <${DEFAULT_COMPANY_CONFIG.email}>`;
 const ENQUIRY_INBOX = process.env.ENQUIRY_NOTIFICATION_EMAIL || env.ENQUIRY_NOTIFICATION_EMAIL || DEFAULT_COMPANY_CONFIG.email;
 
-export const NJS_OFFICIAL_LOGO_URL =
-  process.env.NJS_LOGO_URL ||
-  `${getFrontendBaseUrl()}/images/njs-logo.png`;
+export const NJS_OFFICIAL_LOGO_URL = getLogoUrl();
 
 const escapeHtml = (value = '') =>
   String(value)
@@ -141,7 +133,7 @@ export const buildEmailHeader = (
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%; border-collapse: collapse;">
       <tr>
         <td align="left" style="vertical-align: middle; padding: 0;">
-          <img src="${NJS_OFFICIAL_LOGO_URL}" alt="NJS Property Group" width="220" style="width: 220px; max-width: 240px; height: auto; display: block; border: 0;" />
+          ${renderEmailLogoHtml({ width: 220, height: 73, companyName: DEFAULT_COMPANY_CONFIG.companyName })}
         </td>
         <td align="right" style="vertical-align: middle; padding: 0; text-align: right;">
           <div style="display: inline-block; font-size: 11px; font-weight: 700; color: #0B1F4D; background: #f8fafc; border: 1px solid #cbd5e1; padding: 6px 14px; border-radius: 6px; letter-spacing: 0.3px; white-space: nowrap;">

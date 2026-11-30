@@ -1,6 +1,7 @@
 import { prisma } from '../config/db.js';
 import { sendViaProvider } from './emailProvider.js';
 import { getAdminOperationsEmail } from './adminNotificationService.js';
+import { buildEmailHeader, buildEmailFooter } from './emailService.js';
 
 export async function getFollowUpSettings() {
   const rows = await prisma.systemSetting.findMany({
@@ -93,7 +94,16 @@ export async function sendDailyFollowUpDigest() {
     from,
     to: [adminEmail],
     subject: `Daily Follow-Up Digest (${due.length} due) — NJS Property Group`,
-    html: `<p>You have <strong>${due.length}</strong> CRM follow-up(s) due:</p><ul>${listHtml}</ul>`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;">
+        ${buildEmailHeader('NJS OPERATIONS — FOLLOW-UP DIGEST', `${due.length} CRM Follow-Up(s) Due`)}
+        <div style="padding: 24px; color: #1e293b; font-size: 14px; line-height: 1.6;">
+          <p>You have <strong>${due.length}</strong> CRM follow-up(s) due:</p>
+          <ul>${listHtml}</ul>
+        </div>
+        ${buildEmailFooter()}
+      </div>
+    `,
   }).catch((e) => ({ success: false, error: e.message }));
 
   return { sent: Boolean(emailRes?.success), dueCount: due.length, error: emailRes?.error || null };

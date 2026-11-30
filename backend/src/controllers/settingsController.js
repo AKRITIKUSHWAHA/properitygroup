@@ -4,6 +4,8 @@ import { ApiResponse } from '../utils/ApiResponse.js';
 import { validateTrustpilotUrl } from '../services/trustpilotService.js';
 import { getCompanyConfig } from '../config/companyConfig.js';
 import { getActiveEmailProvider, isEmailProviderConfigured, sendViaProvider } from '../services/emailProvider.js';
+import { buildEmailHeader, buildEmailFooter } from '../services/emailService.js';
+import { getLogoReachabilityStatus } from '../utils/emailLogo.js';
 
 const FORBIDDEN_DB_SECRET_KEYS = new Set([
   'resend_api_key',
@@ -212,6 +214,8 @@ export const getEmailStatus = async (req, res, next) => {
       prisma.emailLog.count(),
     ]);
 
+    const logoCheck = await getLogoReachabilityStatus();
+
     return ApiResponse.success(
       res,
       {
@@ -223,6 +227,10 @@ export const getEmailStatus = async (req, res, next) => {
         sentLast7Days,
         failedLast7Days,
         totalEmails,
+        logoReachable: Boolean(logoCheck?.reachable),
+        logoUrl: logoCheck?.url || null,
+        logoStatus: logoCheck?.status ?? null,
+        logoCheckedAt: logoCheck?.checkedAt || null,
       },
       'Email provider status retrieved successfully'
     );
@@ -248,7 +256,16 @@ export const sendTestEmail = async (req, res, next) => {
       from,
       to,
       subject: '[Test Email] NJS Property Group Email Delivery Check',
-      html: `<p>This is a real test email from <strong>NJS Property Group</strong>.</p><p>Sent at: ${ukTime} (UK time)</p>`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;">
+          ${buildEmailHeader('NJS PROPERTY GROUP — EMAIL DELIVERY CHECK', 'Transactional Email & Logo Verification')}
+          <div style="padding: 24px; color: #1e293b; font-size: 14px; line-height: 1.6;">
+            <p>This is a real test email from <strong>NJS Property Group</strong>.</p>
+            <p>Sent at: ${ukTime} (UK time)</p>
+          </div>
+          ${buildEmailFooter()}
+        </div>
+      `,
       templateKey: 'ADMIN_TEST_EMAIL',
       recipientRole: 'ADMIN',
     });

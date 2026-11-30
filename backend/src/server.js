@@ -5,6 +5,7 @@ import { logger } from './utils/logger.js';
 import { startBookingReminderScheduler } from './services/bookingReminderJob.js';
 import { startPropertyPulseScheduler } from './services/propertyPulseService.js';
 import { getEffectiveAdmin2faPolicy } from './services/admin2faPolicyService.js';
+import { checkLogoReachability } from './utils/emailLogo.js';
 
 const PORT = env.PORT || 5000;
 
@@ -25,6 +26,9 @@ async function bootstrap() {
     const server = app.listen(PORT, () => {
       logger.success(`NJS Property Group API server running in ${env.NODE_ENV} mode on port ${PORT}`);
       logger.info(`Health check endpoint: http://localhost:${PORT}/api/v1/health`);
+      if (env.NODE_ENV === 'production') {
+        checkLogoReachability().catch(() => {});
+      }
     });
 
     const reminderTimer = startBookingReminderScheduler();

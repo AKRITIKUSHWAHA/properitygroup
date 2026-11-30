@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { prisma } from '../config/db.js';
 import { ApiError } from '../utils/ApiError.js';
 import { sendViaProvider } from './emailProvider.js';
+import { buildEmailHeader, buildEmailFooter } from './emailService.js';
 
 export const DEFAULT_TRUSTPILOT_URL = 'https://www.trustpilot.com/review/njspropertygroup.com';
 
@@ -78,17 +79,19 @@ export async function sendTrustpilotInvitationViaProvider({
     : `How did we do? Review NJS Property Group (${jobReference})`;
 
   const html = `
-    <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-      <h2>NJS Property Group</h2>
-      <p>Dear ${clientName || 'Valued Client'},</p>
-      <p>Thank you for instructing NJS Property Group for your survey at <strong>${propertyAddress}</strong> (${jobReference}).</p>
-      <p>We would be grateful if you could take 30 seconds to leave an honest review on Trustpilot:</p>
-      <p style="margin: 24px 0;">
-        <a href="${trackingUrl}" style="background:#0B1F4D;color:#ffffff;padding:12px 24px;text-decoration:none;border-radius:8px;font-weight:bold;">
-          Leave us a review on Trustpilot
-        </a>
-      </p>
-      <p style="font-size:12px;color:#64748B;">NJS Property Group Ltd — Regulated by RICS</p>
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;">
+      ${buildEmailHeader('NJS PROPERTY GROUP — CLIENT FEEDBACK', 'Your Survey Review Invitation')}
+      <div style="padding: 24px; color: #1e293b; font-size: 14px; line-height: 1.6;">
+        <p>Dear ${clientName || 'Valued Client'},</p>
+        <p>Thank you for instructing NJS Property Group for your survey at <strong>${propertyAddress}</strong> (${jobReference}).</p>
+        <p>We would be grateful if you could take 30 seconds to leave an honest review on Trustpilot:</p>
+        <p style="margin: 24px 0;">
+          <a href="${trackingUrl}" style="background:#0B1F4D;color:#ffffff;padding:12px 24px;text-decoration:none;border-radius:8px;font-weight:bold;">
+            Leave us a review on Trustpilot
+          </a>
+        </p>
+      </div>
+      ${buildEmailFooter()}
     </div>
   `;
 

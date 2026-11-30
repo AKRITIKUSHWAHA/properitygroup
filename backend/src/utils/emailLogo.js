@@ -1,0 +1,153 @@
+import { env } from '../config/env.js';
+import { logger } from './logger.js';
+
+const LOGO_PATH = '/images/njs-official-logo.png';
+
+const escapeHtml = (value = '') =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+function isPrivateOrLocalHostname(hostname = '') {
+  const host = String(hostname).trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!host) return true;
+  if (host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '0.0.0.0') {
+    return true;
+  }
+  if (host.endsWith('.local') || host.endsWith('.localhost')) {
+    return true;
+  }
+  if (/^10\./.test(host) || /^192\.168\./.test(host) || /^169\.254\./.test(host) || /^127\./.test(host)) {
+    return true;
+  }
+  const m172 = host.match(/^172\.(\d+)\./);
+  if (m172) {
+    const second = parseInt(m172[1], 10);
+    if (second >= 16 && second <= 31) return true;
+  }
+  if (/^(fc|fd|fe80)/i.test(host)) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Returns the public email logo URL from NJS_LOGO_URL or FRONTEND_URL + /images/njs-official-logo.png.
+ * In production, enforces public HTTPS and rejects localhost/127.0.0.1/private IPs,
+ * logging an error and returning null so callers fall back to a styled text header.
+ */
+export function getLogoUrl() {
+  const explicit = String(process.env.NJS_LOGO_URL || '').trim();
+  const baseRaw =
+    process.env.FRONTEND_URL ||
+    process.env.CLIENT_URL ||
+    env.CLIENT_URL ||
+    (process.env.NODE_ENV === 'production' ? 'https://njspropertygroup.com' : 'http://localhost:5173');
+  const baseUrl = String(baseRaw).split(',')[0].trim().replace(/\/+$/, '');
+  const candidate = explicit || `${baseUrl}${LOGO_PATH}`;
+
+  let parsed;
+  try {
+    parsed = new URL(candidate);
+  } catch {
+    logger.error(`[emailLogo] Invalid logo URL "${candidate}". Falling back to text header.`);
+    return null;
+  }
+
+  const isProd = process.env.NODE_ENV === 'production';
+  if (isProd) {
+    if (parsed.protocol !== 'https:') {
+      logger.error(`[emailLogo] Production logo URL must use HTTPS (got "${candidate}"). Falling back to text header.`);
+      return null;
+    }
+    if (isPrivateOrLocalHostname(parsed.hostname)) {
+      logger.error(`[emailLogo] Production logo URL cannot target localhost or private IP ("${candidate}"). Falling back to text header.`);
+      return null;
+    }
+  } else if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    logger.error(`[emailLogo] Unsupported logo URL protocol "${parsed.protocol}". Falling back to text header.`);
+    return null;
+  }
+
+  return parsed.toString();
+}
+
+/**
+ * Renders either an explicit-dimension <img> tag for the verified logo URL
+ * or a clean styled text header if no valid public logo URL is available.
+ */
+export function renderEmailLogoHtml({
+  width = 220,
+  height = 73,
+  companyName = 'NJS Property Group',
+} = {}) {
+  const url = getLogoUrl();
+  if (!url) {
+    return `<div style="font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 18px; font-weight: 800; color: #0B1F4D; letter-spacing: 0.4px; line-height: 1.2;">${escapeHtml(String(companyName).toUpperCase())}</div>`;
+  }
+  return `<img src="${escapeHtml(url)}" alt="${escapeHtml(companyName)}" width="${width}" height="${height}" style="width: ${width}px; max-width: 100%; height: auto; display: block; border: 0; font-family: Arial, sans-serif; font-size: 16px; font-weight: 800; color: #0B1F4D;" />`;
+}
+
+let cachedLogoCheck = null;
+
+/**
+ * Sends a HEAD request to getLogoUrl() to verify HTTP 200 and image content-type.
+ */
+export async function checkLogoReachability() {
+  const url = getLogoUrl();
+  const checkedAt = new Date().toISOString();
+  if (!url) {
+    cachedLogoCheck = {
+      reachable: false,
+      url: null,
+      status: null,
+      contentType: null,
+      checkedAt,
+      error: 'Logo URL invalid or disallowed in production',
+    };
+    return cachedLogoCheck;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const res = await fetch(url, { method: 'HEAD', signal: controller.signal });
+    const contentType = res.headers.get('content-type') || '';
+    const isImage = contentType.toLowerCase().startsWith('image/');
+    const reachable = res.status === 200 && (isImage || !contentType);
+    if (!reachable) {
+      logger.warn(`[emailLogo] Logo HEAD check failed for ${url}: HTTP ${res.status} (content-type: ${contentType || 'none'})`);
+    }
+    cachedLogoCheck = {
+      reachable,
+      url,
+      status: res.status,
+      contentType: contentType || null,
+      checkedAt,
+      error: reachable ? null : `HTTP ${res.status}`,
+    };
+  } catch (err) {
+    logger.warn(`[emailLogo] Logo HEAD check error for ${url}: ${err.message}`);
+    cachedLogoCheck = {
+      reachable: false,
+      url,
+      status: null,
+      contentType: null,
+      checkedAt,
+      error: err.message,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+  return cachedLogoCheck;
+}
+
+export async function getLogoReachabilityStatus() {
+  if (!cachedLogoCheck || cachedLogoCheck.url !== getLogoUrl()) {
+    return checkLogoReachability();
+  }
+  return cachedLogoCheck;
+}

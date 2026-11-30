@@ -1,6 +1,6 @@
 import { prisma } from '../config/db.js';
 import { sendViaProvider } from './emailProvider.js';
-import { NJS_OFFICIAL_LOGO_URL } from './emailService.js';
+import { getLogoUrl, renderEmailLogoHtml } from '../utils/emailLogo.js';
 
 const escapeHtml = (str = '') =>
   String(str ?? '')
@@ -25,7 +25,7 @@ export async function getCompanyEmailSettings() {
     phone: map.operations_phone || '0333 305 2777',
     address: map.registered_office_address || '',
     ricsFirmNumber: map.rics_firm_number || '',
-    logoUrl: NJS_OFFICIAL_LOGO_URL,
+    logoUrl: getLogoUrl(),
   };
 }
 
@@ -168,7 +168,7 @@ export async function renderAutomationTemplate(eventKey, rawContext = {}) {
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 620px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;">
       <div style="background: #ffffff; padding: 18px 24px; border-bottom: 1px solid #e2e8f0;">
-        <img src="${company.logoUrl}" alt="${escapeHtml(company.companyName)}" width="180" style="height:auto;display:block;border:0;" />
+        ${renderEmailLogoHtml({ width: 180, height: 60, companyName: company.companyName })}
       </div>
       <div style="background: #0B1F4D; color: #ffffff; padding: 14px 24px;">
         <strong style="font-size: 15px;">${escapeHtml(def.name)}</strong>
