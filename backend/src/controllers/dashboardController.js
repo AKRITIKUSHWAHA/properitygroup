@@ -113,6 +113,7 @@ export const getDashboardSummary = async (req, res, next) => {
       quotesCount,
       jobsCount,
       contactsCount,
+      propertiesCount,
       companiesCount,
     ] = await Promise.all([
       prisma.lead.count({ where: DASHBOARD_COUNTER_WHERE['not-viewed'].where }),
@@ -123,7 +124,8 @@ export const getDashboardSummary = async (req, res, next) => {
       prisma.job.count({ where: DASHBOARD_COUNTER_WHERE['reports-to-submit'].where }),
       prisma.quote.count({ where: { deletedAt: null } }),
       prisma.job.count({ where: { cancelled: false } }),
-      prisma.user.count({ where: { role: 'CUSTOMER' } }),
+      prisma.contact.count(),
+      prisma.property.count(),
       prisma.company.count({ where: { status: 'ACTIVE' } }),
     ]);
 
@@ -177,7 +179,7 @@ export const getDashboardSummary = async (req, res, next) => {
         { id: 'quotes', label: 'Quotes', count: quotesCount, route: '/admin/quotes' },
         { id: 'jobs', label: 'Jobs', count: jobsCount, route: '/admin/jobs' },
         { id: 'contacts', label: 'Contacts', count: contactsCount, route: '/admin/contacts' },
-        { id: 'properties', label: 'Properties', count: jobsCount, route: '/admin/properties' },
+        { id: 'properties', label: 'Properties', count: propertiesCount, route: '/admin/properties' },
         { id: 'companies', label: 'Companies', count: companiesCount, route: '/admin/companies' },
       ],
     });
