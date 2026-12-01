@@ -355,6 +355,11 @@ export const AdminLeadsPage = () => {
   const [lsdImportText, setLsdImportText] = useState('');
   const [isImportingLsd, setIsImportingLsd] = useState(false);
   const [lsdImportResult, setLsdImportResult] = useState(null);
+  const [isWebhookLogsOpen, setIsWebhookLogsOpen] = useState(false);
+  const [webhookLogs, setWebhookLogs] = useState([]);
+  const [isLoadingLogs, setIsLoadingLogs] = useState(false);
+  const [selectedRawLog, setSelectedRawLog] = useState(null);
+  const [reprocessingLogId, setReprocessingLogId] = useState(null);
 
   // Fetch CRM leads from MySQL backend API and sync with UI
   const refreshLeadsFromBackend = useCallback(async () => {
@@ -427,7 +432,15 @@ export const AdminLeadsPage = () => {
               jobId: l.jobs?.[0]?.id || null,
               callLogs: l.callLogs || [],
               complaints: l.complaints || [],
-              notes: l.propertyType || '',
+              notes: l.notes || l.propertyType || '',
+              needsReview: Boolean(l.needsReview),
+              needsPropertyDetails: Boolean(l.needsPropertyDetails),
+              isTestLead: Boolean(l.isTestLead),
+              lsdDuplicate: Boolean(l.lsdDuplicate),
+              lsdDuff: Boolean(l.lsdDuff),
+              possibleDuplicateLeadId: l.possibleDuplicateLeadId || null,
+              lsdFee: l.lsdFee ?? l.sourceData?.lsdFee ?? null,
+              sourceData: l.sourceData || null,
             };
           });
 
@@ -522,12 +535,17 @@ export const AdminLeadsPage = () => {
     const convertedCount = leads.filter(isConvertedLead).length;
     const lostCount = leads.filter(isLostLead).length;
 
+    const needsPropCount = leads.filter((l) => l.needsPropertyDetails).length;
+    const testLeadCount = leads.filter((l) => l.isTestLead).length;
+
     return [
       { id: 'All', label: 'All Leads', count: leads.length },
       { id: 'New', label: 'New / Inbound', count: newCount },
       { id: 'Quoted', label: 'Quoted', count: quotedCount },
       { id: 'Converted', label: 'Converted', count: convertedCount },
       { id: 'Lost', label: 'Lost', count: lostCount },
+      { id: 'NeedsPropertyDetails', label: 'LSD Needs Property Details', count: needsPropCount },
+      { id: 'TestLeads', label: 'Test', count: testLeadCount },
     ];
   }, [leads, isNewLead, isQuotedLead, isConvertedLead, isLostLead]);
 
@@ -581,6 +599,10 @@ export const AdminLeadsPage = () => {
         if (!isConvertedLead(item)) return false;
       } else if (activeTab === 'Lost') {
         if (!isLostLead(item)) return false;
+      } else if (activeTab === 'NeedsPropertyDetails') {
+        if (!item.needsPropertyDetails) return false;
+      } else if (activeTab === 'TestLeads') {
+        if (!item.isTestLead) return false;
       } else if (activeTab !== 'All') {
         const s = String(item.status || '').toLowerCase().trim();
         if (s !== activeTab.toLowerCase().trim()) return false;
@@ -822,7 +844,26 @@ export const AdminLeadsPage = () => {
         onAction={() => setIsNewModalOpen(true)}
       />
 
-      <div className="flex items-center justify-end -mt-2">
+      <div className="flex items-center justify-end gap-2 -mt-2">
+        <button
+          type="button"
+          onClick={async () => {
+            setIsWebhookLogsOpen(true);
+            setIsLoadingLogs(true);
+            setSelectedRawLog(null);
+            try {
+              const res = await adminCrmAndLeadsApi.getLsdWebhookLogs({ limit: 50 });
+              setWebhookLogs(res?.data?.logs || []);
+            } catch {
+              setWebhookLogs([]);
+            } finally {
+              setIsLoadingLogs(false);
+            }
+          }}
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-[#0B1F4D] shadow-2xs cursor-pointer transition-colors"
+        >
+          LSD Webhook Logs
+        </button>
         <button
           type="button"
           onClick={() => {
@@ -1234,6 +1275,35 @@ export const AdminLeadsPage = () => {
                           <span className="font-bold text-[#0B1F4D] text-xs block">
                             {row.customerName || row.clientName || row.customer || 'Private Client'}
                           </span>
+                          {(row.isTestLead || row.needsReview || row.needsPropertyDetails || row.lsdDuplicate || row.lsdDuff) && (
+                            <div className="flex flex-wrap gap-1 mt-1">
+                              {row.isTestLead && (
+                                <span className="px-1.5 py-0.5 rounded bg-violet-100 text-violet-800 text-[10px] font-bold">
+                                  Test
+                                </span>
+                              )}
+                              {row.needsReview && (
+                                <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">
+                                  Needs review
+                                </span>
+                              )}
+                              {row.needsPropertyDetails && (
+                                <span className="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold">
+                                  Needs property details
+                                </span>
+                              )}
+                              {row.lsdDuplicate && (
+                                <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">
+                                  LSD duplicate
+                                </span>
+                              )}
+                              {row.lsdDuff && (
+                                <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">
+                                  LSD duff - not chargeable
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </td>
 
                         {/* 3. Phone (Separate Column) */}
@@ -1584,6 +1654,87 @@ export const AdminLeadsPage = () => {
         </div>
       </Modal>
 
+      {/* LSD Webhook Raw Logs & Reprocess Modal */}
+      <Modal
+        isOpen={isWebhookLogsOpen}
+        onClose={() => {
+          setIsWebhookLogsOpen(false);
+          setSelectedRawLog(null);
+        }}
+        title="LSD Webhook Raw Logs"
+        subtitle="Inspect incoming Local Surveyors Direct v0.2 payloads and reprocess failed deliveries."
+      >
+        <div className="space-y-3 max-h-[65vh] overflow-y-auto">
+          {isLoadingLogs ? (
+            <p className="text-xs text-slate-500 py-6 text-center">Loading webhook logs...</p>
+          ) : webhookLogs.length === 0 ? (
+            <p className="text-xs text-slate-500 py-6 text-center">No webhook logs recorded yet.</p>
+          ) : (
+            webhookLogs.map((log) => (
+              <div key={log.id} className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2 text-xs">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono font-bold text-slate-800">#{log.id}</span>
+                    <span className="font-mono text-slate-600">LSD ID: {log.externalRef || '—'}</span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        log.processingResult === 'FAILED'
+                          ? 'bg-rose-100 text-rose-800'
+                          : log.processingResult === 'DUPLICATE'
+                            ? 'bg-slate-200 text-slate-700'
+                            : log.processingResult === 'FLAGGED'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-emerald-100 text-emerald-800'
+                      }`}
+                    >
+                      {log.processingResult}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedRawLog(selectedRawLog?.id === log.id ? null : log)}
+                      className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-[11px] font-bold text-slate-700 cursor-pointer"
+                    >
+                      {selectedRawLog?.id === log.id ? 'Hide Raw' : 'View Raw'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={reprocessingLogId === log.id}
+                      onClick={async () => {
+                        setReprocessingLogId(log.id);
+                        try {
+                          await adminCrmAndLeadsApi.reprocessLsdWebhookLog(log.id);
+                          const refreshed = await adminCrmAndLeadsApi.getLsdWebhookLogs({ limit: 50 });
+                          setWebhookLogs(refreshed?.data?.logs || []);
+                          refreshLeadsFromBackend();
+                          toast?.success({ title: 'Reprocessed', message: `Webhook log #${log.id} reprocessed.` });
+                        } catch (err) {
+                          toast?.error({ title: 'Reprocess Failed', message: err?.message || 'Could not reprocess log.' });
+                        } finally {
+                          setReprocessingLogId(null);
+                        }
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-[#0B1F4D] text-white hover:bg-[#162E6E] text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      {reprocessingLogId === log.id ? 'Reprocessing...' : 'Reprocess'}
+                    </button>
+                  </div>
+                </div>
+                {log.errorMessage && (
+                  <p className="text-[11px] text-rose-700 font-mono">{log.errorMessage}</p>
+                )}
+                {selectedRawLog?.id === log.id && (
+                  <pre className="p-2.5 rounded-lg bg-slate-900 text-slate-100 text-[11px] overflow-x-auto max-h-48">
+                    {log.rawBody}
+                  </pre>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      </Modal>
+
       {/* Lead Details Modal */}
       {viewingLead && (
         <Modal
@@ -1632,6 +1783,15 @@ export const AdminLeadsPage = () => {
                 {viewingLead.estimatedValue}
               </div>
             </div>
+
+            {viewingLead.sourceData?.lsdEstimate != null && (
+              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between text-xs">
+                <span className="font-semibold text-amber-900">LSD estimate shown to client:</span>
+                <span className="font-mono font-bold text-amber-950">
+                  £{Number(viewingLead.sourceData.lsdEstimate).toFixed(2)}
+                </span>
+              </div>
+            )}
 
             {/* SurveyBooker Trigger 1: Auto-Quote Dispatched Banner */}
             {viewingLead.autoQuoteSent && (

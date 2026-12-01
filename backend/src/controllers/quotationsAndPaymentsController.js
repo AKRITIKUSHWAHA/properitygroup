@@ -45,6 +45,15 @@ export const getQuotesList = async (req, res, next) => {
             clientPhone: true,
             propertyAddress: true,
             serviceType: true,
+            sourceData: {
+              select: {
+                lsdEstimate: true,
+                lsdEstimate2: true,
+                lsdFee: true,
+                duff: true,
+                duplicate: true,
+              },
+            },
           },
         },
       },

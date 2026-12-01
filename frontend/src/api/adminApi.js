@@ -148,6 +148,18 @@ export const adminCrmAndLeadsApi = {
     statsCache.invalidate();
     return api.post('/crm-and-leads/lsd/import', { mode, rawText });
   },
+  getLsdWebhookLogs: (params = {}) => {
+    const qs = new URLSearchParams();
+    if (params.result) qs.set('result', params.result);
+    if (params.limit) qs.set('limit', String(params.limit));
+    return api.get(`/crm-and-leads/lsd/webhook-logs${qs.toString() ? `?${qs.toString()}` : ''}`);
+  },
+  reprocessLsdWebhookLog: (logId) => {
+    leadsCache.invalidate();
+    bucketsCache.invalidate();
+    statsCache.invalidate();
+    return api.post(`/crm-and-leads/lsd/webhook-logs/${encodeURIComponent(logId)}/reprocess`, {});
+  },
 };
 
 // Menu 6: Survey Jobs
