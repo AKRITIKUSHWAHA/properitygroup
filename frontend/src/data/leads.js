@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { api } from '../api/apiClient';
+import { api, hasAuthToken } from '../api/apiClient';
 
 // Mock data for CRM & Leads
 // Lead sources: Website, Referral, Local Surveyors Direct, Email Inquiry, Google Ads, Partner, Expert Witness form
@@ -59,7 +59,7 @@ export const useLeads = () => {
     };
     window.addEventListener('propertygroup_leads_updated', onUpdate);
 
-    const token = localStorage.getItem('property_group_auth_token');
+    const hasToken = hasAuthToken();
     let isAdminUser = false;
     try {
       const session = JSON.parse(localStorage.getItem('property_group_user_session') || '{}');
@@ -68,7 +68,7 @@ export const useLeads = () => {
     } catch {
       isAdminUser = false;
     }
-    if (token && isAdminUser && memoryLeads.length === 0) {
+    if (hasToken && isAdminUser && memoryLeads.length === 0) {
       api
         .get('/crm-and-leads')
         .then((res) => {
@@ -121,8 +121,7 @@ export const useLeads = () => {
       })
     );
     if (extraData?.skipApi) return;
-    const token = localStorage.getItem('property_group_auth_token');
-    if (token) {
+    if (hasAuthToken()) {
       const statusMap = {
         New: 'NEW',
         Contacted: 'CONTACTED',
@@ -145,15 +144,9 @@ export const useLeads = () => {
 
   const addLead = (newLead) => {
     setLeads((prev) => [newLead, ...prev]);
-    const token = localStorage.getItem('property_group_auth_token');
-    if (token) {
-      fetch('/api/v1/crm-and-leads', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
+    if (hasAuthToken()) {
+      api
+        .post('/crm-and-leads', {
           clientName: newLead.customerName || '',
           clientEmail: newLead.customerEmail || '',
           clientPhone: newLead.customerPhone || null,
@@ -161,10 +154,10 @@ export const useLeads = () => {
           postcode: newLead.postcode || newLead.location?.split(',')?.pop()?.trim() || '',
           serviceType: newLead.enquiry || 'RICS Level 2 Home Survey',
           source: 'WEBSITE',
-        }),
-      }).catch((err) => {
-        console.warn('Failed to sync new lead to backend:', err);
-      });
+        })
+        .catch((err) => {
+          console.warn('Failed to sync new lead to backend:', err);
+        });
     }
   };
 
@@ -184,16 +177,12 @@ export const useLeads = () => {
       })
     );
 
-    const token = localStorage.getItem('property_group_auth_token');
-    if (token) {
-      fetch(`/api/v1/crm-and-leads/${encodeURIComponent(leadId)}`, {
-        method: 'DELETE',
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }).catch((err) => {
-        console.warn('Failed to delete lead on backend:', err);
-      });
+    if (hasAuthToken()) {
+      api
+        .delete(`/crm-and-leads/${encodeURIComponent(leadId)}`)
+        .catch((err) => {
+          console.warn('Failed to delete lead on backend:', err);
+        });
     }
   };
 

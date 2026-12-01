@@ -7,7 +7,7 @@ import { renderEmailTemplate, DEFAULT_EMAIL_AUTOMATIONS } from '../data/emailAut
 import { getStoredQuotes, saveStoredQuotes } from '../data/quotes';
 import { getStoredLeads, saveStoredLeads } from '../data/leads';
 import { normalizeToUKDate, getStoredJobs, saveStoredJobs } from '../data/jobs';
-import { getApiBaseUrl, api } from '../api/apiClient';
+import { api } from '../api/apiClient';
 
 /**
  * Format an explicit backend-calculated UK VAT fee breakdown.
@@ -184,14 +184,8 @@ export const dispatchAutoQuoteForLead = async (lead, customOverrides = {}) => {
 
   // 7. Non-blocking Backend API Dispatch
   try {
-    const token = localStorage.getItem('property_group_auth_token');
-    fetch(`${getApiBaseUrl()}/quotations-and-payments/quotes/send-email`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({
+    api
+      .post('/quotations-and-payments/quotes/send-email', {
         to: lead.customerEmail,
         clientName: lead.customerName,
         quoteAmount: pricing.totalAmount.toFixed(2),
@@ -199,10 +193,10 @@ export const dispatchAutoQuoteForLead = async (lead, customOverrides = {}) => {
         propertyAddress: propertyAddress,
         leadId: lead.id,
         quoteRef: quoteRef,
-      }),
-    }).catch((err) => {
-      console.warn('Auto-quote email API dispatch error:', err);
-    });
+      })
+      .catch((err) => {
+        console.warn('Auto-quote email API dispatch error:', err);
+      });
   } catch (err) {
     console.warn('Auto-quote backend dispatch skipped:', err);
   }
@@ -243,31 +237,10 @@ export const dispatchQuoteAcceptance = async (quoteOrJob, customOverrides = {}) 
   }
 
   try {
-    const token = localStorage.getItem('property_group_auth_token');
-    const acceptRes = await fetch(
-      `${getApiBaseUrl()}/customer/quotations/${encodeURIComponent(String(acceptTarget))}/accept`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      }
+    const resData = await api.post(
+      `/customer/quotations/${encodeURIComponent(String(acceptTarget))}/accept`,
+      {}
     );
-
-    const contentType = acceptRes.headers.get('content-type') || '';
-    const resData = contentType.includes('application/json')
-      ? await acceptRes.json().catch(() => ({}))
-      : {};
-
-    if (!acceptRes.ok) {
-      return {
-        success: false,
-        status: acceptRes.status,
-        message: resData?.message || `Could not accept quotation (HTTP ${acceptRes.status}).`,
-      };
-    }
 
     const payload = resData?.data || resData || {};
     return {

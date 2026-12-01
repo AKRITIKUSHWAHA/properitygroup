@@ -72,7 +72,8 @@ node scripts/cleanup_test_data.js --confirm  # Executes deletion after review
 - [ ] `NODE_ENV=production`
 - [ ] `JWT_SECRET` >= 32 random chars (no defaults)
 - [ ] `DATABASE_URL` pointing to managed production MySQL (not `localhost`)
-- [ ] `CLIENT_URL` & `FRONTEND_URL` set to explicit HTTPS production origins (no `*` or `localhost`)
+- [ ] `CLIENT_URL` & `FRONTEND_URL` set to the exact Netlify (or final) HTTPS production domain (e.g. `https://njs-property.netlify.app` or `https://njspropertygroup.com`) so Railway CORS allows it
+- [ ] Netlify environment variable `VITE_API_URL=https://<railway-domain>/api/v1` (verified at build time by `frontend/scripts/check_prod_env.mjs`; never use `/api` proxy rules in `_redirects`)
 - [ ] Email provider configured (`RESEND_API_KEY` or `EMAIL_PROVIDER=smtp` with `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`)
 - [ ] `LSD_WEBHOOK_SECRET` set to a strong random secret
 - [ ] `STORAGE_DIR` pointing to persistent volume outside public web root

@@ -346,24 +346,61 @@ export const NotificationDropdown = () => {
     }
   };
 
+  const resolveSafeNotificationLink = useCallback((rawLink) => {
+    if (!rawLink || typeof rawLink !== 'string') return '';
+    let path = rawLink.trim();
+    if (/^https?:\/\//i.test(path)) {
+      try {
+        const parsed = new URL(path);
+        path = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+      } catch {
+        return '';
+      }
+    }
+    if (!path.startsWith('/')) path = `/${path}`;
+
+    if (!isSurveyor && !isCustomer) {
+      // Admin must stay in Admin portal — never switch into Surveyor or Customer portal
+      if (path.startsWith('/surveyor')) {
+        if (path.includes('report')) return '/admin/reports';
+        if (path.includes('calendar')) return '/admin/calendar';
+        if (path.includes('message')) return '/admin/messages';
+        return '/admin/jobs';
+      }
+      if (path.startsWith('/customer')) {
+        if (path.includes('quote') || path.includes('invoice')) return '/admin/quotes';
+        if (path.includes('term')) return '/admin/terms';
+        if (path.includes('report')) return '/admin/reports';
+        if (path.includes('message')) return '/admin/messages';
+        return '/admin/jobs';
+      }
+    } else if (isSurveyor && (path.startsWith('/admin') || path.startsWith('/customer'))) {
+      return '/surveyor/my-jobs';
+    } else if (isCustomer && (path.startsWith('/admin') || path.startsWith('/surveyor'))) {
+      return '/customer/my-dashboard';
+    }
+    return path;
+  }, [isSurveyor, isCustomer]);
+
   const markSingle = async (id, link) => {
+    const safeLink = resolveSafeNotificationLink(link);
     try {
       setNotifications((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+        prev.map((n) => (n && n.id === id ? { ...n, read: true } : n))
       );
       if (typeof id === 'number' || (typeof id === 'string' && (id.startsWith('msg-') || id.startsWith('live-')))) {
         await apiRequest(`/notifications/${id}/read`, { method: 'PATCH' }).catch((err) => {
           console.error('Failed to mark notification as read on server:', err);
         });
       }
-      if (link) {
-        navigate(link);
+      if (safeLink) {
+        navigate(safeLink);
         setIsOpen(false);
       }
     } catch (err) {
       console.error('Error toggling notification read status:', err);
-      if (link) {
-        navigate(link);
+      if (safeLink) {
+        navigate(safeLink);
         setIsOpen(false);
       }
     }
@@ -608,7 +645,7 @@ export const NotificationDropdown = () => {
                 <p className="text-[11px] text-slate-400 mt-0.5">Switch category or wait for new live events.</p>
               </div>
             ) : (
-              filteredNotifications.map((item) => {
+              filteredNotifications.filter((item) => item && item.id != null).map((item) => {
                 const type = (item.type || '').toLowerCase();
                 const isMsg = type === 'message';
                 const isPay = type === 'payment';

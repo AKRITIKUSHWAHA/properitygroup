@@ -129,6 +129,11 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, 
     phone: apiClient?.phone || existingProfile?.phone || lead?.customerPhone || lead?.phone || '',
     address:
       apiClient?.address ||
+      apiJobs[0]?.propertyAddress ||
+      apiLeads[0]?.propertyAddress ||
+      apiQuotes[0]?.propertyAddress ||
+      (apiLeads[0]?.postcode && apiLeads[0].postcode !== 'N/A' ? `Postcode: ${apiLeads[0].postcode}` : '') ||
+      (apiQuotes[0]?.postcode && apiQuotes[0].postcode !== 'N/A' ? `Postcode: ${apiQuotes[0].postcode}` : '') ||
       existingProfile?.address ||
       (lead?.property ? `${lead.property}${lead.location ? ', ' + lead.location : ''}` : lead?.address || ''),
     clientType: existingProfile?.clientType || 'Residential Survey Client',
@@ -137,7 +142,7 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, 
       apiQuotes.length > 0
         ? `£${apiQuotes
             .filter((q) => String(q.status).toUpperCase() === 'PAID' || String(q.status).toUpperCase() === 'ACCEPTED')
-            .reduce((sum, q) => sum + Number(q.totalFee || q.fee || 0), 0)
+            .reduce((sum, q) => sum + Number(q.totalAmount ?? q.totalFee ?? q.fee ?? 0), 0)
             .toFixed(2)}`
         : existingProfile?.totalSpent ||
           (lead?.estimatedValue && !lead.estimatedValue.toLowerCase().includes('pending') ? lead.estimatedValue : '£0.00'),
@@ -1095,7 +1100,7 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, 
                     <span className="text-slate-600">Latest Quote / Fee:</span>
                     <strong className="text-slate-900 font-mono font-bold">
                       {apiQuotes[0]
-                        ? `${apiQuotes[0].quoteRef || `QT-${apiQuotes[0].id}`} (£${Number(apiQuotes[0].totalFee || apiQuotes[0].fee || 0).toFixed(2)})`
+                        ? `${apiQuotes[0].reference || apiQuotes[0].quoteRef || `QUO-${apiQuotes[0].id}`} (£${Number(apiQuotes[0].totalAmount ?? apiQuotes[0].totalFee ?? apiQuotes[0].fee ?? 0).toFixed(2)})`
                         : 'No quotes yet'}
                     </strong>
                   </div>

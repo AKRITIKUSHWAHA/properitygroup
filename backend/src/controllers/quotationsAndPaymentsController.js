@@ -560,7 +560,7 @@ export const settleBacsPayment = async (req, res, next) => {
             title: `Payment Received - Ready to Book (£${amount})`,
             summary: `Payment received, ${clientName}, ${property}, £${amount}. Assign surveyor and book inspection.`,
             link: `/admin/jobs/${invoice.jobId}`,
-          });
+          }, { skipEmail: true });
         }
       }
     } catch (nErr) {

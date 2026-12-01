@@ -14,12 +14,35 @@ export function getApiBaseUrl() {
       return '/api/v1';
     }
     // If running in production / live domain (njspropertygroup.com, netlify, etc.)
-    if (envUrl && envUrl.startsWith('https://') && !envUrl.includes('localhost')) {
-      return envUrl;
+    if (envUrl && /^https?:\/\//i.test(envUrl) && !envUrl.includes('localhost')) {
+      return envUrl.replace(/\/+$/, '');
     }
     return 'https://njs-proprty-group-production.up.railway.app/api/v1';
   }
+  if (envUrl && /^https?:\/\//i.test(envUrl)) {
+    return envUrl.replace(/\/+$/, '');
+  }
   return '/api/v1';
+}
+
+export function getAuthToken() {
+  return typeof localStorage !== 'undefined' ? localStorage.getItem('property_group_auth_token') : null;
+}
+
+export function hasAuthToken() {
+  return Boolean(getAuthToken());
+}
+
+export function setAuthToken(token) {
+  if (typeof localStorage !== 'undefined' && token) {
+    localStorage.setItem('property_group_auth_token', token);
+  }
+}
+
+export function clearAuthToken() {
+  if (typeof localStorage !== 'undefined') {
+    localStorage.removeItem('property_group_auth_token');
+  }
 }
 
 export class ApiError extends Error {

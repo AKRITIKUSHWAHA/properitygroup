@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { History, LogOut, ShieldCheck, UserPlus, UserX, RefreshCw } from 'lucide-react';
-import { api } from '../../api/apiClient';
+import { api, setAuthToken } from '../../api/apiClient';
 import { useToast } from '../ToastContext';
 
 export const AdminSecurityPanel = () => {
@@ -79,7 +79,7 @@ export const AdminSecurityPanel = () => {
             try {
               const res = await api.post('/auth/logout-others', {});
               if (res?.data?.token) {
-                localStorage.setItem('property_group_token', res.data.token);
+                setAuthToken(res.data.token);
               }
               addToast({ type: 'success', title: 'Sessions Cleared', message: 'Signed out all other sessions' });
             } catch (err) {

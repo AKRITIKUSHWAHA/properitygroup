@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { getApiBaseUrl } from '../api/apiClient';
+import { api, hasAuthToken } from '../api/apiClient';
 
 // Initial Quotations, Invoices, and Payments (In-memory session store; DB is source of truth)
 export const INITIAL_QUOTES = [];
@@ -35,21 +35,15 @@ export const useQuotes = () => {
 
   const addQuote = useCallback((newQuote) => {
     setQuotes((prev) => [newQuote, ...prev]);
-    const token = localStorage.getItem('property_group_auth_token');
-    if (token) {
-      fetch(`${getApiBaseUrl()}/quotations-and-payments/quotes`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
+    if (hasAuthToken()) {
+      api
+        .post('/quotations-and-payments/quotes', {
           baseFee: newQuote.baseFee || 650.0,
           vatRate: 20.0,
-        }),
-      }).catch((err) => {
-        console.warn('Failed to sync new quote to backend:', err);
-      });
+        })
+        .catch((err) => {
+          console.warn('Failed to sync new quote to backend:', err);
+        });
     }
   }, [setQuotes]);
 

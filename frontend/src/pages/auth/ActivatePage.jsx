@@ -4,6 +4,7 @@ import { Lock, Eye, EyeOff, Loader2, CheckCircle2, ArrowRight, ShieldCheck, Aler
 import { AuthLayout } from '../../layouts/AuthLayout';
 import { useToast } from '../../components/ToastContext';
 import { authApi } from '../../api/authApi';
+import { setAuthToken } from '../../api/apiClient';
 
 export const ActivatePage = () => {
   const [searchParams] = useSearchParams();
@@ -55,7 +56,7 @@ export const ActivatePage = () => {
 
       // If auth token returned, store session token
       if (res?.token) {
-        localStorage.setItem('property_group_auth_token', res.token);
+        setAuthToken(res.token);
       }
       if (res?.user) {
         localStorage.setItem('property_group_auth_user', JSON.stringify(res.user));

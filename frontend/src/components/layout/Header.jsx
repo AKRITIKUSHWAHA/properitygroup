@@ -110,7 +110,19 @@ export function Header() {
                   Skip the wait – get a quote, book and pay for your survey online
                 </span>
               </div>
-              <div className="announcement-right">
+              <div className="announcement-right" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <Link
+                  to="/login"
+                  style={{
+                    color: '#ffffff',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    textDecoration: 'underline',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  Customer Login
+                </Link>
                 <button
                   type="button"
                   className="announcement-dismiss-btn"

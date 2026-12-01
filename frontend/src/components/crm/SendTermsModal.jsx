@@ -22,6 +22,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { useToast } from '../ToastContext';
+import { api, hasAuthToken } from '../../api/apiClient';
 import { TERMS_TEMPLATES, getTemplateForService, createAutoFilledAgreement, useTerms } from '../../data/terms';
 import { useJobs, SURVEYORS } from '../../data/jobs';
 import { adminSurveyorsApi } from '../../api/adminApi';
@@ -273,23 +274,14 @@ export const SendTermsModal = ({
 
     // 3. Dispatch backend terms creation & email notification
     let emailSent = false;
-    const token = localStorage.getItem('property_group_auth_token');
-    if (token && currentJob?.id) {
+    if (hasAuthToken() && currentJob?.id) {
       try {
-        const response = await fetch(`/api/v1/terms-and-documents/terms`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            jobId: currentJob.dbId || currentJob.id,
-            documentTitle: selectedTemplate.name,
-            clientEmail: signerEmail,
-            clientName,
-          }),
+        const resData = await api.post('/terms-and-documents/terms', {
+          jobId: currentJob.dbId || currentJob.id,
+          documentTitle: selectedTemplate.name,
+          clientEmail: signerEmail,
+          clientName,
         });
-        const resData = await response.json();
         emailSent = Boolean(resData?.data?.emailSent || resData?.emailSent);
       } catch (err) {
         console.error('Terms backend sync error:', err.message);

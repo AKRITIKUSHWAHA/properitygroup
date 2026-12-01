@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { api, hasAuthToken } from '../api/apiClient';
 
 // Initial messages between Customer (Emma Watson) and NJS Operations Desk
 export const INITIAL_CONVERSATIONS = [];
@@ -90,24 +91,16 @@ export const useMessages = () => {
     }
 
     // Sync to backend messages API only if requested and not handled directly by the caller
-    if (syncToRemote) {
-      const token = localStorage.getItem('property_group_auth_token');
-      if (token) {
-        fetch('/api/v1/messages', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            conversationId,
-            content: text,
-            senderName: senderName || (role === 'admin' ? 'Alexander Sterling (Admin)' : 'Customer'),
-          }),
-        }).catch((err) => {
+    if (syncToRemote && hasAuthToken()) {
+      api
+        .post('/messages', {
+          conversationId,
+          content: text,
+          senderName: senderName || (role === 'admin' ? 'Alexander Sterling (Admin)' : 'Customer'),
+        })
+        .catch((err) => {
           console.warn('Failed to sync message to backend:', err);
         });
-      }
     }
 
     return newMsg;

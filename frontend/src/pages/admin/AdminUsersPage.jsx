@@ -32,6 +32,7 @@ import { ClientProfileModal } from '../../components/crm/ClientProfileModal';
 import { useClientProfiles } from '../../data/clientProfiles';
 import { RolePermissionsManager } from '../../components/admin/RolePermissionsManager';
 import { adminUsersAndRolesApi, adminSurveyorsApi, adminCrmAndLeadsApi } from '../../api/adminApi';
+import { clearAuthToken } from '../../api/apiClient';
 
 const DEFAULT_PLATFORM_USERS = [
   {
@@ -471,7 +472,7 @@ export const AdminUsersPage = () => {
       const curSession = JSON.parse(localStorage.getItem('property_group_user_session') || '{}');
       if ((curSession.email || '').toLowerCase().trim() === cleanEmail) {
         localStorage.removeItem('property_group_user_session');
-        localStorage.removeItem('property_group_auth_token');
+        clearAuthToken();
       }
 
       window.dispatchEvent(new Event('propertygroup_jobs_updated'));

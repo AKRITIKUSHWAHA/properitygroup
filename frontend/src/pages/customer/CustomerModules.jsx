@@ -74,7 +74,7 @@ import {
   customerPreviousSurveysApi,
 } from '../../api/customerApi';
 import { siteConfig } from '../../config/siteConfig';
-import { getApiBaseUrl, api } from '../../api/apiClient';
+import { getApiBaseUrl, api, getAuthToken } from '../../api/apiClient';
 import { dispatchQuoteAcceptance } from '../../services/autoQuoteService';
 import { emitNotification } from '../../utils/notificationService';
 
@@ -601,7 +601,7 @@ export const CustomerTermsPage = () => {
 
     // Call backend API to record execution and trigger Terms Signed confirmation email
     try {
-      const token = localStorage.getItem('property_group_auth_token');
+      const token = getAuthToken();
       const resolvedEmail = (currentUser?.email || user?.email || '').toLowerCase().trim();
       const termNumericId =
         apiTerm?.id ||
@@ -754,7 +754,7 @@ export const CustomerTermsPage = () => {
       window.dispatchEvent(new Event('propertygroup_agreements_updated'));
 
       // Call backend API to record BACS payment claim against the real Invoice ID
-      const token = localStorage.getItem('property_group_auth_token');
+      const token = getAuthToken();
       let invoiceNumericId =
         apiTerm?.job?.invoices?.[0]?.id ||
         currentJob?.invoices?.[0]?.id ||

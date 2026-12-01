@@ -319,16 +319,36 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
                       <Building2 className="w-3 h-3 text-[#0B1F4D]" />
                       <span>Target Property</span>
                     </div>
-                    <div className="font-bold text-[#0B1F4D] text-xs">{lead.property}</div>
+                    <div className="font-bold text-[#0B1F4D] text-xs">{targetAddress}</div>
                     <div className="text-slate-600 flex items-center gap-1 text-[11px]">
                       <MapPin className="w-3 h-3 text-rose-500 shrink-0" />
-                      <span>{lead.location}</span>
+                      <span>{lead.postcode && lead.postcode !== 'N/A' ? lead.postcode : (lead.location || 'Postcode not provided')}</span>
                     </div>
-                    <div className="pt-0.5">
+                    <div className="flex flex-wrap gap-1 pt-0.5">
                       <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-100 text-[#2563EB] text-[10px] font-bold">
                         Source: {lead.source || 'Website'}
                       </span>
+                      {(lead.bedrooms !== null && lead.bedrooms !== undefined && lead.bedrooms !== '') && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-200/80 text-slate-700 text-[10px] font-semibold">
+                          {lead.bedrooms} Bed
+                        </span>
+                      )}
+                      {lead.freeholdLeasehold && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-200/80 text-slate-700 text-[10px] font-semibold capitalize">
+                          {lead.freeholdLeasehold}
+                        </span>
+                      )}
+                      {lead.estimatedPrice && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-semibold">
+                          Est. Price: £{Number(lead.estimatedPrice).toLocaleString('en-GB')}
+                        </span>
+                      )}
                     </div>
+                    {lead.notes && (
+                      <div className="text-[11px] text-slate-600 bg-white border border-slate-200/80 rounded-lg px-2 py-1 mt-1 line-clamp-2" title={lead.notes}>
+                        {lead.notes}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

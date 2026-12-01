@@ -420,7 +420,7 @@ export const acceptCustomerQuotation = async (req, res, next) => {
       amount: `£${totalAmountStr}`,
       summary: `Client accepted quotation ${quoteRef} for ${propertyAddress}. Next: send Terms of Engagement.`,
       link: '/admin/quotes',
-    }).catch((err) => {
+    }, { skipEmail: true }).catch((err) => {
       console.error('[Admin Quote Accepted Notification error]:', err.message);
     });
 

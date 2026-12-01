@@ -878,12 +878,21 @@ export const getClientFile = async (req, res, next) => {
 
     const primaryLead = leads[0] || null;
     const primaryJob = jobs[0] || null;
+    const primaryQuote = [...quoteMap.values()][0] || null;
+    const resolvedPostcode = primaryJob?.postcode || primaryLead?.postcode || null;
+    const resolvedAddress =
+      primaryJob?.propertyAddress ||
+      primaryLead?.propertyAddress ||
+      primaryQuote?.propertyAddress ||
+      (resolvedPostcode && resolvedPostcode !== 'N/A' ? `Postcode: ${resolvedPostcode}` : null);
 
     return ApiResponse.success(res, {
       client: {
         name: user?.name || primaryJob?.clientName || primaryLead?.clientName || 'Client',
         email: resolvedEmail || primaryJob?.clientEmail || primaryLead?.clientEmail || '',
         phone: user?.phone || primaryJob?.clientPhone || primaryLead?.clientPhone || '',
+        address: resolvedAddress,
+        postcode: resolvedPostcode,
         status: user?.status || null,
       },
       leads,

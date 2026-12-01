@@ -416,13 +416,20 @@ export const ServerQuotesTable = ({ onAddQuote, onSoftDeleteQuote, reloadTick = 
                     key={q.id}
                     onClick={() => {
                       if (q.jobId) navigate(`/admin/jobs/${q.jobId}`);
-                      else addToast({ type: 'info', title: 'No Job Yet', message: 'No job linked to this quote yet' });
+                      else if (q.leadId) navigate(`/admin/leads?search=${encodeURIComponent(q.clientEmail || q.clientName || q.reference)}`);
+                      else setOpenMenuId((prev) => (prev === q.id ? null : q.id));
                     }}
                     className="hover:bg-blue-50/40 cursor-pointer transition-colors"
                   >
                     <td className="py-3 px-3 font-bold text-[#0B1F4D]">{q.clientName}</td>
                     <td className="py-3 px-3">
-                      <div className="font-semibold text-slate-800">{q.propertyAddress}</div>
+                      <div className="font-semibold text-slate-800">
+                        {q.propertyAddress && q.propertyAddress !== 'Subject Property'
+                          ? q.propertyAddress
+                          : q.postcode
+                          ? `Property (${q.postcode})`
+                          : 'Subject Property'}
+                      </div>
                       <div className="text-[11px] text-slate-500">{q.serviceType}</div>
                     </td>
                     <td className="py-3 px-3 font-mono">

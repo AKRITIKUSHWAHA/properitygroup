@@ -11,7 +11,7 @@ import {
   RefreshCw,
   AlertTriangle,
 } from 'lucide-react';
-import { api, downloadProtectedFile, getApiBaseUrl } from '../../api/apiClient';
+import { api, downloadProtectedFile, getApiBaseUrl, getAuthToken } from '../../api/apiClient';
 import { useAuth } from '../../auth/AuthContext';
 import { useToast } from '../ToastContext';
 
@@ -108,7 +108,7 @@ export const StageEmailTemplatesPanel = () => {
 
   const handlePreviewFile = async (fileId) => {
     try {
-      const token = localStorage.getItem('property_group_auth_token');
+      const token = getAuthToken();
       const url = `${getApiBaseUrl()}/settings/stage-attachments/file/${fileId}/download?inline=1`;
       const resp = await fetch(url, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -139,7 +139,7 @@ export const StageEmailTemplatesPanel = () => {
     try {
       const fd = new FormData();
       fd.append('file', file);
-      const token = localStorage.getItem('property_group_auth_token');
+      const token = getAuthToken();
       const resp = await fetch(`${getApiBaseUrl()}/settings/stage-attachments/file/${replaceTargetId}`, {
         method: 'PUT',
         headers: token ? { Authorization: `Bearer ${token}` } : {},

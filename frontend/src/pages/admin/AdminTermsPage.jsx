@@ -21,6 +21,7 @@ import {
   Gavel,
 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
+import { api, hasAuthToken } from '../../api/apiClient';
 import { StatCard } from '../../components/common/StatCard';
 import { Tabs } from '../../components/common/Tabs';
 import { Table } from '../../components/common/Table';
@@ -567,23 +568,14 @@ export const AdminTermsPage = () => {
 
   const handleResendTerms = async (agreement) => {
     let emailSent = false;
-    const token = localStorage.getItem('property_group_auth_token');
-    if (token) {
+    if (hasAuthToken()) {
       try {
-        const res = await fetch('/api/v1/terms-and-documents/terms', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            jobId: agreement.jobId || agreement.id,
-            documentTitle: agreement.serviceName || 'RICS Terms of Engagement',
-            clientEmail: agreement.signerEmail,
-            clientName: agreement.signerName,
-          }),
+        const data = await api.post('/terms-and-documents/terms', {
+          jobId: agreement.jobId || agreement.id,
+          documentTitle: agreement.serviceName || 'RICS Terms of Engagement',
+          clientEmail: agreement.signerEmail,
+          clientName: agreement.signerName,
         });
-        const data = await res.json();
         emailSent = Boolean(data?.data?.emailSent || data?.emailSent);
       } catch (err) {
         console.error('Terms resend error:', err);

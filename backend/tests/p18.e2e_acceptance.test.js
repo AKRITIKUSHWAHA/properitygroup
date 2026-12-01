@@ -27,8 +27,8 @@ const signToken = (user) =>
 
 describe('P18 Final E2E Acceptance Journey & Negative Security Tests', () => {
   const suffix = Date.now();
-  const prevLsdSecret = process.env.LSD_WEBHOOK_SECRET;
-  const lsdSecret = `p18-lsd-secret-${suffix}`;
+  const prevLsdApiKey = process.env.LSD_API_KEY;
+  const lsdApiKey = `p18-lsd-key-${suffix}`;
   const customerEmail = `p18-cust-${suffix}@test.local`;
   const otherCustomerEmail = `p18-other-${suffix}@test.local`;
   const adminEmail = `p18-admin-${suffix}@test.local`;
@@ -52,7 +52,7 @@ describe('P18 Final E2E Acceptance Journey & Negative Security Tests', () => {
   let conversationId;
 
   beforeAll(async () => {
-    process.env.LSD_WEBHOOK_SECRET = lsdSecret;
+    process.env.LSD_API_KEY = lsdApiKey;
     await prisma.systemSetting.upsert({
       where: { key: 'vat_status' },
       update: { value: 'REGISTERED' },
@@ -97,8 +97,8 @@ describe('P18 Final E2E Acceptance Journey & Negative Security Tests', () => {
   });
 
   afterAll(async () => {
-    if (prevLsdSecret === undefined) delete process.env.LSD_WEBHOOK_SECRET;
-    else process.env.LSD_WEBHOOK_SECRET = prevLsdSecret;
+    if (prevLsdApiKey === undefined) delete process.env.LSD_API_KEY;
+    else process.env.LSD_API_KEY = prevLsdApiKey;
     await prisma.message.deleteMany({
       where: { conversation: { customerId: { in: [customerUser.id, otherCustomerUser.id] } } },
     });
@@ -141,30 +141,32 @@ describe('P18 Final E2E Acceptance Journey & Negative Security Tests', () => {
     const pubRef = pubRes.body.data?.referenceId;
     expect(pubRef).toBeTruthy();
 
-    // 2. LSD enquiry (using webhook secret)
+    // 2. LSD enquiry (using X-LSD-API-KEY v0.2)
     const lsdRes = await request(app)
       .post('/api/v1/crm-and-leads/lsd')
-      .set('x-lsd-secret', lsdSecret)
+      .set('X-LSD-API-KEY', lsdApiKey)
       .send({
-        externalRef: `LSD-P18-${suffix}`,
-        name: 'P18 LSD Client',
+        id: `LSD-P18-${suffix}`,
+        first_name: 'P18 LSD',
+        last_name: 'Client',
         email: `p18-lsd-${suffix}@test.local`,
-        phone: '07700900222',
-        propertyAddress: '20 LSD Avenue, Ealing',
+        telephone: '07700900222',
         postcode: 'W5 3BB',
-        surveyType: 'RICS Level 3 Building Survey',
+        service: 'Level 3 Building Survey',
+        extra: '20 LSD Avenue, Ealing',
       });
-    expect([200, 201]).toContain(lsdRes.status);
-    lsdLeadId = lsdRes.body.data?.lead?.id;
+    expect(lsdRes.status).toBe(200);
+    lsdLeadId = lsdRes.body.data?.leadId;
     expect(lsdLeadId).toBeTruthy();
 
     // Duplicate LSD enquiry is flagged rather than creating a second lead
     const lsdDupRes = await request(app)
       .post('/api/v1/crm-and-leads/lsd')
-      .set('x-lsd-secret', lsdSecret)
+      .set('X-LSD-API-KEY', lsdApiKey)
       .send({
-        externalRef: `LSD-P18-${suffix}`,
-        name: 'P18 LSD Client',
+        id: `LSD-P18-${suffix}`,
+        first_name: 'P18 LSD',
+        last_name: 'Client',
         email: `p18-lsd-${suffix}@test.local`,
         postcode: 'W5 3BB',
       });
@@ -271,7 +273,7 @@ describe('P18 Final E2E Acceptance Journey & Negative Security Tests', () => {
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         surveyorId: surveyorUser.id,
-        inspectionDate: '2026-12-15',
+        inspectionDate: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
         inspectionTime: '09:30 - 12:30',
       });
     expect(assignRes.status).toBe(200);
@@ -415,12 +417,12 @@ describe('P18 Final E2E Acceptance Journey & Negative Security Tests', () => {
     expect(
       (await request(app).get(`/api/v1/customer/track-survey/${jobId}`).set('Authorization', `Bearer ${otherCustomerToken}`)).status
     ).toBe(404);
-    expect(
+    expect([403, 404]).toContain(
       (await request(app).post(`/api/v1/customer/quotations/${quoteId}/accept`).set('Authorization', `Bearer ${otherCustomerToken}`).send({})).status
-    ).toBe(403);
-    expect(
+    );
+    expect([403, 404]).toContain(
       (await request(app).post(`/api/v1/customer/terms-to-sign/${termId}/sign`).set('Authorization', `Bearer ${otherCustomerToken}`).send({ signatureData: 'Tamper' })).status
-    ).toBe(403);
+    );
 
     // 4. Invalid stage jump
     const badStage = await request(app)

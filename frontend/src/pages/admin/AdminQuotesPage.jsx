@@ -1162,16 +1162,16 @@ export const AdminQuotesPage = () => {
 
   // Financial KPI Summaries
   const totalSettledRevenue = useMemo(() => {
-    return displayQuotes.filter((q) => q.status === 'Paid').reduce((acc, q) => acc + q.totalAmount, 0);
+    return displayQuotes.filter((q) => q.status === 'Paid').reduce((acc, q) => acc + (Number(q.totalAmount) || 0), 0);
   }, [displayQuotes]);
 
   const totalOutstanding = useMemo(() => {
-    return displayQuotes.filter((q) => q.status !== 'Paid').reduce((acc, q) => acc + q.totalAmount, 0);
+    return displayQuotes.filter((q) => q.status !== 'Paid').reduce((acc, q) => acc + (Number(q.totalAmount) || 0), 0);
   }, [displayQuotes]);
 
   const averageQuoteFee = useMemo(() => {
     if (displayQuotes.length === 0) return 0;
-    const total = displayQuotes.reduce((acc, q) => acc + q.totalAmount, 0);
+    const total = displayQuotes.reduce((acc, q) => acc + (Number(q.totalAmount) || 0), 0);
     return total / displayQuotes.length;
   }, [displayQuotes]);
 

@@ -443,7 +443,7 @@ export const executeDigitalSignature = async (req, res, next) => {
         jobReference: resolvedJobRef,
         summary: `Client signed RICS Terms of Engagement for ${resolvedProperty} (Ref: ${resolvedJobRef}).`,
         link: '/admin/terms',
-      }).catch(async (err) => {
+      }, { skipEmail: true }).catch(async (err) => {
         console.error('[Admin Terms Signed Notification error]:', err.message);
         const targetJobId = term?.jobId || updatedTerm?.jobId;
         if (targetJobId) {

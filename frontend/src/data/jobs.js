@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { api, hasAuthToken } from '../api/apiClient';
 
 // UK standard date normalizer (DD/MM/YYYY)
 export const normalizeToUKDate = (dateVal) => {
@@ -133,12 +134,9 @@ export const useJobs = () => {
     window.addEventListener('propertygroup_jobs_updated', onUpdate);
 
     // Hydrate from backend API if in-memory store is empty and user is authenticated
-    const token = localStorage.getItem('property_group_auth_token');
-    if (token && memoryJobs.length === 0) {
-      fetch('/api/v1/survey-jobs', {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-        .then((r) => (r.ok ? r.json() : null))
+    if (hasAuthToken() && memoryJobs.length === 0) {
+      api
+        .get('/survey-jobs')
         .then((res) => {
           const raw = res?.data?.jobs || res?.jobs || [];
           if (Array.isArray(raw) && raw.length > 0 && memoryJobs.length === 0) {
@@ -237,28 +235,23 @@ export const useJobs = () => {
       return next;
     });
 
-    const token = localStorage.getItem('property_group_auth_token');
+    const hasToken = hasAuthToken();
     const VALID_STAGES = ['ENQUIRY', 'QUOTE_ISSUED', 'QUOTE_ACCEPTED', 'TERMS_SIGNED', 'PAID', 'BOOKED', 'INSPECTED', 'DRAFTING', 'QA_REVIEW', 'COMPLETE'];
-    if (token && !updates._skipBackendSync && (updates.stage || updates.status)) {
+    if (hasToken && !updates._skipBackendSync && (updates.stage || updates.status)) {
       let stageName = (updates.stage || updates.status || '').toUpperCase().replace(/\s+/g, '_');
       if (stageName === 'PREPARING_REPORT') stageName = 'DRAFTING';
       if (stageName === 'ACCEPTED') stageName = 'QUOTE_ACCEPTED';
       if (stageName === 'QUOTE') stageName = 'QUOTE_ISSUED';
       if (['COMPLETED', 'DELIVERED'].includes(stageName)) stageName = 'COMPLETE';
       if (VALID_STAGES.includes(stageName)) {
-        fetch(`/api/v1/survey-jobs/${id}/stage`, {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
+        api
+          .patch(`/survey-jobs/${id}/stage`, {
             newStage: stageName,
             reason: updates.reason || 'Status updated via UI',
-          }),
-        }).catch((err) => {
-          console.warn('Failed to sync job stage update:', err);
-        });
+          })
+          .catch((err) => {
+            console.warn('Failed to sync job stage update:', err);
+          });
       }
     }
     const rawDateCandidate = String(updates.inspectionDate || updates.date || '').trim();
@@ -268,26 +261,21 @@ export const useJobs = () => {
       !rawDateCandidate.toLowerCase().includes('tbd') &&
       !rawDateCandidate.toLowerCase().includes('pending')
     );
-    if (token && !updates._skipBackendSync && hasRealDate) {
+    if (hasToken && !updates._skipBackendSync && hasRealDate) {
       let numericSurveyorId = updates.surveyorId;
       if (typeof numericSurveyorId === 'string') {
         numericSurveyorId = parseInt(numericSurveyorId.replace('srv-', ''), 10) || undefined;
       }
-      fetch(`/api/v1/survey-jobs/${id}/reschedule`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
+      api
+        .patch(`/survey-jobs/${id}/reschedule`, {
           inspectionDate: rawDateCandidate,
           inspectionTime: updates.inspectionTime || (updates.timeSlot && !String(updates.timeSlot).toLowerCase().includes('tbd') ? updates.timeSlot : undefined),
           ...(numericSurveyorId ? { surveyorId: numericSurveyorId } : {}),
           reason: updates.rescheduleReason || updates.reason || 'Rescheduled via UI',
-        }),
-      }).catch((err) => {
-        console.warn('Failed to sync job reschedule:', err);
-      });
+        })
+        .catch((err) => {
+          console.warn('Failed to sync job reschedule:', err);
+        });
     }
   }, [setJobs]);
 
@@ -300,15 +288,9 @@ export const useJobs = () => {
       });
       return [newJob, ...filtered];
     });
-    const token = localStorage.getItem('property_group_auth_token');
-    if (token && newJob._syncBackend) {
-      fetch('/api/v1/survey-jobs', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
+    if (hasAuthToken() && newJob._syncBackend) {
+      api
+        .post('/survey-jobs', {
           serviceType: newJob.surveyType || 'RICS Level 2 Home Survey',
           propertyAddress: newJob.property || newJob.propertyAddress || newJob.location || '',
           postcode: newJob.postcode || '',
@@ -317,10 +299,10 @@ export const useJobs = () => {
           clientPhone: newJob.customerPhone || newJob.clientPhone || '',
           baseFee: Number(newJob.quote?.baseFee || newJob.baseFee || 0),
           stage: newJob.timelineStep >= 5 ? 'PAID' : newJob.timelineStep === 4 ? 'QUOTE_ACCEPTED' : 'QUOTE_ISSUED',
-        }),
-      }).catch((err) => {
-        console.warn('Failed to sync new job creation:', err);
-      });
+        })
+        .catch((err) => {
+          console.warn('Failed to sync new job creation:', err);
+        });
     }
   }, [setJobs]);
 
