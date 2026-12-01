@@ -92,6 +92,14 @@ const verifyAdminSecondFactor = async (user, { totpCode, backupCode, ipAddress }
   return false;
 };
 
+// Per-email cooldown for resending portal activation emails (10 minutes)
+const ACTIVATION_RESEND_COOLDOWN_MS = 10 * 60 * 1000;
+const activationResendTimestamps = new Map();
+
+export const resetActivationResendCooldownForTests = () => {
+  activationResendTimestamps.clear();
+};
+
 export const register = async (req, res, next) => {
   try {
     const { name, email, password, phone } = req.body;
@@ -108,6 +116,10 @@ export const register = async (req, res, next) => {
     validatePasswordPolicy(cleanPassword);
 
     const cleanEmail = email.toLowerCase().trim();
+    // Always perform password hashing before branching so response timing does not reveal email existence
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(cleanPassword, salt);
+
     const existingUser = await prisma.user.findUnique({
       where: { email: cleanEmail },
     });
@@ -115,31 +127,27 @@ export const register = async (req, res, next) => {
     const genericMsg = 'If this email can be registered, check your inbox';
 
     if (existingUser) {
-      // Never overwrite ACTIVE or non-CUSTOMER accounts and never return a token.
-      // If an unverified PENDING customer from a lead exists, save their chosen password and dispatch activation email.
+      // NEVER overwrite password, name, phone, or any field on existing users (including PENDING customers).
+      // Only resend the activation email (rate-limited per email to once per 10 minutes) for PENDING customers.
       if (existingUser.role === 'CUSTOMER' && existingUser.status === 'PENDING') {
-        try {
-          const salt = await bcrypt.genSalt(10);
-          const hashedPendingPassword = await bcrypt.hash(cleanPassword, salt);
-          await prisma.user.update({
-            where: { id: existingUser.id },
-            data: { password: hashedPendingPassword, name: existingUser.name || name.trim() },
-          });
-          const activationToken = generateActivationToken(existingUser);
-          await sendPortalActivationEmail({
-            to: cleanEmail,
-            clientName: existingUser.name || name.trim(),
-            activationToken,
-          });
-        } catch (emailErr) {
-          console.error('[register activation email error]:', emailErr.message);
+        const now = Date.now();
+        const lastSentAt = activationResendTimestamps.get(cleanEmail) || 0;
+        if (now - lastSentAt >= ACTIVATION_RESEND_COOLDOWN_MS) {
+          activationResendTimestamps.set(cleanEmail, now);
+          try {
+            const activationToken = generateActivationToken(existingUser);
+            await sendPortalActivationEmail({
+              to: cleanEmail,
+              clientName: existingUser.name || 'Valued Client',
+              activationToken,
+            });
+          } catch (emailErr) {
+            console.error('[register activation email error]:', emailErr.message);
+          }
         }
       }
       return ApiResponse.success(res, { pendingVerification: true }, genericMsg);
     }
-
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(cleanPassword, salt);
 
     const user = await prisma.user.create({
       data: {
@@ -157,10 +165,12 @@ export const register = async (req, res, next) => {
         role: true,
         phone: true,
         status: true,
+        tokenVersion: true,
         createdAt: true,
       },
     });
 
+    activationResendTimestamps.set(cleanEmail, Date.now());
     try {
       const activationToken = generateActivationToken(user);
       await sendPortalActivationEmail({
@@ -172,7 +182,7 @@ export const register = async (req, res, next) => {
       console.error('[register activation email error]:', emailErr.message);
     }
 
-    return ApiResponse.created(res, { pendingVerification: true }, genericMsg);
+    return ApiResponse.success(res, { pendingVerification: true }, genericMsg);
   } catch (error) {
     next(error);
   }
@@ -484,9 +494,10 @@ export const activatePortal = async (req, res, next) => {
     }
 
     const cleanPassword = typeof password === 'string' ? password.trim() : '';
-    if (cleanPassword) {
-      validatePasswordPolicy(cleanPassword);
+    if (!cleanPassword) {
+      throw ApiError.badRequest('Password is required to activate your account.');
     }
+    validatePasswordPolicy(cleanPassword);
 
     let payload;
     try {
@@ -516,22 +527,36 @@ export const activatePortal = async (req, res, next) => {
       throw ApiError.notFound('Customer account not found for this activation token.');
     }
 
-    if (!cleanPassword && !user.password) {
-      throw ApiError.badRequest('Password is required to activate your account.');
+    if (user.status !== 'PENDING') {
+      throw ApiError.badRequest('Activation link has already been used or account is already active.');
     }
 
-    let nextPassword = user.password;
-    if (cleanPassword) {
-      const salt = await bcrypt.genSalt(10);
-      nextPassword = await bcrypt.hash(cleanPassword, salt);
+    if (typeof payload.tokenVersion !== 'number' || payload.tokenVersion !== user.tokenVersion) {
+      throw ApiError.badRequest('Activation link has already been used or invalidated.');
     }
 
-    const updatedUser = await prisma.user.update({
-      where: { id: user.id },
+    const salt = await bcrypt.genSalt(10);
+    const nextPassword = await bcrypt.hash(cleanPassword, salt);
+
+    const updateResult = await prisma.user.updateMany({
+      where: {
+        id: user.id,
+        status: 'PENDING',
+        tokenVersion: payload.tokenVersion,
+      },
       data: {
         password: nextPassword,
         status: 'ACTIVE',
+        tokenVersion: { increment: 1 },
       },
+    });
+
+    if (updateResult.count === 0) {
+      throw ApiError.badRequest('Activation link has already been used.');
+    }
+
+    const updatedUser = await prisma.user.findUnique({
+      where: { id: user.id },
       select: {
         id: true,
         name: true,
