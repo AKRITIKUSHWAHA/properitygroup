@@ -6,21 +6,24 @@
 
 export function getApiBaseUrl() {
   const envUrl = import.meta.env.VITE_API_URL;
+  if (envUrl && /^https?:\/\//i.test(envUrl)) {
+    if (typeof window !== 'undefined') {
+      const hostname = window.location.hostname;
+      const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1';
+      if (isLocalhost || !envUrl.includes('localhost')) {
+        return envUrl.replace(/\/+$/, '');
+      }
+    } else {
+      return envUrl.replace(/\/+$/, '');
+    }
+  }
   if (typeof window !== 'undefined') {
     const hostname = window.location.hostname;
     const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1';
-    // When running in local development on localhost, route through Vite proxy (/api/v1) to permanently eliminate CORS
     if (isLocalhost) {
       return '/api/v1';
     }
-    // If running in production / live domain (njspropertygroup.com, netlify, etc.)
-    if (envUrl && /^https?:\/\//i.test(envUrl) && !envUrl.includes('localhost')) {
-      return envUrl.replace(/\/+$/, '');
-    }
     return 'https://njs-proprty-group-production.up.railway.app/api/v1';
-  }
-  if (envUrl && /^https?:\/\//i.test(envUrl)) {
-    return envUrl.replace(/\/+$/, '');
   }
   return '/api/v1';
 }
