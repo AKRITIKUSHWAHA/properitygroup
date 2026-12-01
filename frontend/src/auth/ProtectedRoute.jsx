@@ -44,40 +44,8 @@ export const ProtectedRoute = ({ allowedRoles = null, children }) => {
   const userRole = user.role;
   const isAdmin = userRole === 'super_admin' || userRole === 'admin';
 
-  // Super Admin / Admin has operational authority across system modules, gated by 2FA policy
+  // Super Admin / Admin has operational authority across system modules
   if (isAdmin) {
-    const path = location.pathname || '';
-    const policy = user.admin2faPolicy || 'REQUIRED';
-
-    if (policy === 'OFF') {
-      if (path.startsWith('/admin/2fa-')) {
-        return <Navigate to="/admin/dashboard" replace />;
-      }
-      return children ? children : <Outlet />;
-    }
-
-    if (!path.startsWith('/admin/2fa-')) {
-      if (policy === 'REQUIRED' && user.require2faSetup && !user.twoFactorEnabled) {
-        try {
-          if (!sessionStorage.getItem('njs_2fa_return_to')) {
-            sessionStorage.setItem('njs_2fa_return_to', `${path}${location.search || ''}`);
-          }
-        } catch {
-          // ignore
-        }
-        return <Navigate to="/admin/2fa-setup" replace />;
-      }
-      if (user.twoFactorEnabled && !user.twoFactorVerified) {
-        try {
-          if (!sessionStorage.getItem('njs_2fa_return_to')) {
-            sessionStorage.setItem('njs_2fa_return_to', `${path}${location.search || ''}`);
-          }
-        } catch {
-          // ignore
-        }
-        return <Navigate to="/admin/2fa-verify" replace />;
-      }
-    }
     return children ? children : <Outlet />;
   }
 

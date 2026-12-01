@@ -55,26 +55,6 @@ export const AppLayout = () => {
           {/* Sticky Top Bar */}
           <TopBar onToggleSidebar={() => setSidebarOpen((prev) => !prev)} />
 
-          {/* Persistent Security Warning Banner if Production runs with Admin 2FA OFF */}
-          {(user?.role === 'super_admin' || user?.role === 'admin') &&
-            (user?.adminLevel === 'OWNER' || !user?.adminLevel) &&
-            user?.isProduction &&
-            user?.admin2faPolicy === 'OFF' && (
-              <div
-                role="alert"
-                className="mx-3.5 sm:mx-5 lg:mx-6 xl:mx-8 mt-3 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-semibold flex flex-wrap items-center justify-between gap-2 max-w-7xl w-auto"
-              >
-                <span>Admin two-factor authentication is off</span>
-                <button
-                  type="button"
-                  onClick={() => navigate('/admin/settings')}
-                  className="underline font-bold text-[#0B1F4D] cursor-pointer"
-                >
-                  Review Security Settings
-                </button>
-              </div>
-            )}
-
           {/* Dynamic Page Content */}
           <main
             id="portal-main-content"

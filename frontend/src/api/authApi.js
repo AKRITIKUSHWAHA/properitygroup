@@ -28,28 +28,4 @@ export const authApi = {
   resetPassword: async (token, password) => {
     return api.post('/auth/reset-password', { token, password });
   },
-
-  get2faStatus: async () => {
-    return api.get('/auth/2fa/status');
-  },
-
-  setup2fa: async () => {
-    return api.post('/auth/2fa/setup');
-  },
-
-  verify2fa: async (code) => {
-    return api.post('/auth/2fa/verify', { code });
-  },
-
-  verify2faSession: async ({ code, backupCode }) => {
-    return api.post('/auth/2fa/verify-session', { code, backupCode });
-  },
-
-  regenerateBackupCodes: async () => {
-    return api.post('/auth/2fa/backup-codes');
-  },
-
-  disable2fa: async () => {
-    return api.post('/auth/2fa/disable');
-  },
 };

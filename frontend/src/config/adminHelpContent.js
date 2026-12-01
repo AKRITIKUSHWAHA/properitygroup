@@ -60,10 +60,10 @@ export const ADMIN_HELP_SECTIONS = {
   },
   users: {
     title: 'Admin Team & Users',
-    summary: 'Create individual staff accounts and manage mandatory 2FA.',
+    summary: 'Create individual staff accounts and manage roles and access.',
     steps: [
-      'OWNER can add STAFF admins, disable accounts, or reset another admin’s 2FA.',
-      'Every admin must set up an authenticator app (TOTP 2FA) on first login and save their 10 backup codes.',
+      'OWNER can add STAFF admins, disable accounts, or reactivate accounts.',
+      'All admin actions are recorded in the activity audit log.',
     ],
   },
   settings: {
