@@ -108,7 +108,21 @@ node scripts/cleanup_test_data.js --confirm  # Executes deletion after review
 
 ---
 
-## 8. Running Tests & Checks
+## 8. Production Release & Database Migrations
+1. **Always take a full `mysqldump` backup** before any production migration or release.
+2. **Pre-flight migration check** (also enforced in CI and `npm test`):
+   ```bash
+   cd backend && npm run check:migrations
+   ```
+3. **Apply pending migrations safely** in production:
+   ```bash
+   cd backend && npx prisma migrate deploy
+   ```
+4. **NEVER run** `npx prisma migrate dev`, `npx prisma migrate reset`, or `npx prisma db push --force-reset` against staging or production databases — they can drop tables or wipe live data.
+
+---
+
+## 9. Running Tests & Checks
 ```bash
 # Backend integration tests (Vitest + Supertest)
 cd backend && npm test

@@ -47,6 +47,7 @@ jobs:
           JWT_SECRET: ci_test_jwt_secret_minimum_32_characters_long
         run: |
           npm ci
+          node scripts/check_migrations.js
           npx prisma migrate deploy
           npm test
 
