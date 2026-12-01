@@ -12,7 +12,7 @@ import {
   renderTemplateStrict,
   stripAttachmentMentionWhenEmpty,
 } from '../services/twoStageEmailService.js';
-import { getResend } from '../services/emailService.js';
+import { getResend, getFrontendBaseUrl } from '../services/emailService.js';
 import { STORAGE_ROOT, ensureDir, toRelativeStoragePath } from '../utils/fileStorage.js';
 
 const SERVICE_SLUGS = ATTACHMENT_CATEGORIES.map((c) => c.slug);
@@ -94,7 +94,7 @@ export const testSendStageTemplate = async (req, res, next) => {
       propertyAddress: '10 High Street, Ealing, W5 2AA',
       service: cat.label,
       fee: '£660.00',
-      link: 'https://njspropertygroup.com/customer/my-quotations',
+      link: `${getFrontendBaseUrl()}/customer/my-quotations`,
       ...customVars,
     };
 

@@ -7,7 +7,7 @@ import { getLogoUrl, renderEmailLogoHtml } from '../utils/emailLogo.js';
 
 export { getLogoUrl, renderEmailLogoHtml };
 
-const getFrontendBaseUrl = () => {
+export const getFrontendBaseUrl = () => {
   const raw =
     process.env.FRONTEND_URL ||
     process.env.CLIENT_URL ||
