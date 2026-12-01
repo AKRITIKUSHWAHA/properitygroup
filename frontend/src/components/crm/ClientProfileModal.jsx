@@ -603,9 +603,8 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, 
                         ) : (
                           <option value="">Select staff member</option>
                         )}
-                        <option value="David Thorne MRICS">David Thorne MRICS (Surveyor)</option>
-                        <option value="Claire Bennet AssocRICS">Claire Bennet AssocRICS (Surveyor)</option>
-                        <option value="Oliver Hughes MRICS">Oliver Hughes MRICS (Surveyor)</option>
+                        <option value="NJS Operations Desk">NJS Operations Desk</option>
+                        <option value="Assigned Surveyor">Assigned Surveyor</option>
                       </select>
                     </div>
 
@@ -841,8 +840,8 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, 
                         ) : (
                           <option value="">Select handler</option>
                         )}
-                        <option value="David Thorne MRICS">David Thorne MRICS (Head Surveyor)</option>
-                        <option value="Claire Bennet AssocRICS">Claire Bennet AssocRICS (Surveyor)</option>
+                        <option value="NJS Operations Desk">NJS Operations Desk</option>
+                        <option value="Assigned Surveyor">Assigned Surveyor</option>
                       </select>
                     </div>
                   </div>

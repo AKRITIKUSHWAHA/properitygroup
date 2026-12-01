@@ -6,10 +6,9 @@ import { dispatchAutoQuoteForLead } from '../../services/autoQuoteService';
 import { useAuth } from '../../auth/AuthContext';
 
 const STAFF_OWNERS = [
-  'Sarah Jenkins',
-  'David Thorne MRICS',
-  'Jonathan Cross FRICS',
-  'Claire Bennet AssocRICS',
+  'NJS Operations Desk',
+  'Admin Bookings',
+  'Assigned Chartered Surveyor',
 ];
 
 const SURVEY_TYPES = [

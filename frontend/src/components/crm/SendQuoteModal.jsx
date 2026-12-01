@@ -183,7 +183,7 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
         clientPhone: targetPhone,
         clientAddress: `${targetAddress}, ${lead?.location || ''}`,
         direction: 'Outbound',
-        staff: 'Sarah Jenkins',
+        staff: 'NJS Operations Desk',
         duration: '3 mins',
         subject: `Quotation Sent (${quoteRef})`,
         notes: `Dispatched formal fee proposal of £${totalAmount.toFixed(2)} inc. VAT for ${surveyType} at ${targetAddress}. Lead marked as Quoted. Quote ref: ${quoteRef}.`,

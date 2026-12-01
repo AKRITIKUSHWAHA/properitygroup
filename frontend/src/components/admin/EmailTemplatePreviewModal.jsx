@@ -49,12 +49,12 @@ export const EmailTemplatePreviewModal = ({
 
   // Realistic UK specimen data for live email preview
   const specimenData = {
-    customer: 'Emma Watson',
-    customerName: 'Emma Watson',
-    clientName: 'Emma Watson',
-    customerEmail: 'customer@demo.com',
-    property: '14 Mayfair Gate, Mayfair, London W1K 2PB',
-    propertyAddress: '14 Mayfair Gate, Mayfair, London W1K 2PB',
+    customer: 'Sample Client',
+    customerName: 'Sample Client',
+    clientName: 'Sample Client',
+    customerEmail: 'client@example.com',
+    property: '14 High Street, London W1K 2PB',
+    propertyAddress: '14 High Street, London W1K 2PB',
     surveyType: 'RICS Level 2 Home Survey',
     serviceName: 'RICS Level 2 Home Survey',
     quoteTotal: '650.00',
@@ -62,7 +62,7 @@ export const EmailTemplatePreviewModal = ({
     price: '650.00',
     jobNo: 'JOB-2026-080',
     reference: 'JOB-2026-080',
-    surveyor: 'David Thorne MRICS',
+    surveyor: 'NJS Chartered Surveyor',
     surveyorName: 'David Thorne MRICS',
     date: 'Wednesday, 28 October 2026',
     inspectionDate: 'Wednesday, 28 October 2026',
@@ -296,7 +296,7 @@ export const EmailTemplatePreviewModal = ({
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
                     <span className="ml-2 font-mono text-[11px] text-slate-500">Customer Mailbox Preview</span>
                   </div>
-                  <span className="text-[11px] text-slate-400">Recipient: customer@demo.com</span>
+                  <span className="text-[11px] text-slate-400">Recipient: client@example.com</span>
                 </div>
 
                 <div className="p-4 space-y-2 border-b border-slate-100 text-xs">
@@ -307,7 +307,7 @@ export const EmailTemplatePreviewModal = ({
                   </div>
                   <div className="flex items-center gap-2 text-slate-700">
                     <span className="w-16 text-slate-400 font-semibold">To:</span>
-                    <span>Emma Watson &lt;customer@demo.com&gt;</span>
+                    <span>Sample Client &lt;client@example.com&gt;</span>
                   </div>
                   <div className="flex items-center gap-2 text-slate-700">
                     <span className="w-16 text-slate-400 font-semibold">Subject:</span>

@@ -722,12 +722,8 @@ export const softDeleteQuote = async (req, res, next) => {
       );
     }
 
-    const deleted = await prisma.quote.update({
+    await prisma.quote.delete({
       where: { id: quote.id },
-      data: {
-        deletedAt: new Date(),
-        deletedById: req.user?.id || null,
-      },
     });
 
     if (quote.leadId) {
@@ -750,15 +746,15 @@ export const softDeleteQuote = async (req, res, next) => {
       data: {
         jobId: quote.jobId || null,
         userId: req.user?.id || null,
-        action: 'QUOTE_SOFT_DELETED',
-        details: `Admin ${req.user?.name || 'Admin'} soft-deleted quotation ${quote.reference}.`,
+        action: 'QUOTE_HARD_DELETED',
+        details: `Admin ${req.user?.name || 'Admin'} permanently deleted quotation ${quote.reference}.`,
       },
     });
 
     return ApiResponse.success(
       res,
-      { quoteId: deleted.id, deletedAt: deleted.deletedAt },
-      'Quotation deleted (soft-deleted and recoverable)'
+      { quoteId: quote.id, hardDeleted: true },
+      'Quotation permanently deleted'
     );
   } catch (error) {
     next(error);

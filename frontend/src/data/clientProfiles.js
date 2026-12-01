@@ -30,7 +30,7 @@ export function useClientProfiles() {
         id: `CALL-${Date.now().toString().slice(-4)}`,
         timestamp: callData.timestamp || new Date().toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
         direction: callData.direction || 'Inbound',
-        staff: callData.staff || 'Sarah Jenkins',
+        staff: callData.staff || 'NJS Operations Desk',
         duration: callData.duration || '5 mins',
         subject: callData.subject || 'Telephone Inquiry',
         notes: callData.notes || '',
@@ -72,7 +72,7 @@ export function useClientProfiles() {
         status: complaintData.status || 'Open',
         subject: complaintData.subject || 'Client Complaint',
         description: complaintData.description || '',
-        assignedTo: complaintData.assignedTo || 'Sarah Jenkins',
+        assignedTo: complaintData.assignedTo || 'NJS Operations Desk',
         resolvedAt: null,
         resolutionNotes: null,
       };

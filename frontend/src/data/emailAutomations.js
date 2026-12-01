@@ -344,7 +344,7 @@ export const useEmailAutomations = () => {
 
     const resolvedSubject = renderTemplate(automation.subject, jobData);
     const resolvedBody = renderTemplate(automation.templateBody, jobData);
-    const recipientEmail = jobData.customerEmail || 'customer@demo.com';
+    const recipientEmail = jobData.customerEmail || '';
     const now = new Date();
     const formattedDate = `${now.toLocaleDateString('en-GB')}, ${now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
 

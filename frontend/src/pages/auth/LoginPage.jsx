@@ -21,7 +21,7 @@ export const ROLES_CONFIG = {
   customer: {
     id: 'customer',
     roleKey: 'customer',
-    defaultEmail: 'customer@demo.com',
+    defaultEmail: '',
     label: 'Customer',
     badge: 'Customer Self-Service',
     badgeIcon: User,

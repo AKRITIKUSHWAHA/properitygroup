@@ -370,7 +370,7 @@ export const AdminQuotesPage = () => {
             q.lead?.clientEmail ||
             inv?.clientEmail ||
             parsedInclusions.clientEmail ||
-            'customer@demo.com';
+            '';
           const clientName = resolveQuoteClientName(
             q.job?.clientName || q.lead?.clientName || inv?.clientName || parsedInclusions.client || q.client,
             clientEmail
