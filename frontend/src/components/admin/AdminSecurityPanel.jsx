@@ -1,22 +1,32 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { History, LogOut, ShieldCheck, UserPlus, UserX, RefreshCw } from 'lucide-react';
+import { History, KeyRound, LogOut, ShieldCheck, UserPlus, UserX, RefreshCw } from 'lucide-react';
 import { api, setAuthToken } from '../../api/apiClient';
+import { useAuth } from '../../auth/AuthContext';
 import { useToast } from '../ToastContext';
 
 export const AdminSecurityPanel = () => {
+  const { user, refresh2faPolicy } = useAuth();
   const { addToast } = useToast();
+  const isOwner = user?.adminLevel === 'OWNER' || !user?.adminLevel;
   const [admins, setAdmins] = useState([]);
   const [logs, setLogs] = useState([]);
   const [actionFilter, setActionFilter] = useState('');
   const [inviteName, setInviteName] = useState('');
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteLevel, setInviteLevel] = useState('STAFF');
+  const [twoFaPolicy, setTwoFaPolicy] = useState(user?.admin2faPolicy || 'REQUIRED');
+  const [selectedPolicy, setSelectedPolicy] = useState(user?.admin2faPolicy || 'REQUIRED');
+  const [policySource, setPolicySource] = useState('default');
+  const [isProdEnv, setIsProdEnv] = useState(false);
+  const [ownerPassword, setOwnerPassword] = useState('');
+  const [savingPolicy, setSavingPolicy] = useState(false);
 
   const loadData = useCallback(async () => {
     try {
-      const [usersRes, logsRes] = await Promise.allSettled([
+      const [usersRes, logsRes, policyRes] = await Promise.allSettled([
         api.get('/users-and-roles'),
         api.get(`/users-and-roles/activity-logs${actionFilter ? `?action=${encodeURIComponent(actionFilter)}` : ''}`),
+        api.get('/users-and-roles/2fa-policy'),
       ]);
       if (usersRes.status === 'fulfilled') {
         const all = usersRes.value?.data?.users || usersRes.value?.users || [];
@@ -24,6 +34,15 @@ export const AdminSecurityPanel = () => {
       }
       if (logsRes.status === 'fulfilled') {
         setLogs(logsRes.value?.data?.logs || logsRes.value?.logs || []);
+      }
+      if (policyRes.status === 'fulfilled') {
+        const p = policyRes.value?.data || policyRes.value;
+        if (p?.policy) {
+          setTwoFaPolicy(p.policy);
+          setSelectedPolicy(p.policy);
+          setPolicySource(p.policySource || p.source || 'default');
+          setIsProdEnv(Boolean(p.isProduction));
+        }
       }
     } catch {
       // ignore
@@ -92,6 +111,92 @@ export const AdminSecurityPanel = () => {
         </button>
       </div>
 
+      {/* Admin 2FA Policy (OWNER only to change, password confirmed) */}
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!isOwner) return;
+          setSavingPolicy(true);
+          try {
+            const res = await api.put('/users-and-roles/2fa-policy', {
+              policy: selectedPolicy,
+              password: ownerPassword,
+            });
+            const data = res?.data || res;
+            const nextPol = data?.policy || selectedPolicy;
+            setTwoFaPolicy(nextPol);
+            setOwnerPassword('');
+            refresh2faPolicy(nextPol);
+            addToast({
+              type: 'success',
+              title: '2FA Policy Updated',
+              message: `Admin 2FA policy set to ${nextPol}.`,
+            });
+            await loadData();
+          } catch (err) {
+            addToast({
+              type: 'error',
+              title: 'Policy Update Failed',
+              message: err?.message || 'Failed to update Admin 2FA policy.',
+            });
+          } finally {
+            setSavingPolicy(false);
+          }
+        }}
+        className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="text-xs font-extrabold text-[#0B1F4D]">
+              Admin Two-Factor Authentication Policy
+            </div>
+            <p className="text-[11px] text-slate-500">
+              Current effective policy: <strong>{twoFaPolicy}</strong> ({policySource}). Applies to ADMIN accounts only; Customer and Surveyor logins are unchanged.
+            </p>
+          </div>
+          {twoFaPolicy === 'OFF' && isProdEnv && (
+            <span className="px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-bold">
+              Admin two-factor authentication is off
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Policy Mode</label>
+            <select
+              disabled={!isOwner}
+              value={selectedPolicy}
+              onChange={(e) => setSelectedPolicy(e.target.value)}
+              className="w-full px-3 py-2 text-xs border rounded-lg bg-white disabled:opacity-60"
+            >
+              <option value="OFF">OFF — Password only (no 2FA prompts)</option>
+              <option value="OPTIONAL">OPTIONAL — Admin can enable in Profile</option>
+              <option value="REQUIRED">REQUIRED — Mandatory for all Admins</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Confirm Owner Password</label>
+            <input
+              type="password"
+              disabled={!isOwner}
+              placeholder="Re-enter your password"
+              value={ownerPassword}
+              onChange={(e) => setOwnerPassword(e.target.value)}
+              className="w-full px-3 py-2 text-xs border rounded-lg bg-white disabled:opacity-60"
+              required
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={!isOwner || savingPolicy || !ownerPassword}
+            className="w-full sm:w-auto px-4 py-2 rounded-lg bg-[#0B1F4D] hover:bg-[#162E6E] disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+          >
+            {savingPolicy ? 'Saving...' : 'Save 2FA Policy'}
+          </button>
+        </div>
+      </form>
+
       {/* Invite Admin */}
       <form onSubmit={handleInvite} className="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 items-end">
         <input
@@ -144,6 +249,13 @@ export const AdminSecurityPanel = () => {
               </span>
             </div>
             <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => handleAction(`/users-and-roles/admin-team/${a.id}/reset-2fa`, '2FA reset for admin')}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+              >
+                <KeyRound className="w-3 h-3" /> Reset 2FA
+              </button>
               {a.status === 'ACTIVE' ? (
                 <button
                   type="button"

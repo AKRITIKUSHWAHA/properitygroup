@@ -1,11 +1,14 @@
 import React, { useState, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { User, Mail, Phone, Building2, Shield, Calendar, Save, Check, Camera, Trash2, UploadCloud } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import { useToast } from '../../components/ToastContext';
 import { PageHeader } from '../../components/PageHeader';
+import { authApi } from '../../api/authApi';
 
 export const ProfilePage = () => {
-  const { user, updateProfile } = useAuth();
+  const { user, setUser, updateProfile } = useAuth();
+  const navigate = useNavigate();
   const { addToast } = useToast();
   const fileInputRef = useRef(null);
 
@@ -284,6 +287,44 @@ export const ProfilePage = () => {
               </button>
             </div>
           </form>
+
+          {(user?.role === 'super_admin' || user?.role === 'admin') && user?.admin2faPolicy !== 'OFF' && (
+            <div className="mt-6 pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h4 className="text-xs font-extrabold text-[#0B1F4D]">Two-Factor Authentication (2FA)</h4>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Status: <strong>{user?.twoFactorEnabled ? 'Enabled' : 'Not enabled'}</strong> (Policy: {user?.admin2faPolicy || 'REQUIRED'})
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                {!user?.twoFactorEnabled ? (
+                  <button
+                    type="button"
+                    onClick={() => navigate('/admin/2fa-setup')}
+                    className="px-3.5 py-2 rounded-xl bg-[#0B1F4D] text-white text-xs font-bold hover:bg-[#162E6E] cursor-pointer"
+                  >
+                    Enable 2FA
+                  </button>
+                ) : user?.admin2faPolicy === 'OPTIONAL' ? (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await authApi.disable2fa();
+                        setUser((prev) => (prev ? { ...prev, twoFactorEnabled: false, twoFactorVerified: false } : prev));
+                        addToast({ type: 'success', title: '2FA Disabled', message: 'Two-factor authentication disabled for your account.' });
+                      } catch (err) {
+                        addToast({ type: 'error', title: 'Error', message: err?.message || 'Failed to disable 2FA.' });
+                      }
+                    }}
+                    className="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold hover:bg-rose-100 cursor-pointer"
+                  >
+                    Disable 2FA
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

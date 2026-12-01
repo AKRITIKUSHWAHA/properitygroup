@@ -61,6 +61,8 @@ const ChangePasswordPage = lazyNamed(() => import('./pages/profile/ChangePasswor
 
 // Super Admin Pages (Lazy loaded)
 const AdminDashboardPage = lazyNamed(() => import('./pages/admin/AdminDashboardPage'), 'AdminDashboardPage');
+const Admin2faSetupPage = lazyNamed(() => import('./pages/admin/Admin2faSetupPage'), 'Admin2faSetupPage');
+const Admin2faVerifyPage = lazyNamed(() => import('./pages/admin/Admin2faVerifyPage'), 'Admin2faVerifyPage');
 const AdminUsersPage = lazyNamed(() => import('./pages/admin/AdminUsersPage'), 'AdminUsersPage');
 const AdminCompaniesPage = lazyNamed(() => import('./pages/admin/AdminCompaniesPage'), 'AdminCompaniesPage');
 const AdminSurveyorsPage = lazyNamed(() => import('./pages/admin/AdminSurveyorsPage'), 'AdminSurveyorsPage');
@@ -259,6 +261,12 @@ function AppRoutes() {
         {/* 4. Error Routes */}
         <Route path="/403" element={<Forbidden403Page />} />
         <Route path="/404" element={<NotFound404Page />} />
+
+        {/* 4b. Admin 2FA Gate Routes (outside AppLayout so admin APIs do not fire pre-2FA) */}
+        <Route element={<ProtectedRoute allowedRoles={['super_admin', 'admin']} />}>
+          <Route path="/admin/2fa-setup" element={<Admin2faSetupPage />} />
+          <Route path="/admin/2fa-verify" element={<Admin2faVerifyPage />} />
+        </Route>
 
         {/* 5. Authenticated Application Shell */}
         <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>

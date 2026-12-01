@@ -63,6 +63,37 @@ export const AuthProvider = ({ children }) => {
 
     window.addEventListener('njs_auth_expired', handleAuthExpired);
 
+    const handle2faRequired = (event) => {
+      const code = event?.detail?.code;
+      const returnTo = event?.detail?.returnTo || '';
+      if (returnTo && !returnTo.includes('/admin/2fa-') && !returnTo.includes('/login')) {
+        try {
+          sessionStorage.setItem('njs_2fa_return_to', returnTo);
+        } catch {
+          // ignore
+        }
+      }
+      setUser((prev) => {
+        if (!prev) return prev;
+        const next = {
+          ...prev,
+          require2faSetup: code === 'TWO_FACTOR_SETUP_REQUIRED',
+          twoFactorVerified: false,
+        };
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+      const target = code === 'TWO_FACTOR_SETUP_REQUIRED' ? '/admin/2fa-setup' : '/admin/2fa-verify';
+      if (window.location.pathname !== target) {
+        navigate(target, { replace: true });
+      }
+    };
+    window.addEventListener('njs_admin_2fa_required', handle2faRequired);
+
     const token = localStorage.getItem(AUTH_TOKEN_KEY);
     if (token) {
       authApi.getMe()
@@ -77,6 +108,11 @@ export const AuthProvider = ({ children }) => {
               name: backendUser.name,
               role: mappedRole,
               adminLevel: backendUser.adminLevel || 'OWNER',
+              require2faSetup: Boolean(backendUser.require2faSetup && !backendUser.twoFactorEnabled),
+              twoFactorEnabled: Boolean(backendUser.twoFactorEnabled),
+              twoFactorVerified: Boolean(backendUser.twoFactorVerified),
+              admin2faPolicy: backendUser.admin2faPolicy || 'REQUIRED',
+              isProduction: Boolean(backendUser.isProduction),
               roleLabel:
                 mappedRole === 'super_admin'
                   ? 'Admin'
@@ -104,6 +140,7 @@ export const AuthProvider = ({ children }) => {
 
     return () => {
       window.removeEventListener('njs_auth_expired', handleAuthExpired);
+      window.removeEventListener('njs_admin_2fa_required', handle2faRequired);
     };
   }, [navigate]);
 
@@ -211,6 +248,11 @@ export const AuthProvider = ({ children }) => {
       name: backendUser.name,
       role: mappedRole,
       adminLevel: backendUser.adminLevel || 'OWNER',
+      require2faSetup: Boolean(backendUser.require2faSetup && !backendUser.twoFactorEnabled),
+      twoFactorEnabled: Boolean(backendUser.twoFactorEnabled),
+      twoFactorVerified: Boolean(backendUser.twoFactorVerified),
+      admin2faPolicy: backendUser.admin2faPolicy || 'REQUIRED',
+      isProduction: Boolean(backendUser.isProduction),
       roleLabel:
         mappedRole === 'super_admin'
           ? 'Admin'
@@ -296,9 +338,59 @@ export const AuthProvider = ({ children }) => {
 
     const destination = isTargetAllowed ? redirectTo : defaultRolePath;
 
+    if ((matchedUser.role === 'super_admin' || matchedUser.role === 'admin') && matchedUser.admin2faPolicy !== 'OFF') {
+      if (matchedUser.admin2faPolicy === 'REQUIRED' && matchedUser.require2faSetup && !matchedUser.twoFactorEnabled) {
+        try {
+          sessionStorage.setItem('njs_2fa_return_to', destination);
+        } catch {
+          // ignore
+        }
+        navigate('/admin/2fa-setup', { replace: true });
+        return matchedUser;
+      }
+      if (matchedUser.twoFactorEnabled && !matchedUser.twoFactorVerified) {
+        try {
+          sessionStorage.setItem('njs_2fa_return_to', destination);
+        } catch {
+          // ignore
+        }
+        navigate('/admin/2fa-verify', { replace: true });
+        return matchedUser;
+      }
+    }
+
     navigate(destination, { replace: true });
     return matchedUser;
   };
+
+  const complete2faSession = useCallback(({ token, user: updatedBackendUser }) => {
+    if (token) {
+      localStorage.setItem(AUTH_TOKEN_KEY, token);
+    }
+    setUser((prev) => {
+      const next = {
+        ...(prev || {}),
+        ...(updatedBackendUser
+          ? {
+              id: `usr_${updatedBackendUser.id}`,
+              email: updatedBackendUser.email,
+              name: updatedBackendUser.name,
+              adminLevel: updatedBackendUser.adminLevel || prev?.adminLevel || 'OWNER',
+            }
+          : {}),
+        ...(token ? { token } : {}),
+        require2faSetup: false,
+        twoFactorEnabled: true,
+        twoFactorVerified: true,
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
 
   // Customer registration
   const registerCustomer = async ({
@@ -405,6 +497,11 @@ export const AuthProvider = ({ children }) => {
     }
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(AUTH_TOKEN_KEY);
+    try {
+      sessionStorage.removeItem('njs_2fa_return_to');
+    } catch {
+      // ignore
+    }
     setUser(null);
     addToast({
       type: 'info',
@@ -453,6 +550,19 @@ export const AuthProvider = ({ children }) => {
     [user]
   );
 
+  const refresh2faPolicy = useCallback((nextPolicy) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, admin2faPolicy: nextPolicy };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+
   return (
     <AuthContext.Provider
       value={{
@@ -469,6 +579,8 @@ export const AuthProvider = ({ children }) => {
         switchRole,
         hasRole,
         getRoleDashboard,
+        complete2faSession,
+        refresh2faPolicy,
       }}
     >
       {children}
