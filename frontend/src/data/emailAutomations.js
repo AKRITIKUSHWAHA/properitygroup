@@ -109,7 +109,7 @@ Phone: 0333 305 2777 • Email: info@njspropertygroup.com`,
     stepName: 'Paid',
     stageLabel: 'Stage 4: Payment Cleared',
     title: 'Payment Receipt & Client Onboarding Welcome Pack',
-    triggerEvent: 'When client payment settles via Stripe or bank transfer',
+    triggerEvent: 'When client payment settles via Bank Transfer (BACS)',
     active: true,
     category: 'Pre-Inspection',
     subject: 'Payment Confirmed & Welcome Pack: {{property_address}}',
@@ -122,15 +122,14 @@ Payment Breakdown:
 • Inspected Property: {{property_address}}
 • Service: {{survey_type}}
 • Amount Settled: £{{quote_total}}
-• Payment Method: Online Secure Gateway (Stripe)
-• VAT Registration: GB 892 4192 10
+• Payment Method: Bank Transfer (BACS)
 
-Your official VAT receipt is available in your Client Portal. Please proceed to digitally review and execute your RICS Terms of Engagement:
+Your official receipt is available in your Client Portal. Please proceed to digitally review and execute your RICS Terms of Engagement:
 {{action_link}}
 
 Kind regards,
 Finance & Accounts Department | NJS Property Group`,
-    tags: ['VAT Receipt', 'Payment Cleared', 'Stripe', 'HMRC 20%'],
+    tags: ['VAT Receipt', 'Payment Cleared', 'BACS', 'HMRC 20%'],
   },
   {
     id: 'step-3',

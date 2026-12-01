@@ -56,3 +56,10 @@ njs-proprty-group/
 backend/backups/
 
 backend/data/private_*
+
+# Additional build, coverage & database dump ignores
+frontend/dist/
+coverage/
+*.dump
+/*.sql
+backend/*.sql

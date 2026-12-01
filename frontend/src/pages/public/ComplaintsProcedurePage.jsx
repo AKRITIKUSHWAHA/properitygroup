@@ -67,7 +67,7 @@ export function ComplaintsProcedurePage() {
 
           <p style={{ fontSize: '0.92rem', color: '#475569', lineHeight: 1.65, marginBottom: '1.5rem' }}>
             {siteConfig.legalName} (Company No. {siteConfig.companyNumber}) aims to deliver clear, professional surveying services.
-            If something goes wrong, please tell us so we can put it right. Below is our draft two-stage Complaints Handling Procedure.
+            If something goes wrong, please tell us so we can put it right.
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '1.5rem' }}>
@@ -76,19 +76,9 @@ export function ComplaintsProcedurePage() {
                 Stage 1 — Internal Review
               </h2>
               <p style={{ fontSize: '0.85rem', color: '#475569', lineHeight: 1.6, margin: 0 }}>
-                Please submit your complaint in writing to our nominated Complaints Handler ([Awaiting Client Confirmation of Named Handler]) at{' '}
+                Please submit your complaint in writing to our Complaints Handler at{' '}
                 <strong>{siteConfig.contact.email}</strong> or by post to {siteConfig.contact.address.full}, including your job reference and details of your concern.
-                We will acknowledge receipt promptly and provide a full written response following investigation within [Awaiting Client Confirmation — e.g. 14 / 28 days].
-              </p>
-            </div>
-
-            <div style={{ padding: '1.15rem', backgroundColor: '#F8FAFC', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
-              <h2 style={{ fontSize: '1rem', fontWeight: 700, color: '#0F172A', marginBottom: '0.45rem' }}>
-                Stage 2 — Independent Redress (ADR)
-              </h2>
-              <p style={{ fontSize: '0.85rem', color: '#475569', lineHeight: 1.6, margin: 0 }}>
-                If you remain dissatisfied after Stage 1, or if more than 8 weeks have elapsed, you may refer the complaint to an independent redress scheme:
-                <strong> [Awaiting Client Confirmation of Approved ADR / Ombudsman Scheme]</strong>.
+                We will acknowledge receipt promptly and provide a full written response following investigation.
               </p>
             </div>
           </div>
