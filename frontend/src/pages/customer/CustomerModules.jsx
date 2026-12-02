@@ -254,7 +254,7 @@ export const CustomerTermsPage = () => {
 
   const regUser = {};
 
-  const leadTotal = userLead?.estimatedValue ? parseFloat(userLead.estimatedValue.replace(/[^0-9.]/g, '')) : null;
+  const leadTotal = userLead?.estimatedValue ? parseFloat(String(userLead.estimatedValue).replace(/[^0-9.]/g, '')) : null;
   const leadNet = leadTotal ? Math.round((leadTotal / 1.2) * 100) / 100 : null;
 
   // 3. Dynamic property and fee values (prioritize lead/quote real property over dummy 'Subject Property')

@@ -163,7 +163,9 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, 
             .reduce((sum, q) => sum + Number(q.totalAmount ?? q.totalFee ?? q.fee ?? 0), 0)
             .toFixed(2)}`
         : existingProfile?.totalSpent ||
-          (lead?.estimatedValue && !lead.estimatedValue.toLowerCase().includes('pending') ? lead.estimatedValue : '£0.00'),
+          (lead?.estimatedValue !== undefined && lead?.estimatedValue !== null && !String(lead.estimatedValue).toLowerCase().includes('pending')
+            ? String(lead.estimatedValue)
+            : '£0.00'),
     activeJobs: apiJobs.length > 0 ? apiJobs.map((j) => j.jobRef || `JOB-${j.id}`) : existingProfile?.activeJobs || (lead?.id ? [lead.id] : []),
   };
 

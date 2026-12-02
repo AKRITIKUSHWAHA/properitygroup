@@ -53,7 +53,7 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
 
   // Helper to normalize survey type based on lead enquiry
   const resolveInitialSurveyType = (enquiry) => {
-    const raw = (enquiry || '').toLowerCase();
+    const raw = String(enquiry || '').toLowerCase();
     if (raw.includes('level 3') && raw.includes('valuation')) {
       return 'RICS Level 3 Building Survey (with Valuation)';
     }
@@ -83,21 +83,24 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
 
   // Helper to extract numeric fee from lead if already set
   const resolveInitialBaseFee = (leadObj) => {
-    if (leadObj?.baseFee && !isNaN(Number(leadObj.baseFee))) {
+    if (leadObj?.baseFee !== undefined && leadObj?.baseFee !== null && leadObj?.baseFee !== '' && !isNaN(Number(leadObj.baseFee))) {
       return Number(leadObj.baseFee);
     }
-    if (leadObj?.estimatedValue && !leadObj.estimatedValue.toLowerCase().includes('pending')) {
-      const parsed = parseFloat(leadObj.estimatedValue.replace(/[^0-9.]/g, ''));
-      if (parsed && !isNaN(parsed) && parsed > 50) {
-        // If estimatedValue is gross (e.g. £660 or £1020), convert to net baseFee (£550 or £850)
-        return Math.round((parsed / 1.2) / 10) * 10;
+    if (leadObj?.estimatedValue !== undefined && leadObj?.estimatedValue !== null && leadObj?.estimatedValue !== '') {
+      const estStr = String(leadObj.estimatedValue);
+      if (!estStr.toLowerCase().includes('pending')) {
+        const parsed = parseFloat(estStr.replace(/[^0-9.]/g, ''));
+        if (parsed && !isNaN(parsed) && parsed > 50) {
+          // If estimatedValue is gross (e.g. £660 or £1020), convert to net baseFee (£550 or £850)
+          return Math.round((parsed / 1.2) / 10) * 10;
+        }
       }
     }
-    const defaultType = resolveInitialSurveyType(leadObj?.enquiry);
+    const defaultType = resolveInitialSurveyType(leadObj?.enquiry || leadObj?.serviceType);
     return STANDARD_FEES[defaultType] || 550;
   };
 
-  const [surveyType, setSurveyType] = useState(() => resolveInitialSurveyType(lead?.enquiry));
+  const [surveyType, setSurveyType] = useState(() => resolveInitialSurveyType(lead?.enquiry || lead?.serviceType));
   const [baseFee, setBaseFee] = useState(() => String(resolveInitialBaseFee(lead)));
   const [discount, setDiscount] = useState('0');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -106,7 +109,7 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
   // Reset cleanly whenever a new lead is passed
   useEffect(() => {
     if (lead) {
-      const initialType = resolveInitialSurveyType(lead.enquiry);
+      const initialType = resolveInitialSurveyType(lead.enquiry || lead.serviceType);
       const initialFee = resolveInitialBaseFee(lead);
       setSurveyType(initialType);
       setBaseFee(String(initialFee));
@@ -157,6 +160,7 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
     const targetAddress = (lead?.property || lead?.propertyAddress || lead?.address || 'Subject Property').trim();
 
     if (!targetEmail) {
+      submittingRef.current = false;
       addToast({
         type: 'error',
         title: 'Missing Customer Email',
@@ -628,7 +632,7 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
                 {/* Email Body Content */}
                 <div className="p-5 sm:p-6 space-y-4 text-slate-800 text-xs leading-relaxed">
                   <p className="m-0 font-medium">
-                    Dear {lead.customerName.split(' ')[0] || 'Client'},
+                    Dear {String(lead?.customerName || lead?.clientName || lead?.name || 'Client').trim().split(/\s+/)[0] || 'Client'},
                   </p>
 
                   <p className="m-0">
