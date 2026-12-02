@@ -42,13 +42,13 @@ import { SURVEYORS, useJobs } from '../../data/jobs';
 import { NewBookingModal } from '../../components/calendar/NewBookingModal';
 import { RescheduleModal } from '../../components/crm/RescheduleModal';
 import { ClientProfileModal } from '../../components/crm/ClientProfileModal';
+import { UploadSendReportModal } from '../../components/crm/UploadSendReportModal';
 import { useToast } from '../../components/ToastContext';
 import { adminSurveyJobsApi, adminSurveyorsApi } from '../../api/adminApi';
 import {
   dispatchUnbookedBookingReminder,
   scanAndDispatchUnbookedReminders,
   dispatchPostInspectionUpdate,
-  dispatchFinalReportReadyEmail,
 } from '../../services/autoQuoteService';
 import {
   normalizeJobStage,
@@ -328,7 +328,7 @@ const JobRowActions = ({
             className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer text-left"
           >
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-            <span>Send Final Report Email</span>
+            <span>Upload Report &amp; Send PDF</span>
           </button>
 
           {/* Reschedule Inspection Action */}
@@ -607,23 +607,10 @@ export const AdminJobsPage = () => {
   };
 
   // Trigger 4 Part B: Send Final Report Ready Email with Download & Trustpilot
-  const handleSendReportReadyEmail = async (targetJob) => {
-    try {
-      const res = await dispatchFinalReportReadyEmail(targetJob);
-      if (res.success) {
-        addToast({
-          type: 'success',
-          title: 'Final Report Email Dispatched',
-          message: `Download link & Trustpilot review invite sent to ${targetJob.customerEmail || 'client'}.`,
-        });
-      }
-    } catch {
-      addToast({
-        type: 'error',
-        title: 'Dispatch Failed',
-        message: 'Could not send final report email.',
-      });
-    }
+  const [selectedReportJob, setSelectedReportJob] = useState(null);
+
+  const handleSendReportReadyEmail = (targetJob) => {
+    setSelectedReportJob(targetJob);
   };
 
   // Filtered dataset
@@ -1198,6 +1185,14 @@ export const AdminJobsPage = () => {
           );
           setSelectedRescheduleJob(null);
         }}
+      />
+
+      {/* Upload Report & Send PDF Modal */}
+      <UploadSendReportModal
+        isOpen={!!selectedReportJob}
+        onClose={() => setSelectedReportJob(null)}
+        job={selectedReportJob}
+        onSent={() => fetchJobs()}
       />
 
       {/* Client Profile, Call Notes & Complaints Modal */}

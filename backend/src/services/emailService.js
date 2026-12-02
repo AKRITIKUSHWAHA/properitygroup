@@ -1171,6 +1171,7 @@ export const sendReportReadyEmail = async ({
   propertyAddress,
   surveyType,
   reportPdfUrl,
+  attachments = [],
 }) => {
   const formattedClientName = capitalizeName(clientName);
   const downloadUrl = reportPdfUrl?.startsWith('http')
@@ -1206,7 +1207,9 @@ export const sendReportReadyEmail = async ({
         </div>
 
         <p style="font-size: 13px; color: #334155;">
-          You can download your full color, high-resolution PDF report and photographic appendices directly from your customer portal:
+          ${Array.isArray(attachments) && attachments.length > 0
+            ? 'Your official PDF survey report is attached directly to this email and is also available for immediate download from your customer portal:'
+            : 'You can download your full color, high-resolution PDF report and photographic appendices directly from your customer portal:'}
         </p>
 
         <div style="text-align: center; margin: 28px 0;">
@@ -1242,6 +1245,7 @@ export const sendReportReadyEmail = async ({
         to: [to],
         subject,
         html,
+        ...(Array.isArray(attachments) && attachments.length > 0 ? { attachments } : {}),
       });
 
       // 2. Send distinct QA audit delivery alert to Admin desk

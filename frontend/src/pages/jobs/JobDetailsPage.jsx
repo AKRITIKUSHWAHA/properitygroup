@@ -17,6 +17,7 @@ import {
   Home,
   Check,
   Download,
+  Upload,
   CheckCircle2,
   Clock,
   PhoneCall,
@@ -45,6 +46,7 @@ import { useEmailAutomations } from '../../data/emailAutomations';
 import { RecordBacsPaymentModal } from '../../components/crm/RecordBacsPaymentModal';
 import { RescheduleModal } from '../../components/crm/RescheduleModal';
 import { SendTermsModal } from '../../components/crm/SendTermsModal';
+import { UploadSendReportModal } from '../../components/crm/UploadSendReportModal';
 import { useMessages } from '../../data/messages';
 // Lazy-loaded pdfGenerator on download click
 import { downloadProtectedFile } from '../../api/apiClient';
@@ -204,6 +206,7 @@ export const JobDetailsPage = () => {
 
   // Modals state
   const [isSendTermsModalOpen, setIsSendTermsModalOpen] = useState(false);
+  const [isUploadReportModalOpen, setIsUploadReportModalOpen] = useState(false);
   const [isAdjustQuoteModalOpen, setIsAdjustQuoteModalOpen] = useState(false);
   const [isRescheduleModalOpen, setIsRescheduleModalOpen] = useState(false);
   const [isClientModalOpen, setIsClientModalOpen] = useState(false);
@@ -1005,6 +1008,14 @@ export const JobDetailsPage = () => {
             >
               <Send className="w-4 h-4 shrink-0" />
               <span>Send terms</span>
+            </button>
+
+            <button
+              onClick={() => setIsUploadReportModalOpen(true)}
+              className="flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-md shadow-emerald-600/20 cursor-pointer"
+            >
+              <Upload className="w-4 h-4 shrink-0" />
+              <span>Upload Report &amp; Send PDF</span>
             </button>
           </div>
         </div>
@@ -2406,6 +2417,18 @@ export const JobDetailsPage = () => {
           updateJob(job.id, updated);
           if (job.jobNo && job.jobNo !== job.id) updateJob(job.jobNo, updated);
           if (job.reference && job.reference !== job.id) updateJob(job.reference, updated);
+        }}
+      />
+
+      <UploadSendReportModal
+        isOpen={isUploadReportModalOpen}
+        onClose={() => setIsUploadReportModalOpen(false)}
+        job={job}
+        onSent={(data) => {
+          if (data?.job) {
+            setLocalJobOverrides((prev) => ({ ...prev, reportPdfUrl: data.reportPdfUrl, status: 'Completed' }));
+            updateJob(job.id, { reportPdfUrl: data.reportPdfUrl, status: 'Completed' });
+          }
         }}
       />
     </div>
