@@ -151,7 +151,7 @@ export function AdminDiaryView() {
         ...(filterService ? { service: filterService } : {}),
         ...(filterStatus ? { status: filterStatus } : {}),
       });
-      const data = res?.data?.data || res?.data || {};
+      const data = res?.data?.data || res?.data || res || {};
       setDiary({
         surveyors: data.surveyors || [],
         appointments: data.appointments || [],
