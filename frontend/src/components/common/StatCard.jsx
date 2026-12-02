@@ -43,17 +43,26 @@ export const StatCard = ({
   const safeTone = TONE_CONTAINER_STYLES[tone] ? tone : 'slate';
   const isInteractive = typeof onClick === 'function';
   const Component = isInteractive ? 'button' : 'div';
+  const valueStr = String(value ?? '');
+  const valueSizeClass =
+    valueStr.length >= 12
+      ? 'text-base sm:text-lg xl:text-xl'
+      : valueStr.length >= 8
+        ? 'text-lg sm:text-xl xl:text-2xl'
+        : 'text-xl sm:text-2xl';
 
   return (
     <Component
       {...(isInteractive ? { type: 'button', onClick } : {})}
-      className={`text-left p-4 rounded-2xl border transition-all shadow-2xs flex flex-col justify-between min-h-[104px] w-full min-w-0 ${
+      className={`text-left p-4 rounded-2xl border transition-all shadow-2xs flex flex-col justify-between min-h-[104px] w-full min-w-0 overflow-hidden ${
         TONE_CONTAINER_STYLES[safeTone]
       } ${isInteractive ? `${TONE_HOVER_STYLES[safeTone]} cursor-pointer` : ''} ${className}`}
       {...rest}
     >
-      <div className="flex items-start justify-between gap-2 w-full">
-        <div className={`text-2xl sm:text-3xl font-black tabular-nums leading-none ${TONE_VALUE_STYLES[safeTone]}`}>
+      <div className="flex items-start justify-between gap-2 w-full min-w-0">
+        <div
+          className={`${valueSizeClass} font-black tabular-nums leading-tight min-w-0 break-words ${TONE_VALUE_STYLES[safeTone]}`}
+        >
           {value}
         </div>
         {Icon && <Icon className="w-4 h-4 opacity-70 shrink-0 mt-0.5" />}
