@@ -41,10 +41,11 @@ export const Admin2faVerifyPage = () => {
         message: 'Two-factor authentication verified.',
       });
 
-      let returnTo = '/admin/dashboard';
+      const isSurveyor = user?.role === 'surveyor';
+      let returnTo = isSurveyor ? '/surveyor/dashboard' : '/admin/dashboard';
       try {
         const saved = sessionStorage.getItem('njs_2fa_return_to');
-        if (saved && saved.startsWith('/admin') && !saved.startsWith('/admin/2fa-')) {
+        if (saved && (saved.startsWith('/admin') || saved.startsWith('/surveyor')) && !saved.startsWith('/admin/2fa-')) {
           returnTo = saved;
         }
         sessionStorage.removeItem('njs_2fa_return_to');

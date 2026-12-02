@@ -35,12 +35,12 @@ router.post('/forgot-password', forgotPasswordRateLimiter, forgotPassword);
 router.post('/reset-password', tokenActionRateLimiter, resetPassword);
 router.get('/me', verifyJWT, getMe);
 router.post('/change-password', verifyJWT, changePassword);
-router.get('/2fa/status', verifyJWT, authorizeRoles('ADMIN'), getAdmin2faStatus);
-router.post('/2fa/setup', verifyJWT, authorizeRoles('ADMIN'), setupAdmin2fa);
-router.post('/2fa/verify', verifyJWT, authorizeRoles('ADMIN'), verifyAdmin2fa);
-router.post('/2fa/verify-session', verifyJWT, authorizeRoles('ADMIN'), verifyAdmin2faSession);
-router.post('/2fa/backup-codes', verifyJWT, authorizeRoles('ADMIN'), regenerateAdminBackupCodes);
-router.post('/2fa/disable', verifyJWT, authorizeRoles('ADMIN'), disableAdmin2fa);
+router.get('/2fa/status', verifyJWT, authorizeRoles('ADMIN', 'SURVEYOR'), getAdmin2faStatus);
+router.post('/2fa/setup', verifyJWT, authorizeRoles('ADMIN', 'SURVEYOR'), setupAdmin2fa);
+router.post('/2fa/verify', verifyJWT, authorizeRoles('ADMIN', 'SURVEYOR'), verifyAdmin2fa);
+router.post('/2fa/verify-session', verifyJWT, authorizeRoles('ADMIN', 'SURVEYOR'), verifyAdmin2faSession);
+router.post('/2fa/backup-codes', verifyJWT, authorizeRoles('ADMIN', 'SURVEYOR'), regenerateAdminBackupCodes);
+router.post('/2fa/disable', verifyJWT, authorizeRoles('ADMIN', 'SURVEYOR'), disableAdmin2fa);
 router.post('/unlock-account', verifyJWT, authorizeRoles('ADMIN'), unlockLoginForEmail);
 router.post('/logout-others', verifyJWT, logoutOtherSessions);
 

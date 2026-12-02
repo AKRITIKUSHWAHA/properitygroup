@@ -338,7 +338,7 @@ export const AuthProvider = ({ children }) => {
 
     const destination = isTargetAllowed ? redirectTo : defaultRolePath;
 
-    if ((matchedUser.role === 'super_admin' || matchedUser.role === 'admin') && matchedUser.admin2faPolicy !== 'OFF') {
+    if ((matchedUser.role === 'super_admin' || matchedUser.role === 'admin' || matchedUser.role === 'surveyor') && matchedUser.admin2faPolicy !== 'OFF') {
       if (matchedUser.admin2faPolicy === 'REQUIRED' && matchedUser.require2faSetup && !matchedUser.twoFactorEnabled) {
         try {
           sessionStorage.setItem('njs_2fa_return_to', destination);

@@ -74,15 +74,16 @@ export const verifyJWT = async (req, res, next) => {
       (req.method === 'POST' && cleanPath.endsWith('/auth/logout')) ||
       cleanPath.includes('/auth/2fa/');
 
+    const isStaff2faRole = user.role === 'ADMIN' || user.role === 'SURVEYOR';
     const { policy: admin2faPolicy, isProduction } =
-      user.role === 'ADMIN'
+      isStaff2faRole
         ? await getEffectiveAdmin2faPolicy()
         : { policy: 'OFF', isProduction: false };
 
-    if (user.role === 'ADMIN' && admin2faPolicy !== 'OFF' && !isAuthAllowedBefore2fa) {
+    if (isStaff2faRole && admin2faPolicy !== 'OFF' && !isAuthAllowedBefore2fa) {
       if (admin2faPolicy === 'REQUIRED' && user.require2faSetup && !user.twoFactorEnabled) {
         throw ApiError.forbidden(
-          'Two-factor authentication setup is required before accessing the admin area.',
+          'Two-factor authentication setup is required before accessing the portal.',
           'TWO_FACTOR_SETUP_REQUIRED'
         );
       }

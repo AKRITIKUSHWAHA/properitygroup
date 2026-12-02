@@ -43,17 +43,20 @@ export const ProtectedRoute = ({ allowedRoles = null, children }) => {
   // 2. Strict Role Authorization Check:
   const userRole = user.role;
   const isAdmin = userRole === 'super_admin' || userRole === 'admin';
+  const isStaff2faRole = isAdmin || userRole === 'surveyor';
 
-  // Super Admin / Admin has operational authority across system modules, gated by 2FA policy
-  if (isAdmin) {
+  // Admin & Surveyor accounts are gated by 2FA policy when require2faSetup or twoFactorEnabled is set
+  if (isStaff2faRole) {
     const path = location.pathname || '';
     const policy = user.admin2faPolicy || 'REQUIRED';
 
     if (policy === 'OFF') {
       if (path.startsWith('/admin/2fa-')) {
-        return <Navigate to="/admin/dashboard" replace />;
+        return <Navigate to={userRole === 'surveyor' ? '/surveyor/dashboard' : '/admin/dashboard'} replace />;
       }
-      return children ? children : <Outlet />;
+      if (isAdmin) {
+        return children ? children : <Outlet />;
+      }
     }
 
     if (!path.startsWith('/admin/2fa-')) {
@@ -78,7 +81,9 @@ export const ProtectedRoute = ({ allowedRoles = null, children }) => {
         return <Navigate to="/admin/2fa-verify" replace />;
       }
     }
-    return children ? children : <Outlet />;
+    if (isAdmin) {
+      return children ? children : <Outlet />;
+    }
   }
 
   // If specific roles are required, ensure user has permitted role

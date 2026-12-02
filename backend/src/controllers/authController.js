@@ -262,14 +262,15 @@ export const login = async (req, res, next) => {
       throw ApiError.forbidden('Your account has been deactivated or blocked by management. Please contact support.');
     }
 
-    // Enforce Admin 2FA according to effective admin_2fa_policy (OFF | OPTIONAL | REQUIRED)
+    // Enforce Staff (Admin & Surveyor) 2FA according to effective admin_2fa_policy (OFF | OPTIONAL | REQUIRED)
     let twoFactorVerified = false;
+    const isStaff2faRole = user.role === 'ADMIN' || user.role === 'SURVEYOR';
     const { policy: admin2faPolicy, isProduction } =
-      user.role === 'ADMIN'
+      isStaff2faRole
         ? await getEffectiveAdmin2faPolicy()
         : { policy: 'OFF', isProduction: false };
 
-    if (user.role === 'ADMIN' && user.twoFactorEnabled && admin2faPolicy !== 'OFF') {
+    if (isStaff2faRole && user.twoFactorEnabled && admin2faPolicy !== 'OFF') {
       const totpCode = req.body?.totpCode;
       const backupCode = req.body?.backupCode;
       if (!totpCode && !backupCode) {
@@ -377,7 +378,7 @@ export const getMe = async (req, res, next) => {
     }
 
     const { policy: admin2faPolicy, isProduction } =
-      user.role === 'ADMIN'
+      user.role === 'ADMIN' || user.role === 'SURVEYOR'
         ? await getEffectiveAdmin2faPolicy()
         : { policy: 'OFF', isProduction: false };
 
@@ -795,8 +796,8 @@ export const verifyAdmin2faSession = async (req, res, next) => {
       where: { id: req.user.id },
       include: { surveyorProfile: true },
     });
-    if (!user || user.role !== 'ADMIN') {
-      throw ApiError.forbidden('Admin access required.');
+    if (!user || (user.role !== 'ADMIN' && user.role !== 'SURVEYOR')) {
+      throw ApiError.forbidden('Staff access required.');
     }
     if (!user.twoFactorEnabled) {
       throw ApiError.badRequest('Two-factor authentication is not enabled on this account.');

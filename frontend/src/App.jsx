@@ -263,8 +263,8 @@ function AppRoutes() {
         <Route path="/403" element={<Forbidden403Page />} />
         <Route path="/404" element={<NotFound404Page />} />
 
-        {/* 4b. Admin 2FA Gate Routes (outside AppLayout so admin APIs do not fire pre-2FA) */}
-        <Route element={<ProtectedRoute allowedRoles={['super_admin', 'admin']} />}>
+        {/* 4b. Staff (Admin & Surveyor) 2FA Gate Routes (outside AppLayout so portal APIs do not fire pre-2FA) */}
+        <Route element={<ProtectedRoute allowedRoles={['super_admin', 'admin', 'surveyor']} />}>
           <Route path="/admin/2fa-setup" element={<Admin2faSetupPage />} />
           <Route path="/admin/2fa-verify" element={<Admin2faVerifyPage />} />
         </Route>
