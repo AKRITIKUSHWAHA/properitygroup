@@ -332,6 +332,7 @@ export const login = async (req, res, next) => {
       role: user.role,
       adminLevel: user.adminLevel || 'OWNER',
       require2faSetup: admin2faPolicy === 'REQUIRED' && Boolean(user.require2faSetup && !user.twoFactorEnabled),
+      mustChangePassword: Boolean(user.mustChangePassword),
       phone: user.phone,
       avatar: user.avatar,
       status: user.status,
@@ -466,18 +467,27 @@ export const changePassword = async (req, res, next) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(newPassword, salt);
 
-    await prisma.user.update({
+    const updatedUser = await prisma.user.update({
       where: { id: userId },
       data: {
         password: hashedPassword,
         mustChangePassword: false,
         tokenVersion: { increment: 1 },
       },
+      include: { surveyorProfile: true },
+    });
+
+    const newToken = signAccessToken(updatedUser, {
+      twoFactorVerified: Boolean(req.twoFactorVerified),
     });
 
     await recordAuthAudit({ userId, action: 'PASSWORD_CHANGED', details: 'Password updated and old sessions invalidated', ipAddress });
 
-    return ApiResponse.success(res, null, 'Password updated successfully');
+    return ApiResponse.success(
+      res,
+      { token: newToken, mustChangePassword: false },
+      'Password updated successfully'
+    );
   } catch (error) {
     next(error);
   }
@@ -821,6 +831,7 @@ export const verifyAdmin2faSession = async (req, res, next) => {
       require2faSetup: false,
       twoFactorEnabled: true,
       twoFactorVerified: true,
+      mustChangePassword: Boolean(user.mustChangePassword),
       phone: user.phone,
       avatar: user.avatar,
       status: user.status,

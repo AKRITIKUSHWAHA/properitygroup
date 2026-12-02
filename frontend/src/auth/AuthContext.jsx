@@ -111,6 +111,7 @@ export const AuthProvider = ({ children }) => {
               require2faSetup: Boolean(backendUser.require2faSetup && !backendUser.twoFactorEnabled),
               twoFactorEnabled: Boolean(backendUser.twoFactorEnabled),
               twoFactorVerified: Boolean(backendUser.twoFactorVerified),
+              mustChangePassword: Boolean(backendUser.mustChangePassword),
               admin2faPolicy: backendUser.admin2faPolicy || 'REQUIRED',
               isProduction: Boolean(backendUser.isProduction),
               roleLabel:
@@ -251,6 +252,7 @@ export const AuthProvider = ({ children }) => {
       require2faSetup: Boolean(backendUser.require2faSetup && !backendUser.twoFactorEnabled),
       twoFactorEnabled: Boolean(backendUser.twoFactorEnabled),
       twoFactorVerified: Boolean(backendUser.twoFactorVerified),
+      mustChangePassword: Boolean(backendUser.mustChangePassword),
       admin2faPolicy: backendUser.admin2faPolicy || 'REQUIRED',
       isProduction: Boolean(backendUser.isProduction),
       roleLabel:
@@ -359,9 +361,34 @@ export const AuthProvider = ({ children }) => {
       }
     }
 
+    if (matchedUser.mustChangePassword) {
+      navigate('/change-password', { replace: true });
+      return matchedUser;
+    }
+
     navigate(destination, { replace: true });
     return matchedUser;
   };
+
+  const completePasswordChange = useCallback(({ token } = {}) => {
+    if (token) {
+      localStorage.setItem(AUTH_TOKEN_KEY, token);
+    }
+    setUser((prev) => {
+      if (!prev) return prev;
+      const next = {
+        ...prev,
+        ...(token ? { token } : {}),
+        mustChangePassword: false,
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
 
   const complete2faSession = useCallback(({ token, user: updatedBackendUser }) => {
     if (token) {
@@ -580,6 +607,7 @@ export const AuthProvider = ({ children }) => {
         hasRole,
         getRoleDashboard,
         complete2faSession,
+        completePasswordChange,
         refresh2faPolicy,
       }}
     >

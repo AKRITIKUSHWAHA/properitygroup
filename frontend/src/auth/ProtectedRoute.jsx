@@ -54,6 +54,9 @@ export const ProtectedRoute = ({ allowedRoles = null, children }) => {
       if (path.startsWith('/admin/2fa-')) {
         return <Navigate to={userRole === 'surveyor' ? '/surveyor/dashboard' : '/admin/dashboard'} replace />;
       }
+      if (user.mustChangePassword && path !== '/change-password') {
+        return <Navigate to="/change-password" replace />;
+      }
       if (isAdmin) {
         return children ? children : <Outlet />;
       }
@@ -82,8 +85,15 @@ export const ProtectedRoute = ({ allowedRoles = null, children }) => {
       }
     }
     if (isAdmin) {
+      if (user.mustChangePassword && path !== '/change-password') {
+        return <Navigate to="/change-password" replace />;
+      }
       return children ? children : <Outlet />;
     }
+  }
+
+  if (user.mustChangePassword && location.pathname !== '/change-password') {
+    return <Navigate to="/change-password" replace />;
   }
 
   // If specific roles are required, ensure user has permitted role

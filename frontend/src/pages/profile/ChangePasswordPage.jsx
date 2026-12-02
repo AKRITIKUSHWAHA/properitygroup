@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { KeyRound, Lock, Eye, EyeOff, Save, Loader2 } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import { useToast } from '../../components/ToastContext';
@@ -6,6 +7,8 @@ import { PageHeader } from '../../components/PageHeader';
 import { apiRequest } from '../../api/apiClient';
 
 export const ChangePasswordPage = () => {
+  const navigate = useNavigate();
+  const { user, completePasswordChange, getRoleDashboard } = useAuth();
   const { addToast } = useToast();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -29,12 +32,14 @@ export const ChangePasswordPage = () => {
     }
 
     setIsSaving(true);
+    const wasForced = Boolean(user?.mustChangePassword);
     try {
-      await apiRequest('/auth/change-password', {
+      const res = await apiRequest('/auth/change-password', {
         method: 'POST',
         body: { currentPassword, newPassword },
       });
 
+      completePasswordChange({ token: res?.token || res?.data?.token });
       addToast({
         type: 'success',
         title: 'Password Changed',
@@ -43,6 +48,9 @@ export const ChangePasswordPage = () => {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
+      if (wasForced) {
+        navigate(getRoleDashboard(user?.role), { replace: true });
+      }
     } catch (err) {
       const msg = err?.message || 'Failed to update password. Please check your current password.';
       setError(msg);
@@ -66,6 +74,11 @@ export const ChangePasswordPage = () => {
       />
 
       <div className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-sm max-w-xl">
+        {user?.mustChangePassword && (
+          <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium">
+            Password Update Required: You signed in with a temporary password. Please set a new private password before continuing to your portal.
+          </div>
+        )}
         {error && (
           <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
             {error}
