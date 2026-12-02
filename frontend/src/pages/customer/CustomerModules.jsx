@@ -384,7 +384,19 @@ export const CustomerTermsPage = () => {
   const [showClausesAccordion, setShowClausesAccordion] = useState(false);
 
   // Sign Form State
+  const defaultPackConfirmations = [
+    'I have read and accept this Order, the service description and terms, including the scope, exclusions and reliance arrangements.',
+    'I have supplied accurate information and have authority to instruct and arrange access. All named clients accept, personally or through an authorised representative.',
+    'I have received the privacy notice. This acknowledgement is not marketing consent.',
+  ];
+  const requiredConfirmationsList =
+    Array.isArray(apiTerm?.requiredConfirmations) && apiTerm.requiredConfirmations.length > 0
+      ? apiTerm.requiredConfirmations
+      : defaultPackConfirmations;
   const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [packConfirmations, setPackConfirmations] = useState({});
+  const [earlyStartRequested, setEarlyStartRequested] = useState(false);
+  const [isSubmittingSign, setIsSubmittingSign] = useState(false);
   const [signatureType, setSignatureType] = useState('typed'); // 'typed' | 'drawn'
   const [typedName, setTypedName] = useState(currentUser?.name || currentJob?.customer || '');
   const [customerPhoneInput, setCustomerPhoneInput] = useState(currentUser?.phone || '');
@@ -461,11 +473,22 @@ export const CustomerTermsPage = () => {
 
   const handleSignSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmittingSign) return;
     if (!agreedToTerms) {
       addToast({
         type: 'error',
         title: 'Consent Required',
-        message: 'Please confirm you have read and agreed to the RICS terms of engagement.',
+        message: 'Please tick "I have read and agree to the Terms of Engagement".',
+      });
+      return;
+    }
+
+    const allPackConfirmed = requiredConfirmationsList.every((_, idx) => Boolean(packConfirmations[idx]));
+    if (!allPackConfirmed) {
+      addToast({
+        type: 'error',
+        title: 'Confirmations Required',
+        message: 'Please tick all three client contract confirmations before signing.',
       });
       return;
     }
@@ -600,15 +623,16 @@ export const CustomerTermsPage = () => {
     window.dispatchEvent(new Event('propertygroup_agreements_updated'));
 
     // Call backend API to record execution and trigger Terms Signed confirmation email
+    setIsSubmittingSign(true);
     try {
       const token = getAuthToken();
-      const resolvedEmail = (currentUser?.email || user?.email || '').toLowerCase().trim();
       const termNumericId =
         apiTerm?.id ||
         currentJob?.terms?.[0]?.id ||
         currentJob?.dbId ||
         parseInt(String(currentAgreement?.id || currentJob?.id || '0').replace(/\D/g, ''), 10) ||
         1;
+      const confirmedTexts = requiredConfirmationsList.filter((_, idx) => Boolean(packConfirmations[idx]));
       await fetch(`${getApiBaseUrl()}/customer/terms-to-sign/${termNumericId}/sign`, {
         method: 'POST',
         headers: {
@@ -621,9 +645,12 @@ export const CustomerTermsPage = () => {
           customerPhone: customerPhoneInput || undefined,
           property: propertyAddress,
           surveyType: surveyType,
+          agreedToTerms: true,
+          confirmations: confirmedTexts,
+          earlyStartRequested,
         }),
       }).catch((e) => console.warn('Backend terms sign notification error:', e));
-    } catch (err) { console.warn('Customer local state note:', err); }
+    } catch (err) { console.warn('Customer local state note:', err); } finally { setIsSubmittingSign(false); }
 
     addToast({
       type: 'success',
@@ -1241,18 +1268,56 @@ export const CustomerTermsPage = () => {
               </p>
             </div>
 
-            {/* Agreement Checkbox */}
+            {/* Single Required Agreement Checkbox */}
             <label className="flex items-start gap-3 p-3.5 bg-blue-50/60 rounded-2xl border border-blue-200/80 cursor-pointer">
               <input
                 type="checkbox"
+                data-testid="agree-terms-checkbox"
                 checked={agreedToTerms}
                 onChange={(e) => setAgreedToTerms(e.target.checked)}
                 className="w-4 h-4 mt-0.5 rounded text-[#0B1F4D] focus:ring-[#0B1F4D]"
               />
-              <span className="text-xs text-slate-700 leading-normal">
-                I confirm that I am the instructing client ({user?.name || currentJob?.customer}), have read the full RICS Letter of Engagement clauses above, and agree to be legally bound by these terms.
+              <span className="text-xs font-semibold text-slate-800 leading-normal">
+                I have read and agree to the Terms of Engagement ({user?.name || currentJob?.customer || 'Instructing Client'}).
               </span>
             </label>
+
+            {/* Contract Pack Confirmations (3 required items + 1 optional early-start request) */}
+            <div className="space-y-2 pt-1">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Client Contract Pack Confirmations
+              </div>
+              {requiredConfirmationsList.map((text, idx) => (
+                <label
+                  key={idx}
+                  className="flex items-start gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200/80 cursor-pointer"
+                >
+                  <input
+                    type="checkbox"
+                    data-testid={`pack-confirmation-${idx}`}
+                    checked={Boolean(packConfirmations[idx])}
+                    onChange={(e) =>
+                      setPackConfirmations((prev) => ({ ...prev, [idx]: e.target.checked }))
+                    }
+                    className="w-4 h-4 mt-0.5 rounded text-[#0B1F4D] focus:ring-[#0B1F4D]"
+                  />
+                  <span className="text-xs text-slate-700 leading-normal">{text}</span>
+                </label>
+              ))}
+
+              <label className="flex items-start gap-3 p-3 bg-amber-50/60 rounded-xl border border-amber-200/80 cursor-pointer">
+                <input
+                  type="checkbox"
+                  data-testid="early-start-checkbox"
+                  checked={earlyStartRequested}
+                  onChange={(e) => setEarlyStartRequested(e.target.checked)}
+                  className="w-4 h-4 mt-0.5 rounded text-[#0B1F4D] focus:ring-[#0B1F4D]"
+                />
+                <span className="text-xs text-slate-700 leading-normal">
+                  <strong>Optional Early-Start Request:</strong> I request that NJS Property Group begin the survey service within the 14-day statutory cancellation period (acknowledging that reasonable costs may apply if I later cancel after work has started).
+                </span>
+              </label>
+            </div>
           </div>
 
           {/* Signature Selection Box */}
@@ -1374,10 +1439,11 @@ export const CustomerTermsPage = () => {
             <div className="flex justify-end pt-2">
               <button
                 type="submit"
-                className="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-md transition-all flex items-center gap-2 cursor-pointer"
+                disabled={isSubmittingSign}
+                className="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs sm:text-sm shadow-md transition-all flex items-center gap-2 cursor-pointer"
               >
                 <Check className="w-4 h-4 stroke-[2.5]" />
-                <span>Execute &amp; E-Sign Terms of Engagement</span>
+                <span>{isSubmittingSign ? 'Executing & Signing...' : 'Execute & E-Sign Terms of Engagement'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
