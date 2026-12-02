@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
+import { triggerLiveRefresh } from '../../hooks/useLiveRefresh';
 import {
   FileText,
   CalendarCheck,
@@ -652,6 +653,7 @@ export const CustomerTermsPage = () => {
       }).catch((e) => console.warn('Backend terms sign notification error:', e));
     } catch (err) { console.warn('Customer local state note:', err); } finally { setIsSubmittingSign(false); }
 
+    triggerLiveRefresh({ event: 'TERMS_SIGNED' });
     addToast({
       type: 'success',
       title: 'Agreement Digitally Executed',
@@ -778,6 +780,7 @@ export const CustomerTermsPage = () => {
       }
 
       window.dispatchEvent(new Event('propertygroup_jobs_updated'));
+      triggerLiveRefresh({ event: 'QUOTE_ACCEPTED' });
       window.dispatchEvent(new Event('propertygroup_agreements_updated'));
 
       // Call backend API to record BACS payment claim against the real Invoice ID
@@ -2316,6 +2319,7 @@ export const CustomerQuotationsPage = () => {
         return;
       }
 
+      triggerLiveRefresh({ event: 'QUOTE_ACCEPTED' });
       window.dispatchEvent(new Event('propertygroup_agreements_updated'));
 
       addToast({
@@ -2465,7 +2469,8 @@ export const CustomerQuotationsPage = () => {
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                       <button
                         onClick={() => {
-                          window.dispatchEvent(new Event('propertygroup_agreements_updated'));
+                          triggerLiveRefresh({ event: 'QUOTE_ACCEPTED' });
+      window.dispatchEvent(new Event('propertygroup_agreements_updated'));
                           navigate('/customer/terms-to-sign', {
                             state: {
                               quoteId: q.id,
@@ -2533,7 +2538,8 @@ export const CustomerQuotationsPage = () => {
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       onClick={() => {
-                        window.dispatchEvent(new Event('propertygroup_agreements_updated'));
+                        triggerLiveRefresh({ event: 'QUOTE_ACCEPTED' });
+      window.dispatchEvent(new Event('propertygroup_agreements_updated'));
                         navigate('/customer/terms-to-sign', {
                           state: {
                             quoteId: q.id,

@@ -28,6 +28,8 @@ import { api, downloadProtectedFile } from '../../api/apiClient';
 import { useToast } from '../../components/ToastContext';
 import { StatusPill } from '../../components/common/StatusPill';
 import { SendTermsModal } from '../../components/crm/SendTermsModal';
+import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LiveFreshnessBadge } from '../../components/common/LiveFreshnessBadge';
 import { ClientProfileModal } from '../../components/crm/ClientProfileModal';
 
 const TABS = [
@@ -217,7 +219,7 @@ export const JobFilePage = () => {
 
   const loadJobFile = useCallback(async () => {
     if (!jobId) return;
-    setLoading(true);
+    setLoading((prev) => (job ? prev : true));
     setError(null);
     try {
       const res = await api.get(`/survey-jobs/${jobId}/file`);
@@ -239,9 +241,10 @@ export const JobFilePage = () => {
     }
   }, [jobId]);
 
-  useEffect(() => {
-    loadJobFile();
-  }, [loadJobFile]);
+  const { updatedLabel, isRefreshing, refreshNow } = useLiveRefresh(loadJobFile, {
+    intervalMs: 20000,
+    enabled: Boolean(jobId),
+  });
 
   const handleInlineSave = async (field, rawValue) => {
     const prevJob = job;
@@ -411,7 +414,8 @@ export const JobFilePage = () => {
         >
           <ArrowLeft className="w-4 h-4" /> Back to Jobs
         </button>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <LiveFreshnessBadge updatedLabel={updatedLabel} isRefreshing={isRefreshing} onRefresh={refreshNow} />
           <span className="font-mono text-xs px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold">
             {job.reference}
           </span>

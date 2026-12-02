@@ -228,35 +228,35 @@ export const executeDigitalSignature = async (req, res, next) => {
     let updatedTerm = null;
     let activeJobForPdf = term?.job || null;
     if (term) {
-      if (customerSupplied.customerPhone && term.jobId) {
-        await prisma.job.update({
-          where: { id: term.jobId },
-          data: { clientPhone: customerSupplied.customerPhone },
-        }).catch(() => {});
-      }
       const earlyStartBool = Boolean(earlyStartRequested);
-      updatedTerm = await prisma.term.update({
-        where: { id: term.id },
-        data: {
-          signed: true,
-          content: finalContent,
-          signatureData: signatureData || req.user?.name || 'Digitally Signed',
-          signedAt,
-          signerIp,
-          signerUserAgent,
-          tamperAuditHash,
-          confirmationsJson: confirmations || null,
-          earlyStartRequested: earlyStartBool,
-          earlyStartRequestedAt: earlyStartBool ? signedAt : null,
-          earlyStartIp: earlyStartBool ? String(signerIp).slice(0, 64) : null,
-          customerOrderFieldsJson: customerOrderFields || customerSupplied || null,
-          valuationScheduleSnapshotJson: term.job?.valuationScheduleJson || null,
-        },
-      });
+      updatedTerm = await prisma.$transaction(async (tx) => {
+        if (customerSupplied.customerPhone && term.jobId) {
+          await tx.job.update({
+            where: { id: term.jobId },
+            data: { clientPhone: customerSupplied.customerPhone },
+          });
+        }
+        const savedTerm = await tx.term.update({
+          where: { id: term.id },
+          data: {
+            signed: true,
+            content: finalContent,
+            signatureData: signatureData || req.user?.name || 'Digitally Signed',
+            signedAt,
+            signerIp,
+            signerUserAgent,
+            tamperAuditHash,
+            confirmationsJson: confirmations || null,
+            earlyStartRequested: earlyStartBool,
+            earlyStartRequestedAt: earlyStartBool ? signedAt : null,
+            earlyStartIp: earlyStartBool ? String(signerIp).slice(0, 64) : null,
+            customerOrderFieldsJson: customerOrderFields || customerSupplied || null,
+            valuationScheduleSnapshotJson: term.job?.valuationScheduleJson || null,
+          },
+        });
 
-      // Advance job stage to TERMS_SIGNED after Term is recorded in DB
-      if (term.jobId) {
-        try {
+        // Advance job stage to TERMS_SIGNED atomically in same DB transaction
+        if (term.jobId) {
           if (term.job?.stage === 'QUOTE_ISSUED') {
             await transitionJobStage({
               jobId: term.jobId,
@@ -264,6 +264,7 @@ export const executeDigitalSignature = async (req, res, next) => {
               userId: userId || null,
               allowSkipIfLower: true,
               reason: 'Auto-confirmed quotation acceptance prior to Terms signature.',
+              tx,
             });
           }
           await transitionJobStage({
@@ -272,11 +273,11 @@ export const executeDigitalSignature = async (req, res, next) => {
             userId: userId || null,
             allowSkipIfLower: true,
             reason: `RICS Terms of Engagement digitally signed by ${req.user?.name || 'Client'}.`,
+            tx,
           });
-        } catch (err) {
-          console.error('[Terms Job stage update error]:', err.message);
         }
-      }
+        return savedTerm;
+      });
     } else {
       // Find matching job for user (strictly by clientId) to create/sign a real term
       const matchingJob = await prisma.job.findFirst({

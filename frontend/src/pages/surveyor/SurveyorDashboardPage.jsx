@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Clock,
@@ -15,6 +15,8 @@ import {
   Download,
 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
+import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LiveFreshnessBadge } from '../../components/common/LiveFreshnessBadge';
 import { TileCard } from '../../components/common/TileCard';
 import { useToast } from '../../components/ToastContext';
 import { Modal } from '../../components/common/Modal';
@@ -55,46 +57,46 @@ export const SurveyorDashboardPage = () => {
   const [selectedRoom, setSelectedRoom] = useState('Dining Room (Damp Defect)');
   const [defectNote, setDefectNote] = useState('Moisture meter reading 24% WME at skirting board level behind radiator.');
 
-  useEffect(() => {
-    let isMounted = true;
-    surveyorJobsApi.getJobs()
-      .then((res) => {
-        if (!isMounted) return;
-        const fetched = res?.data?.data?.jobs || res?.data?.jobs || [];
-        if (Array.isArray(fetched) && fetched.length > 0) {
-          const mapped = fetched.map((j) => ({
-            id: j.reference || `JOB-${j.id}`,
-            dbId: j.id,
-            property: j.propertyAddress,
-            location: j.postcode,
-            surveyType: j.serviceType,
-            customer: j.clientName,
-            customerPhone: j.clientPhone,
-            customerEmail: j.clientEmail,
-            timeSlot: j.inspectionTime || '10:00 - 13:00',
-            status: j.stage === 'INSPECTED' ? 'Inspected' : j.stage === 'DRAFTING' ? 'Drafting' : j.stage === 'QA_REVIEW' ? 'QA Review' : j.stage === 'COMPLETE' ? 'Completed' : (j.stage || 'Booked'),
-            inspectedAt: j.inspectedAt || null,
-            slaDeadline: j.slaDeadline || null,
-            siteEvidence: Array.isArray(j.siteEvidence) ? j.siteEvidence : [],
-            countdown: '48h SLA Target',
-            propertyDetails: {
-              accessDetails: j.accessInstructions || j.keyCollectionDetails || 'No access details recorded',
-              estateAgentName: j.estateAgentName || null,
-              estateAgentPhone: j.estateAgentPhone || null,
-              vendorName: j.vendorName || null,
-              vendorPhone: j.vendorPhone || null,
-              propertyType: j.serviceType || 'Residential Property',
-            },
-          }));
-          setLiveJobs(mapped);
-        }
-      })
-      .catch((err) => {
-        console.warn('Failed to load surveyor dashboard data:', err);
-      });
+  const loadSurveyorJobs = useCallback(async () => {
+    try {
+      const res = await surveyorJobsApi.getJobs();
+      const fetched = res?.data?.data?.jobs || res?.data?.jobs || [];
+      if (Array.isArray(fetched) && fetched.length > 0) {
+        const mapped = fetched.map((j) => ({
+          id: j.reference || `JOB-${j.id}`,
+          dbId: j.id,
+          property: j.propertyAddress,
+          location: j.postcode,
+          surveyType: j.serviceType,
+          customer: j.clientName,
+          customerPhone: j.clientPhone,
+          customerEmail: j.clientEmail,
+          timeSlot: j.inspectionTime || '10:00 - 13:00',
+          status: j.stage === 'INSPECTED' ? 'Inspected' : j.stage === 'DRAFTING' ? 'Drafting' : j.stage === 'QA_REVIEW' ? 'QA Review' : j.stage === 'COMPLETE' ? 'Completed' : (j.stage || 'Booked'),
+          inspectedAt: j.inspectedAt || null,
+          slaDeadline: j.slaDeadline || null,
+          siteEvidence: Array.isArray(j.siteEvidence) ? j.siteEvidence : [],
+          countdown: '48h SLA Target',
+          propertyDetails: {
+            accessDetails: j.accessInstructions || j.keyCollectionDetails || 'No access details recorded',
+            estateAgentName: j.estateAgentName || null,
+            estateAgentPhone: j.estateAgentPhone || null,
+            vendorName: j.vendorName || null,
+            vendorPhone: j.vendorPhone || null,
+            propertyType: j.serviceType || 'Residential Property',
+          },
+        }));
+        setLiveJobs(mapped);
+      }
+    } catch (err) {
+      console.warn('Failed to load surveyor dashboard data:', err);
+    }
+  }, []);
 
-    return () => { isMounted = false; };
-  }, [user]);
+  const { updatedLabel, isRefreshing, refreshNow } = useLiveRefresh(loadSurveyorJobs, {
+    intervalMs: 20000,
+    enabled: Boolean(user),
+  });
 
   // 2. Filter mock jobs strictly matching this surveyor
   const mockAssignedJobs = jobs.filter((j) => isJobForSurveyor(j, user));
@@ -613,9 +615,19 @@ export const SurveyorDashboardPage = () => {
         title="Surveyor Mobile Field Portal"
         subtitle="Manage allocated appointments, log site arrival & completion, record defect photos, and submit reports for QA."
         breadcrumb={['Surveyor', 'Field Portal']}
-        actionLabel="ðŸ“² Sync Mobile Diary"
-        actionIcon={Smartphone}
-        onAction={() => setIsSyncModalOpen(true)}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <LiveFreshnessBadge updatedLabel={updatedLabel} isRefreshing={isRefreshing} onRefresh={refreshNow} />
+            <button
+              type="button"
+              onClick={() => setIsSyncModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0B1F4D] hover:bg-[#162E6E] text-white text-xs font-bold shadow-sm cursor-pointer"
+            >
+              <Smartphone className="w-4 h-4" />
+              <span>Sync Mobile Diary</span>
+            </button>
+          </div>
+        }
       />
 
       {/* 1. URGENT 48-HOUR SLA COUNTDOWN BANNER (Client Point 14) */}

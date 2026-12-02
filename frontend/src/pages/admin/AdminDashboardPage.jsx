@@ -20,6 +20,8 @@ import { PageHeader } from '../../components/PageHeader';
 import { StatCard } from '../../components/common/StatCard';
 import { TileCard } from '../../components/common/TileCard';
 import { DashboardHistorySection } from '../../components/admin/DashboardHistorySection';
+import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LiveFreshnessBadge } from '../../components/common/LiveFreshnessBadge';
 
 const TILE_ICONS = {
   quotes: CreditCard,
@@ -71,9 +73,10 @@ export const AdminDashboardPage = () => {
     }
   }, [addToast]);
 
-  useEffect(() => {
-    loadSummary(false);
-  }, [loadSummary]);
+  const { updatedLabel, isRefreshing, refreshNow } = useLiveRefresh(
+    useCallback(() => loadSummary(false), [loadSummary]),
+    { intervalMs: 20000 }
+  );
 
   const counters = summary?.counters || [
     { id: 'not-viewed', label: 'Leads not viewed', count: 0, color: 'rose', route: '/admin/leads?filter=not-viewed' },
@@ -101,12 +104,7 @@ export const AdminDashboardPage = () => {
         showDate={false}
         actions={
           <div className="flex flex-wrap items-center gap-3">
-            {summary?.lastUpdated && (
-              <span className="text-xs text-slate-700 flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                Last updated: {new Date(summary.lastUpdated).toLocaleTimeString('en-GB')}
-              </span>
-            )}
+            <LiveFreshnessBadge updatedLabel={updatedLabel} isRefreshing={isRefreshing} onRefresh={refreshNow} />
             <button
               type="button"
               onClick={() => loadSummary(true)}

@@ -47,6 +47,8 @@ import { publicApi } from '../../api/publicApi';
 import { emitNotification } from '../../utils/notificationService';
 import { useEffect } from 'react';
 import { downloadProtectedFile } from '../../api/apiClient';
+import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LiveFreshnessBadge } from '../../components/common/LiveFreshnessBadge';
 
 // Strict customer isolation matcher
 const isJobForCustomer = (job, user) => {
@@ -225,9 +227,10 @@ export const CustomerDashboardPage = () => {
     });
   }, [userEmail]);
 
-  useEffect(() => {
-    loadDashboard();
-  }, [loadDashboard]);
+  const { updatedLabel, isRefreshing, refreshNow } = useLiveRefresh(loadDashboard, {
+    intervalMs: 20000,
+    enabled: Boolean(userEmail),
+  });
 
   const baseJob = myCustomerJobs.find((j) => j.id === selectedJobId) || myCustomerJobs[0] || null;
   const rawApiStage = apiActiveJob?.stage || apiTracking?.currentStage || baseJob?.stage;
@@ -652,6 +655,7 @@ export const CustomerDashboardPage = () => {
         showDate={false}
         actions={
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+            <LiveFreshnessBadge updatedLabel={updatedLabel} isRefreshing={isRefreshing} onRefresh={refreshNow} />
             <button
               type="button"
               onClick={() => setIsBookModalOpen(true)}

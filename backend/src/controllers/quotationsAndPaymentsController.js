@@ -452,34 +452,39 @@ export const settleBacsPayment = async (req, res, next) => {
       );
     }
 
-    const updated = await prisma.invoice.update({
-      where: { id: invoiceId },
-      data: {
-        status: 'PAID',
-        paymentMethod: 'BACS_TRANSFER',
-        bacsReference: resolvedRef,
-        paidAt: resolvedDate,
-      },
-    });
+    const updated = await prisma.$transaction(async (tx) => {
+      const invUpdated = await tx.invoice.update({
+        where: { id: invoiceId },
+        data: {
+          status: 'PAID',
+          paymentMethod: 'BACS_TRANSFER',
+          bacsReference: resolvedRef,
+          paidAt: resolvedDate,
+        },
+      });
 
-    // Advance job to PAID (explicit, idempotent, audit-logged; never goes backwards)
-    if (invoice.jobId) {
-      await transitionJobStage({
-        jobId: invoice.jobId,
-        targetStage: 'PAID',
-        userId: req.user?.id || null,
-        allowSkipIfLower: true,
-        reason: `BACS payment £${received.toFixed(2)} verified & settled by admin (Ref: ${resolvedRef}).`,
-      }).catch((err) => console.error('[BACS stage transition error]:', err.message));
-    }
+      // Advance job to PAID atomically in same transaction (never depends on notifications)
+      if (invoice.jobId) {
+        await transitionJobStage({
+          jobId: invoice.jobId,
+          targetStage: 'PAID',
+          userId: req.user?.id || null,
+          allowSkipIfLower: true,
+          reason: `BACS payment £${received.toFixed(2)} verified & settled by admin (Ref: ${resolvedRef}).`,
+          tx,
+        });
+      }
 
-    await prisma.auditLog.create({
-      data: {
-        jobId: invoice.jobId,
-        userId: req.user?.id || null,
-        action: 'BACS_PAYMENT_SETTLED',
-        details: `Reconciled £${received.toFixed(2)} BACS payment (${paymentStatus}). Ref: ${resolvedRef}${notes ? ` | Notes: ${notes}` : ''}`,
-      },
+      await tx.auditLog.create({
+        data: {
+          jobId: invoice.jobId,
+          userId: req.user?.id || null,
+          action: 'BACS_PAYMENT_SETTLED',
+          details: `Reconciled £${received.toFixed(2)} BACS payment (${paymentStatus}). Ref: ${resolvedRef}${notes ? ` | Notes: ${notes}` : ''}`,
+        },
+      });
+
+      return invUpdated;
     });
 
     // Dispatch Official VAT Receipt Email for BACS Settlement

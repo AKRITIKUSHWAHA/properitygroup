@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
@@ -33,6 +33,8 @@ import {
   Trash2,
 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
+import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { LiveFreshnessBadge } from '../../components/common/LiveFreshnessBadge';
 import { StatCard } from '../../components/common/StatCard';
 import { Tabs } from '../../components/common/Tabs';
 import { StatusPill } from '../../components/common/StatusPill';
@@ -372,65 +374,55 @@ export const AdminJobsPage = () => {
   const { setJobs: syncContextJobs, addJob } = useJobs();
   const [_backendMetrics, setBackendMetrics] = useState(null);
 
-  // Fetch survey jobs + metrics from backend API
-  useEffect(() => {
-    let isMounted = true;
-    const fetchBackendJobs = async () => {
-      try {
-        const urlFilter = new URLSearchParams(window.location.search).get('filter');
-        const isDashFilter = [
-          'terms-to-send',
-          'appointments-to-book',
-          'appointments-to-confirm',
-          'reports-to-submit',
-        ].includes(urlFilter);
-        const [jobsRes, metricsRes] = await Promise.allSettled([
-          adminSurveyJobsApi.getJobs(isDashFilter ? { dashboardFilter: urlFilter } : undefined),
-          adminSurveyJobsApi.getMetrics(),
-        ]);
+  // Fetch survey jobs + metrics from backend API (shared live-freshness polling, focus, route & mutation)
+  const fetchBackendJobs = useCallback(async () => {
+    try {
+      const urlFilter = new URLSearchParams(window.location.search).get('filter');
+      const isDashFilter = [
+        'terms-to-send',
+        'appointments-to-book',
+        'appointments-to-confirm',
+        'reports-to-submit',
+      ].includes(urlFilter);
+      const [jobsRes, metricsRes] = await Promise.allSettled([
+        adminSurveyJobsApi.getJobs(isDashFilter ? { dashboardFilter: urlFilter } : undefined),
+        adminSurveyJobsApi.getMetrics(),
+      ]);
 
-        if (jobsRes.status === 'fulfilled' && isMounted) {
-          const payload = jobsRes.value?.data?.data || jobsRes.value?.data || jobsRes.value;
-          const apiJobs = payload?.jobs || (Array.isArray(payload) ? payload : []);
-          if (Array.isArray(apiJobs)) {
-            if (apiJobs.length === 0) {
-              setJobs([]);
-              syncContextJobs([]);
-            } else {
-              const mapped = apiJobs.map(mapBackendJobToFrontend);
-              // Deduplicate multiple entries for identical client instruction
-              const seen = new Set();
-              const deduplicated = [];
-              for (const item of mapped) {
-                const key = `${(item.customerEmail || '').toLowerCase()}_${(item.property || '').toLowerCase().replace(/\s+/g, '')}`;
-                if (!seen.has(key)) {
-                  seen.add(key);
-                  deduplicated.push(item);
-                }
+      if (jobsRes.status === 'fulfilled') {
+        const payload = jobsRes.value?.data?.data || jobsRes.value?.data || jobsRes.value;
+        const apiJobs = payload?.jobs || (Array.isArray(payload) ? payload : []);
+        if (Array.isArray(apiJobs)) {
+          if (apiJobs.length === 0) {
+            setJobs([]);
+            syncContextJobs([]);
+          } else {
+            const mapped = apiJobs.map(mapBackendJobToFrontend);
+            // Deduplicate multiple entries for identical client instruction
+            const seen = new Set();
+            const deduplicated = [];
+            for (const item of mapped) {
+              const key = `${(item.customerEmail || '').toLowerCase()}_${(item.property || '').toLowerCase().replace(/\s+/g, '')}`;
+              if (!seen.has(key)) {
+                seen.add(key);
+                deduplicated.push(item);
               }
-              setJobs(deduplicated);
-              syncContextJobs(deduplicated);
             }
+            setJobs(deduplicated);
+            syncContextJobs(deduplicated);
           }
         }
-
-        if (metricsRes.status === 'fulfilled' && metricsRes.value?.data?.data && isMounted) {
-          setBackendMetrics(metricsRes.value.data.data);
-        }
-      } catch (err) {
-        console.warn('Jobs backend sync error:', err);
       }
-    };
 
-    fetchBackendJobs();
-    const intervalId = setInterval(fetchBackendJobs, 30000);
-    window.addEventListener('focus', fetchBackendJobs);
-    return () => {
-      isMounted = false;
-      clearInterval(intervalId);
-      window.removeEventListener('focus', fetchBackendJobs);
-    };
-  }, []);
+      if (metricsRes.status === 'fulfilled' && metricsRes.value?.data?.data) {
+        setBackendMetrics(metricsRes.value.data.data);
+      }
+    } catch (err) {
+      console.warn('Jobs backend sync error:', err);
+    }
+  }, [syncContextJobs]);
+
+  const { updatedLabel, isRefreshing, refreshNow } = useLiveRefresh(fetchBackendJobs, { intervalMs: 20000 });
 
   const queryFilter = useMemo(() => {
     return new URLSearchParams(location.search).get('filter') || 'All';
@@ -727,9 +719,19 @@ export const AdminJobsPage = () => {
         title="Survey Jobs Master Register"
         subtitle="Manage ongoing RICS inspections, milestone progress, surveyor allocations, and client deliverable ETAs."
         breadcrumb={['Admin', 'Survey Jobs']}
-        actionLabel="Create Survey Job"
-        actionIcon={Plus}
-        onAction={() => setIsNewBookingModalOpen(true)}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <LiveFreshnessBadge updatedLabel={updatedLabel} isRefreshing={isRefreshing} onRefresh={refreshNow} />
+            <button
+              type="button"
+              onClick={() => setIsNewBookingModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0B1F4D] hover:bg-[#162E6E] text-white text-xs font-bold shadow-sm cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Create Survey Job</span>
+            </button>
+          </div>
+        }
       />
 
       {/* 3 Compact Metric Highlight Cards */}
