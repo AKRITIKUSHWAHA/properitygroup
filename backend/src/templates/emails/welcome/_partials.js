@@ -11,9 +11,17 @@ const escapeHtml = (v = '') =>
 
 export function renderWelcomeHeaderHtml(companyName = 'NJS Property Group') {
   return `
-    <div style="padding: 22px 26px 14px; border-bottom: 1px solid #e2e8f0; background: #ffffff; text-align: right;">
+    <div style="padding: 20px 26px 14px; background: #ffffff; text-align: right;">
       <div style="display: inline-block; text-align: right;">
         ${renderEmailLogoHtml({ width: 190, height: 63, companyName })}
+      </div>
+    </div>
+    <div style="background: linear-gradient(90deg, #0B1F4D 0%, #1E40AF 100%); padding: 12px 26px; border-bottom: 3px solid #2563EB;">
+      <div style="color: #ffffff; font-size: 13px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase;">
+        ${escapeHtml(companyName)}
+      </div>
+      <div style="color: #bfdbfe; font-size: 11px; font-weight: 600; margin-top: 2px;">
+        RICS Regulated Chartered Surveyors &bull; Independent Property Specialists
       </div>
     </div>
   `;
@@ -26,7 +34,7 @@ export function renderActivationBlockHtml({ isActive = false, activationUrl = ''
   const safeUrl = escapeHtml(activationUrl || '#');
   return `
     <div style="text-align: center; margin: 22px 0 16px;">
-      <a href="${safeUrl}" style="background: #0B1F4D; color: #ffffff; padding: 13px 28px; border-radius: 8px; font-weight: 700; text-decoration: none; display: inline-block; font-size: 13.5px; letter-spacing: 0.4px; text-transform: uppercase;">Activate Customer Account</a>
+      <a href="${safeUrl}" style="background: #2563EB; color: #ffffff; padding: 13px 28px; border-radius: 8px; font-weight: 700; text-decoration: none; display: inline-block; font-size: 13.5px; letter-spacing: 0.4px; text-transform: uppercase;">Activate Customer Account</a>
     </div>
     ${portalDescriptionHtml}
   `;
