@@ -15,10 +15,12 @@ const SURVEY_TYPES = [
   'RICS Level 2 Home Survey',
   'RICS Level 2 Home Survey (with Valuation)',
   'RICS Level 3 Building Survey',
-  'Specific Structural Defect Survey',
-  'Residential Red Book Valuation',
-  'Commercial Dilapidations & Survey',
-  'Expert Witness CPR Part 35 Report',
+  'RICS Level 3 Building Survey (with Valuation)',
+  'RICS Red Book Valuation',
+  'Damp Survey',
+  'Defect Inspection',
+  'New Build Snagging Report',
+  'Expert Witness (CPR Part 35)',
 ];
 
 export const NewLeadModal = ({ isOpen, onClose, onSubmit }) => {

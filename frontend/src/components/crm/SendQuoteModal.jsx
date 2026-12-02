@@ -36,8 +36,10 @@ const STANDARD_FEES = {
   'RICS Level 2 Home Survey (Homebuyer)': 550,
   'RICS Level 2 Home Survey (with Valuation)': 650,
   'RICS Level 3 Building Survey': 850,
+  'RICS Level 3 Building Survey (with Valuation)': 950,
   'Residential Red Book Valuation (Matrimonial/Tax/Probate)': 450,
-  'Specific Structural Defect Survey (Damp/Cracking)': 395,
+  'Damp Survey': 395,
+  'Defect Inspection': 395,
   'New Build Snagging Report': 350,
   'Part 35 Civil Procedure Expert Witness Report': 950,
 };
@@ -52,7 +54,10 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
   // Helper to normalize survey type based on lead enquiry
   const resolveInitialSurveyType = (enquiry) => {
     const raw = (enquiry || '').toLowerCase();
-    if (raw.includes('level 3') || raw.includes('structural')) {
+    if (raw.includes('level 3') && raw.includes('valuation')) {
+      return 'RICS Level 3 Building Survey (with Valuation)';
+    }
+    if (raw.includes('level 3')) {
       return 'RICS Level 3 Building Survey';
     }
     if (raw.includes('level 2') && raw.includes('valuation')) {
@@ -64,8 +69,11 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
     if (raw.includes('snag')) {
       return 'New Build Snagging Report';
     }
-    if (raw.includes('defect') || raw.includes('damp')) {
-      return 'Specific Structural Defect Survey (Damp/Cracking)';
+    if (raw.includes('damp')) {
+      return 'Damp Survey';
+    }
+    if (raw.includes('defect')) {
+      return 'Defect Inspection';
     }
     if (raw.includes('expert') || raw.includes('witness')) {
       return 'Part 35 Civil Procedure Expert Witness Report';
@@ -376,11 +384,17 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
                   <option value="RICS Level 3 Building Survey">
                     RICS Level 3 Building Survey &mdash; Comprehensive (£850 guide)
                   </option>
+                  <option value="RICS Level 3 Building Survey (with Valuation)">
+                    RICS Level 3 Building Survey (with RICS Valuation) &mdash; Combined (£950 guide)
+                  </option>
                   <option value="Residential Red Book Valuation (Matrimonial/Tax/Probate)">
                     Residential Red Book Valuation (Matrimonial / Tax / Probate) &mdash; (£450 guide)
                   </option>
-                  <option value="Specific Structural Defect Survey (Damp/Cracking)">
-                    Specific Structural Defect Survey (Damp / Cracking) &mdash; (£395 guide)
+                  <option value="Damp Survey">
+                    Damp Survey &mdash; Specialist Moisture Diagnostics (£395 guide)
+                  </option>
+                  <option value="Defect Inspection">
+                    Defect Inspection &mdash; Specific Building Defect (£395 guide)
                   </option>
                   <option value="New Build Snagging Report">
                     New Build Snagging Report &mdash; (£350 guide)

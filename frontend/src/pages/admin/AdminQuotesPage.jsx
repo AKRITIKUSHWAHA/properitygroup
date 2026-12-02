@@ -1333,10 +1333,13 @@ export const AdminQuotesPage = () => {
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/40 focus:bg-white"
               >
                 <option value="Homebuyer L2 (RICS Level 2)">Homebuyer L2 (RICS Level 2)</option>
+                <option value="RICS Level 2 Home Survey (with Valuation)">RICS Level 2 Home Survey (with Valuation)</option>
                 <option value="Building L3 (RICS Level 3)">Building L3 (RICS Level 3)</option>
-                <option value="Snagging (New Build Inspection)">Snagging (New Build Inspection)</option>
+                <option value="RICS Level 3 Building Survey (with Valuation)">RICS Level 3 Building Survey (with Valuation)</option>
                 <option value="Valuation (Red Book Residential)">Valuation (Red Book Residential)</option>
-                <option value="Damp &amp; Defect Survey">Damp &amp; Defect Survey</option>
+                <option value="Damp Survey">Damp Survey</option>
+                <option value="Defect Inspection">Defect Inspection</option>
+                <option value="Snagging (New Build Inspection)">Snagging (New Build Inspection)</option>
                 <option value="Expert Witness (CPR Part 35)">Expert Witness (CPR Part 35)</option>
               </select>
             </div>
@@ -1788,11 +1791,14 @@ export const AdminQuotesPage = () => {
               >
                 <option value="RICS Level 2 Home Survey">RICS Level 2 Home Survey</option>
                 <option value="Homebuyer L2 (RICS Level 2)">Homebuyer L2 (RICS Level 2)</option>
+                <option value="RICS Level 2 Home Survey (with Valuation)">RICS Level 2 Home Survey (with Valuation)</option>
                 <option value="RICS Level 3 Building Survey">RICS Level 3 Building Survey</option>
                 <option value="Building L3 (RICS Level 3)">Building L3 (RICS Level 3)</option>
-                <option value="Snagging (New Build Inspection)">Snagging (New Build Inspection)</option>
+                <option value="RICS Level 3 Building Survey (with Valuation)">RICS Level 3 Building Survey (with Valuation)</option>
                 <option value="Valuation (Red Book Residential)">Valuation (Red Book Residential)</option>
-                <option value="Damp & Defect Survey">Damp &amp; Defect Survey</option>
+                <option value="Damp Survey">Damp Survey</option>
+                <option value="Defect Inspection">Defect Inspection</option>
+                <option value="Snagging (New Build Inspection)">Snagging (New Build Inspection)</option>
                 <option value="Expert Witness (CPR Part 35)">Expert Witness (CPR Part 35)</option>
               </select>
             </div>

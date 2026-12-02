@@ -262,3 +262,19 @@ export const expertWitnessService = {
     description: "Independent RICS-aligned Expert Witness surveying services for litigation, CPR Part 35 court reports, and tribunal hearings across London and the South East."
   }
 };
+
+/**
+ * Full active quote & enquiry service list (all 8 core client services + Snagging)
+ * Keeps Damp Survey and Defect Inspection strictly separate.
+ */
+export const quoteServices = [
+  { id: 'homebuyer-survey-level-2', name: 'RICS Level 2 Home Survey' },
+  { id: 'homebuyer-survey-level-2-with-valuation', name: 'RICS Level 2 Home Survey (with Valuation)' },
+  { id: 'building-survey-level-3', name: 'RICS Level 3 Building Survey' },
+  { id: 'building-survey-level-3-with-valuation', name: 'RICS Level 3 Building Survey (with Valuation)' },
+  { id: 'valuation-report', name: 'RICS Red Book Valuation' },
+  { id: 'damp-survey', name: 'Damp Survey' },
+  { id: 'defect-inspection', name: 'Defect Inspection' },
+  { id: 'snagging-report', name: 'New Build Snagging Report' },
+  { id: 'expert-witness', name: 'Expert Witness (CPR Part 35)' },
+];

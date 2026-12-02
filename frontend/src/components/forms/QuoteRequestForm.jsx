@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CheckCircle2, AlertTriangle, ArrowRight, RefreshCw, ChevronDown, ChevronUp, Eye, EyeOff, Lock, User } from 'lucide-react';
-import { approvedServices } from '../../config/services';
+import { quoteServices } from '../../config/services';
 import { siteConfig } from '../../config/siteConfig';
 import { validateQuoteForm } from '../../utils/validation';
 import { publicApi } from '../../api/publicApi';
@@ -97,7 +97,7 @@ export function QuoteRequestForm({ defaultServiceId = '', defaultPostcode = '', 
     setIsSubmitting(true);
 
     try {
-      const selectedService = approvedServices.find(s => s.id === formData.serviceId);
+      const selectedService = quoteServices.find(s => s.id === formData.serviceId);
       const serviceName = selectedService ? selectedService.name : formData.serviceId;
 
       const res = await publicApi.submitQuoteEnquiry({
@@ -347,7 +347,7 @@ export function QuoteRequestForm({ defaultServiceId = '', defaultPostcode = '', 
           aria-invalid={!!errors.serviceId}
         >
           <option value="">Select Survey Service</option>
-          {approvedServices.map(service => (
+          {quoteServices.map(service => (
             <option key={service.id} value={service.id}>
               {service.name}
             </option>
