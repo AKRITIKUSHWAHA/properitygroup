@@ -47,6 +47,7 @@ export const NewLeadModal = ({ isOpen, onClose, onSubmit }) => {
   });
 
   const [autoDispatchQuote, setAutoDispatchQuote] = useState(false);
+  const [sendWelcomeEmail, setSendWelcomeEmail] = useState(false);
   const [error, setError] = useState('');
 
   const handleChange = (e) => {
@@ -101,6 +102,7 @@ export const NewLeadModal = ({ isOpen, onClose, onSubmit }) => {
       quotedAmount: formattedValue,
       quoteDate: autoDispatchQuote ? formattedDate : undefined,
       autoQuoteSent: autoDispatchQuote,
+      sendWelcomeEmail,
       autoQuoteBadge: autoDispatchQuote ? 'Auto-Quote Sent' : undefined,
       autoQuoteDispatchedAt: autoDispatchQuote ? formattedTime : undefined,
       notes: formData.notes.trim() || 'No additional notes provided.',
@@ -362,6 +364,23 @@ export const NewLeadModal = ({ isOpen, onClose, onSubmit }) => {
               ))}
             </select>
           </div>
+        </div>
+
+        {/* Optional Welcome Email (off by default for back-office leads) */}
+        <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl flex items-start gap-3">
+          <input
+            type="checkbox"
+            id="send-welcome-email"
+            checked={sendWelcomeEmail}
+            onChange={(e) => setSendWelcomeEmail(e.target.checked)}
+            className="mt-0.5 h-4 w-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer"
+          />
+          <label htmlFor="send-welcome-email" className="text-xs cursor-pointer select-none">
+            <div className="font-bold text-[#0B1F4D]">Send service welcome email to client</div>
+            <div className="text-[11px] text-slate-500 mt-0.5">
+              Unchecked by default for back-office leads. Tick to send the service-specific welcome email with portal activation link and sample report.
+            </div>
+          </label>
         </div>
 
         {/* SurveyBooker Trigger 1: Auto-Dispatch Option */}

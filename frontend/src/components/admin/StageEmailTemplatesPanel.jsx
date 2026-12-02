@@ -10,6 +10,8 @@ import {
   Trash2,
   RefreshCw,
   AlertTriangle,
+  X,
+  Sliders,
 } from 'lucide-react';
 import { api, downloadProtectedFile, getApiBaseUrl, getAuthToken } from '../../api/apiClient';
 import { useAuth } from '../../auth/AuthContext';
@@ -21,11 +23,16 @@ export const StageEmailTemplatesPanel = () => {
   const isOwner = user?.adminLevel === 'OWNER' || !user?.adminLevel;
 
   const [templates, setTemplates] = useState([]);
+  const [serviceSpecs, setServiceSpecs] = useState([]);
+  const [serviceMapping, setServiceMapping] = useState({});
+  const [savingMapping, setSavingMapping] = useState(false);
   const [attachments, setAttachments] = useState([]);
-  const [selectedSlug, setSelectedSlug] = useState('level-2');
+  const [selectedSlug, setSelectedSlug] = useState('valuation');
   const [pdfFile, setPdfFile] = useState(null);
   const [savingKey, setSavingKey] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [previewState, setPreviewState] = useState(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
   const replaceInputRef = useRef(null);
   const [replaceTargetId, setReplaceTargetId] = useState(null);
 
@@ -35,7 +42,10 @@ export const StageEmailTemplatesPanel = () => {
         api.get('/settings/stage-templates'),
         api.get('/settings/stage-attachments'),
       ]);
-      setTemplates(tRes?.templates || tRes?.data?.templates || []);
+      const tData = tRes?.data || tRes;
+      setTemplates(tData?.templates || []);
+      setServiceSpecs(tData?.serviceSpecs || []);
+      setServiceMapping(tData?.serviceMapping || {});
       setAttachments(aRes?.services || aRes?.data?.services || []);
     } catch {
       // ignore if not loaded
@@ -68,12 +78,12 @@ export const StageEmailTemplatesPanel = () => {
         serviceSlug: selectedSlug,
       });
       const data = res?.data || res;
-      const attNote =
-        stageKey === 'STAGE_1_WELCOME'
-          ? data.attachmentsCount > 0
-            ? ` with ${data.attachmentsCount} PDF(s): ${data.attachedFilenames.join(', ')}`
-            : ' (no attachments for this category)'
-          : '';
+      const isWelcome = stageKey.startsWith('STAGE_1_WELCOME');
+      const attNote = isWelcome
+        ? data.attachmentsCount > 0
+          ? ` with ${data.attachmentsCount} PDF(s): ${data.attachedFilenames.join(', ')}`
+          : ' (no attachment)'
+        : '';
       addToast({
         type: 'success',
         title: 'Test Email Processed',
@@ -85,6 +95,49 @@ export const StageEmailTemplatesPanel = () => {
         title: 'Error',
         message: err?.message || 'Test-send blocked (check template variables)',
       });
+    }
+  };
+
+  const handlePreviewTemplate = async (tpl, accountStatus = 'PENDING') => {
+    setPreviewLoading(true);
+    try {
+      const res = await api.post(`/settings/stage-templates/${tpl.stageKey}/preview`, {
+        subject: tpl.subject,
+        bodyHtml: tpl.bodyHtml,
+        accountStatus,
+      });
+      const data = res?.data || res;
+      setPreviewState({
+        tpl,
+        accountStatus,
+        subject: data.subject,
+        html: data.html,
+        missingAttachment: Boolean(data.missingAttachment),
+        subjectAssumed: Boolean(data.subjectAssumed),
+        attachedFilenames: data.attachedFilenames || [],
+      });
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Preview Failed',
+        message: err?.message || 'Could not render template preview',
+      });
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
+  const handleSaveMapping = async () => {
+    setSavingMapping(true);
+    try {
+      const res = await api.put('/settings/stage-templates/mapping', { mapping: serviceMapping });
+      const data = res?.data || res;
+      if (data?.serviceMapping) setServiceMapping(data.serviceMapping);
+      addToast({ type: 'success', title: 'Mapping Saved', message: 'Service welcome email mapping updated.' });
+    } catch (err) {
+      addToast({ type: 'error', title: 'Save Failed', message: err?.message || 'Could not update mapping' });
+    } finally {
+      setSavingMapping(false);
     }
   };
 
@@ -178,17 +231,78 @@ export const StageEmailTemplatesPanel = () => {
             Two-Stage Enquiry &amp; Quote Email Templates
           </h3>
           <p className="text-xs text-slate-500">
-            Variables: <code>{'{{customerName}}'}</code>, <code>{'{{propertyAddress}}'}</code>,{' '}
-            <code>{'{{service}}'}</code>, <code>{'{{fee}}'}</code>, <code>{'{{link}}'}</code>. Unresolved variables block sending.
+            Variables: <code>{'{{customerFirstName}}'}</code>, <code>{'{{propertyAddress}}'}</code>,{' '}
+            <code>{'{{phoneMain}}'}</code>, <code>{'{{activationBlock}}'}</code>, <code>{'{{sampleReportSentence}}'}</code>,{' '}
+            <code>{'{{loginToBookButton}}'}</code>. Unresolved variables block sending.
           </p>
         </div>
       </div>
 
+      {/* Service -> Welcome Template Mapping (editable) */}
+      {Object.keys(serviceMapping).length > 0 && (
+        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="text-xs font-bold text-[#0B1F4D] flex items-center gap-1.5">
+                <Sliders className="w-4 h-4 text-[#2563EB]" /> Service-to-Welcome-Template Mapping
+              </div>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Services set to &quot;No template approved&quot; do not auto-send a welcome email and instead create an Admin task.
+              </p>
+            </div>
+            {isOwner && (
+              <button
+                type="button"
+                disabled={savingMapping}
+                onClick={handleSaveMapping}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0B1F4D] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                <Save className="w-3.5 h-3.5" /> {savingMapping ? 'Saving...' : 'Save Mapping'}
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+            {Object.entries(serviceMapping).map(([serviceKey, targetSlug]) => (
+              <div key={serviceKey} className="p-2.5 rounded-lg bg-white border border-slate-200 space-y-1">
+                <div className="font-semibold text-[#0B1F4D] capitalize">{serviceKey.replace(/-/g, ' ')}</div>
+                <select
+                  disabled={!isOwner}
+                  value={targetSlug || ''}
+                  onChange={(e) =>
+                    setServiceMapping((prev) => ({
+                      ...prev,
+                      [serviceKey]: e.target.value || null,
+                    }))
+                  }
+                  className="w-full px-2 py-1.5 text-xs border rounded-md bg-white"
+                >
+                  <option value="">No template approved for this service</option>
+                  {serviceSpecs.map((sp) => (
+                    <option key={sp.slug} value={sp.slug}>
+                      {sp.name.replace(/^Stage 1 Welcome — /, '')} ({sp.slug})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="space-y-4">
-        {templates.map((tpl) => (
+        {templates.map((tpl) => {
+          const spec = serviceSpecs.find((s) => s.stageKey === tpl.stageKey);
+          return (
           <div key={tpl.stageKey} className="p-4 rounded-xl border border-slate-200 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="font-bold text-sm text-[#0B1F4D]">{tpl.name}</div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-bold text-sm text-[#0B1F4D]">{tpl.name}</span>
+                {spec?.subjectAssumed && (
+                  <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+                    Assumed subject (not in PDF)
+                  </span>
+                )}
+              </div>
               <label className="inline-flex items-center gap-1.5 text-xs font-semibold">
                 <input
                   type="checkbox"
@@ -235,17 +349,23 @@ export const StageEmailTemplatesPanel = () => {
               )}
               <button
                 type="button"
+                disabled={previewLoading}
+                onClick={() => handlePreviewTemplate(tpl, 'PENDING')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold text-[#0B1F4D] cursor-pointer"
+              >
+                <Eye className="w-3.5 h-3.5 text-[#2563EB]" /> Preview
+              </button>
+              <button
+                type="button"
                 onClick={() => handleTestSend(tpl.stageKey)}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold text-[#0B1F4D] cursor-pointer"
               >
-                <Send className="w-3.5 h-3.5" />
-                {tpl.stageKey === 'STAGE_1_WELCOME'
-                  ? `Test Send to Me (${selectedSlug})`
-                  : 'Test Send to Me'}
+                <Send className="w-3.5 h-3.5" /> Send test to me
               </button>
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Hidden input for replacing a PDF */}
@@ -376,6 +496,64 @@ export const StageEmailTemplatesPanel = () => {
           ))}
         </div>
       </form>
+
+      {/* Rendered Email Preview Modal */}
+      {previewState && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-bold text-slate-500 uppercase">Email Preview</div>
+                <div className="text-sm font-extrabold text-[#0B1F4D]">{previewState.subject}</div>
+                <div className="text-[11px] text-slate-500 mt-0.5">
+                  Attachments:{' '}
+                  {previewState.attachedFilenames.length > 0
+                    ? previewState.attachedFilenames.join(', ')
+                    : previewState.missingAttachment
+                    ? 'None uploaded (sample report sentence omitted)'
+                    : 'None'}
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                {previewState.tpl.stageKey.startsWith('STAGE_1_WELCOME') && (
+                  <div className="inline-flex rounded-lg border border-slate-200 overflow-hidden text-xs">
+                    <button
+                      type="button"
+                      onClick={() => handlePreviewTemplate(previewState.tpl, 'PENDING')}
+                      className={`px-2.5 py-1 font-semibold cursor-pointer ${
+                        previewState.accountStatus === 'PENDING' ? 'bg-[#0B1F4D] text-white' : 'bg-white text-slate-600'
+                      }`}
+                    >
+                      New User (Activate + Login)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handlePreviewTemplate(previewState.tpl, 'ACTIVE')}
+                      className={`px-2.5 py-1 font-semibold cursor-pointer ${
+                        previewState.accountStatus === 'ACTIVE' ? 'bg-[#0B1F4D] text-white' : 'bg-white text-slate-600'
+                      }`}
+                    >
+                      Active User (Login Only)
+                    </button>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setPreviewState(null)}
+                  className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <iframe
+              title="Email Template Preview"
+              srcDoc={previewState.html}
+              className="w-full flex-1 min-h-[520px] border-0 bg-slate-50"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -69,3 +69,18 @@ Cancellation and refund rules are read dynamically from `system_settings` (`canc
      7. **Documents list** (or archive of historical PDFs/reports, if migrating files)
 2. **Historical Data Retention & Consent (UK GDPR):**
    - Please confirm how many years of historical SurveyBooker quotes/enquiries should be migrated vs archived/deleted under NJS's retention policy (`data_retention_months`), and confirm that historical clients will **not** be sent any automated marketing, review, or portal-activation emails unless they actively instruct a new survey.
+
+
+---
+
+# Questions for Client — Service Welcome Emails & Sample Reports (P84)
+
+1. **Damp Survey Email Subject Line (Assumed):**
+   - `WELCOME_EMAIL_-_DAMP_SURVEY.pdf` did not include a subject line. We have used **`Your Damp Survey | {{propertyAddress}}`** as a documented assumption (marked in Admin Settings). Please confirm or provide your preferred subject line.
+2. **Missing Expert Witness Institute Logo File:**
+   - The `Expert Witness Institute Full Member` logo referenced in the footer of the welcome email PDFs is not in the repository (`frontend/public/images/`). Per policy, no placeholder image is shown; please supply the official logo PNG/SVG file so we can add it to the shared email footer.
+3. **Missing Welcome Email Templates (Level 2, Level 3, Homebuyer, Other):**
+   - We only have approved welcome email PDFs for **RICS Red Book Valuation**, **Damp Survey**, **Snagging Inspection**, and **Expert Witness**.
+   - Services without an approved template (`Level 2 Home Survey`, `Level 3 Building Survey`, `Homebuyer`, `Commercial / Other`) do **not** send an automated welcome email and instead create an admin task (`"Welcome email template missing for <service>"`). Please supply the approved PDFs/wording for these services.
+4. **Service-Specific Sample Report PDFs (`docs/client/sample_reports/`):**
+   - Please supply the exact sample report PDFs to attach to **Valuation**, **Damp**, and **Snagging** welcome emails (and upload them in **Admin Settings → Stage 1 Email PDF Attachments**). Note: **Expert Witness** has no auto-attachment because the client email offers a sample on request.

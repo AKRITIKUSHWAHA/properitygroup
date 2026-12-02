@@ -10,7 +10,10 @@ import {
 import {
   listStageTemplates,
   updateStageTemplate,
+  previewStageTemplate,
   testSendStageTemplate,
+  updateWelcomeServiceMapping,
+  sendManualWelcomeEmail,
   listStageAttachments,
   uploadStageAttachment,
   replaceStageAttachment,
@@ -46,7 +49,10 @@ router.get('/email-templates', listEmailTemplates);
 router.post('/email-templates/test-send', testSendEmailTemplate);
 router.get('/stage-templates', listStageTemplates);
 router.patch('/stage-templates/:stageKey', authorizeOwner, updateStageTemplate);
+router.post('/stage-templates/:stageKey/preview', previewStageTemplate);
 router.post('/stage-templates/:stageKey/test-send', testSendStageTemplate);
+router.put('/stage-templates/mapping', authorizeOwner, updateWelcomeServiceMapping);
+router.post('/stage-templates/manual-welcome', sendManualWelcomeEmail);
 router.get('/stage-attachments', listStageAttachments);
 router.post('/stage-attachments/:serviceSlug', authorizeOwner, uploadPdf.single('file'), uploadStageAttachment);
 router.put('/stage-attachments/file/:id', authorizeOwner, uploadPdf.single('file'), replaceStageAttachment);
