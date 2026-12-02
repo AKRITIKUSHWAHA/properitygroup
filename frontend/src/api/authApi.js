@@ -41,8 +41,16 @@ export const authApi = {
     return api.post('/auth/2fa/verify', { code });
   },
 
-  verify2faSession: async ({ code, backupCode }) => {
-    return api.post('/auth/2fa/verify-session', { code, backupCode });
+  sendEmailOtp2fa: async () => {
+    return api.post('/auth/2fa/send-email-otp');
+  },
+
+  verifyEmail2faSetup: async (code) => {
+    return api.post('/auth/2fa/verify-email-setup', { code });
+  },
+
+  verify2faSession: async ({ code, emailOtp, backupCode }) => {
+    return api.post('/auth/2fa/verify-session', { code, emailOtp, backupCode });
   },
 
   regenerateBackupCodes: async () => {

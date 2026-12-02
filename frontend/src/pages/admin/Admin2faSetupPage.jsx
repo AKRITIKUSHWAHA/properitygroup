@@ -22,6 +22,9 @@ export const Admin2faSetupPage = () => {
   const { addToast } = useToast();
 
   const [loading, setLoading] = useState(true);
+  const [setupMethod, setSetupMethod] = useState('email'); // 'email' | 'totp'
+  const [emailOtpSent, setEmailOtpSent] = useState(false);
+  const [sendingEmailOtp, setSendingEmailOtp] = useState(false);
   const [error, setError] = useState('');
   const [secret, setSecret] = useState('');
   const [qrDataUrl, setQrDataUrl] = useState('');
@@ -73,18 +76,43 @@ export const Admin2faSetupPage = () => {
     }
   };
 
+  const handleSendEmailOtp = async () => {
+    setError('');
+    setSendingEmailOtp(true);
+    try {
+      await authApi.sendEmailOtp2fa();
+      setEmailOtpSent(true);
+      addToast({
+        type: 'success',
+        title: 'Code Sent',
+        message: `A 6-digit verification code has been sent to ${user?.email || 'your email'}.`,
+      });
+    } catch (err) {
+      setError(err?.message || 'Unable to send email verification code.');
+    } finally {
+      setSendingEmailOtp(false);
+    }
+  };
+
   const handleVerifySetup = async (e) => {
     e.preventDefault();
     setError('');
     const cleaned = code.replace(/\s+/g, '');
     if (!/^\d{6}$/.test(cleaned)) {
-      setError('Enter the 6-digit code from your authenticator app.');
+      setError(
+        setupMethod === 'email'
+          ? 'Enter the 6-digit verification code sent to your email.'
+          : 'Enter the 6-digit code from your authenticator app.'
+      );
       return;
     }
 
     setVerifying(true);
     try {
-      const res = await authApi.verify2fa(cleaned);
+      const res =
+        setupMethod === 'email'
+          ? await authApi.verifyEmail2faSetup(cleaned)
+          : await authApi.verify2fa(cleaned);
       const data = res?.data || res;
       setBackupCodes(data.backupCodes || []);
       setVerifiedToken(data.token || null);
@@ -94,7 +122,7 @@ export const Admin2faSetupPage = () => {
         message: 'Save your 10 one-time backup codes before continuing.',
       });
     } catch (err) {
-      setError(err?.message || 'Invalid verification code. Please check your authenticator app and try again.');
+      setError(err?.message || 'Invalid verification code. Please check your code and try again.');
     } finally {
       setVerifying(false);
     }
@@ -247,27 +275,79 @@ export const Admin2faSetupPage = () => {
           </div>
         ) : (
           <form onSubmit={handleVerifySetup} className="space-y-5">
-            <div className="space-y-2 text-xs text-slate-600">
-              <p>
-                <strong>Step 1:</strong> Scan this QR code using Google Authenticator, Microsoft Authenticator, 1Password, or any TOTP app.
-              </p>
-              {qrDataUrl && (
-                <div className="flex justify-center p-4 bg-slate-50 rounded-2xl border border-slate-200">
-                  <img src={qrDataUrl} alt="Admin 2FA QR Code" className="w-48 h-48 rounded-xl bg-white p-2 border border-slate-200" />
-                </div>
-              )}
+            <div className="flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => {
+                  setSetupMethod('email');
+                  setCode('');
+                  setError('');
+                }}
+                className={`flex-1 py-2 rounded-lg transition-all cursor-pointer ${
+                  setupMethod === 'email' ? 'bg-white text-[#0B1F4D] shadow-2xs' : 'text-slate-500'
+                }`}
+              >
+                Email Code
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSetupMethod('totp');
+                  setCode('');
+                  setError('');
+                }}
+                className={`flex-1 py-2 rounded-lg transition-all cursor-pointer ${
+                  setupMethod === 'totp' ? 'bg-white text-[#0B1F4D] shadow-2xs' : 'text-slate-500'
+                }`}
+              >
+                Authenticator App (QR)
+              </button>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-slate-700">
-                Or enter this manual setup key:
-              </label>
-              <div className="flex items-center gap-2">
-                <code className="flex-1 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs text-[#0B1F4D] font-bold break-all">
-                  {secret || '—'}
-                </code>
+            {setupMethod === 'email' ? (
+              <div className="space-y-3 p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-700">
+                <p>
+                  <strong>Step 1:</strong> Receive a 6-digit verification code directly at{' '}
+                  <strong className="text-[#0B1F4D]">{user?.email || 'your email'}</strong> on every sign-in.
+                </p>
                 <button
                   type="button"
+                  disabled={sendingEmailOtp}
+                  onClick={handleSendEmailOtp}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                >
+                  {sendingEmailOtp && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{emailOtpSent ? 'Resend 6-Digit Email Code' : 'Send 6-Digit Code to Email'}</span>
+                </button>
+                {emailOtpSent && (
+                  <p className="text-emerald-700 font-semibold">
+                    Code sent! Check your inbox (valid for 10 minutes) and enter it below.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <>
+                <div className="space-y-2 text-xs text-slate-600">
+                  <p>
+                    <strong>Step 1:</strong> Scan this QR code using Google Authenticator, Microsoft Authenticator, 1Password, or any TOTP app.
+                  </p>
+                  {qrDataUrl && (
+                    <div className="flex justify-center p-4 bg-slate-50 rounded-2xl border border-slate-200">
+                      <img src={qrDataUrl} alt="Admin 2FA QR Code" className="w-48 h-48 rounded-xl bg-white p-2 border border-slate-200" />
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-slate-700">
+                    Or enter this manual setup key:
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <code className="flex-1 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs text-[#0B1F4D] font-bold break-all">
+                      {secret || '—'}
+                    </code>
+                    <button
+                      type="button"
                   onClick={handleCopySecret}
                   className="px-3 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-[#0B1F4D] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                 >
@@ -276,6 +356,8 @@ export const Admin2faSetupPage = () => {
                 </button>
               </div>
             </div>
+              </>
+            )}
 
             <div className="space-y-1.5 pt-2 border-t border-slate-100">
               <label htmlFor="totp-setup-code" className="block text-xs font-bold text-slate-700">

@@ -10,18 +10,40 @@ export const Admin2faVerifyPage = () => {
   const { user, logout, complete2faSession } = useAuth();
   const { addToast } = useToast();
 
-  const [mode, setMode] = useState('totp'); // 'totp' | 'backup'
+  const [mode, setMode] = useState(user?.twoFactorMethod === 'EMAIL' ? 'email' : 'totp'); // 'email' | 'totp' | 'backup'
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [sendingEmailOtp, setSendingEmailOtp] = useState(false);
+
+  const handleSendEmailOtp = async () => {
+    setError('');
+    setSendingEmailOtp(true);
+    try {
+      await authApi.sendEmailOtp2fa();
+      addToast({
+        type: 'success',
+        title: 'Code Sent',
+        message: `A 6-digit verification code has been sent to ${user?.email || 'your email'}.`,
+      });
+    } catch (err) {
+      setError(err?.message || 'Unable to send email verification code.');
+    } finally {
+      setSendingEmailOtp(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     const trimmed = code.trim();
 
-    if (mode === 'totp' && !/^\d{6}$/.test(trimmed)) {
-      setError('Enter the 6-digit code from your authenticator app.');
+    if ((mode === 'totp' || mode === 'email') && !/^\d{6}$/.test(trimmed)) {
+      setError(
+        mode === 'email'
+          ? 'Enter the 6-digit verification code sent to your email.'
+          : 'Enter the 6-digit code from your authenticator app.'
+      );
       return;
     }
     if (mode === 'backup' && trimmed.length < 6) {
@@ -31,7 +53,12 @@ export const Admin2faVerifyPage = () => {
 
     setSubmitting(true);
     try {
-      const payload = mode === 'backup' ? { backupCode: trimmed } : { code: trimmed };
+      const payload =
+        mode === 'backup'
+          ? { backupCode: trimmed }
+          : mode === 'email'
+          ? { emailOtp: trimmed }
+          : { code: trimmed };
       const res = await authApi.verify2faSession(payload);
       const data = res?.data || res;
       complete2faSession({ user: data.user, token: data.token });
@@ -99,6 +126,19 @@ export const Admin2faVerifyPage = () => {
             <button
               type="button"
               onClick={() => {
+                setMode('email');
+                setCode('');
+                setError('');
+              }}
+              className={`flex-1 py-2 rounded-lg transition-all cursor-pointer ${
+                mode === 'email' ? 'bg-white text-[#0B1F4D] shadow-2xs' : 'text-slate-500'
+              }`}
+            >
+              Email Code
+            </button>
+            <button
+              type="button"
+              onClick={() => {
                 setMode('totp');
                 setCode('');
                 setError('');
@@ -107,7 +147,7 @@ export const Admin2faVerifyPage = () => {
                 mode === 'totp' ? 'bg-white text-[#0B1F4D] shadow-2xs' : 'text-slate-500'
               }`}
             >
-              Authenticator Code
+              Authenticator
             </button>
             <button
               type="button"
@@ -124,9 +164,27 @@ export const Admin2faVerifyPage = () => {
             </button>
           </div>
 
+          {mode === 'email' && (
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+              <span className="text-slate-600">
+                Code sent to <strong className="text-[#0B1F4D]">{user?.email}</strong>
+              </span>
+              <button
+                type="button"
+                disabled={sendingEmailOtp}
+                onClick={handleSendEmailOtp}
+                className="px-2.5 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-50 text-white font-bold shrink-0 cursor-pointer"
+              >
+                {sendingEmailOtp ? 'Sending...' : 'Send / Resend'}
+              </button>
+            </div>
+          )}
+
           <div className="space-y-1.5">
             <label htmlFor="verify-2fa-input" className="block text-xs font-bold text-slate-700">
-              {mode === 'totp'
+              {mode === 'email'
+                ? 'Enter the 6-digit verification code sent to your email'
+                : mode === 'totp'
                 ? 'Enter the 6-digit code from your authenticator app'
                 : 'Enter one of your single-use backup codes'}
             </label>
@@ -135,14 +193,14 @@ export const Admin2faVerifyPage = () => {
               <input
                 id="verify-2fa-input"
                 type="text"
-                inputMode={mode === 'totp' ? 'numeric' : 'text'}
+                inputMode={mode === 'totp' || mode === 'email' ? 'numeric' : 'text'}
                 autoComplete="one-time-code"
-                maxLength={mode === 'totp' ? 6 : 16}
-                placeholder={mode === 'totp' ? '123456' : 'A1B2-C3D4'}
+                maxLength={mode === 'totp' || mode === 'email' ? 6 : 16}
+                placeholder={mode === 'totp' || mode === 'email' ? '123456' : 'A1B2-C3D4'}
                 value={code}
                 onChange={(e) =>
                   setCode(
-                    mode === 'totp'
+                    mode === 'totp' || mode === 'email'
                       ? e.target.value.replace(/[^\d]/g, '').slice(0, 6)
                       : e.target.value.toUpperCase()
                   )
