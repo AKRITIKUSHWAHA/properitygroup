@@ -75,6 +75,7 @@ const AdminQuotesPage = lazyNamed(() => import('./pages/admin/AdminQuotesPage'),
 const AdminTermsPage = lazyNamed(() => import('./pages/admin/AdminTermsPage'), 'AdminTermsPage');
 const AdminReportsPage = lazyNamed(() => import('./pages/admin/AdminReportsPage'), 'AdminReportsPage');
 const AdminSettingsPage = lazyNamed(() => import('./pages/admin/AdminSettingsPage'), 'AdminSettingsPage');
+const AdminImportReportPage = lazyNamed(() => import('./pages/admin/AdminImportReportPage'), 'AdminImportReportPage');
 const AdminMessagesPage = lazyNamed(() => import('./pages/admin/AdminMessagesPage'), 'AdminMessagesPage');
 
 // Admin / Staff Pages (Lazy loaded)
@@ -335,6 +336,7 @@ function AppRoutes() {
             <Route path="/admin/surveyors" element={<AdminSurveyorsPage />} />
             <Route path="/admin/surveyor" element={<AdminSurveyorsPage />} />
             <Route path="/admin/settings" element={<AdminSettingsPage />} />
+            <Route path="/admin/import-report" element={<AdminImportReportPage />} />
             <Route path="/admin/setting" element={<AdminSettingsPage />} />
 
             {/* Seamless /superadmin/* backwards-compatibility redirects */}
