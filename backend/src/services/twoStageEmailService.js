@@ -33,11 +33,12 @@ const loadWelcomeHtmlFile = (filename) => {
 
 export const ATTACHMENT_CATEGORIES = [
   { slug: 'valuation', label: 'RICS Red Book Valuation', mappedSurveyTypes: 'RICS Valuation / Red Book Valuation' },
-  { slug: 'damp', label: 'Damp Survey', mappedSurveyTypes: 'Damp & Timber Survey' },
+  { slug: 'damp', label: 'Damp Survey', mappedSurveyTypes: 'Damp Survey / Damp & Timber Survey' },
+  { slug: 'defect', label: 'Defect Inspection', mappedSurveyTypes: 'Defect Inspection / Defect Report' },
   { slug: 'snagging', label: 'Snagging Inspection', mappedSurveyTypes: 'Snagging / New Build Inspection' },
   { slug: 'expert-witness', label: 'Expert Witness', mappedSurveyTypes: 'Expert Witness / CPR Part 35 (No auto-attachment)' },
-  { slug: 'level-2', label: 'Level 2 Home Survey', mappedSurveyTypes: 'Level 2 / Homebuyer Survey (Template pending)' },
-  { slug: 'level-3', label: 'Level 3 Building Survey', mappedSurveyTypes: 'Level 3 / Building Survey (Template pending)' },
+  { slug: 'level-2', label: 'Level 2 Home Survey', mappedSurveyTypes: 'Level 2 / Homebuyer Survey (Sample report attached)' },
+  { slug: 'level-3', label: 'Level 3 Building Survey', mappedSurveyTypes: 'Level 3 / Building Survey (Sample report attached)' },
 ];
 
 export const WELCOME_SERVICE_SPECS = {

@@ -57,8 +57,7 @@ export async function renderSignatureBlockHtml() {
 }
 
 /**
- * Renders footer accreditation logos present in the repo (CIOB, RICS Regulated, RPSA).
- * Expert Witness Institute logo is omitted until the asset is provided.
+ * Renders footer accreditation logos present in the repo (CIOB, RICS Regulated, RPSA, Expert Witness Institute).
  */
 export function renderWelcomeFooterLogosHtml() {
   const logoUrl = getLogoUrl();
@@ -74,6 +73,7 @@ export function renderWelcomeFooterLogosHtml() {
     { file: 'ciob-logo.png', alt: 'CIOB — The Chartered Institute of Building', width: 120, height: 48 },
     { file: 'rics-regulated-logo.jpeg', alt: 'Regulated by RICS', width: 110, height: 52 },
     { file: 'rpsa-logo.png', alt: 'RPSA — Residential Property Surveyors Association', width: 120, height: 48 },
+    { file: 'ewi-logo.jpg', alt: 'Expert Witness Institute — Full Member', width: 135, height: 42 },
   ];
 
   const cells = logos
