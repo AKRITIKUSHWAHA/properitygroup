@@ -31,6 +31,7 @@ import { SendTermsModal } from '../../components/crm/SendTermsModal';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { LiveFreshnessBadge } from '../../components/common/LiveFreshnessBadge';
 import { ClientProfileModal } from '../../components/crm/ClientProfileModal';
+import { AdminStageTracker } from '../../components/crm/AdminStageTracker';
 
 const TABS = [
   { id: 'summary', label: 'Summary' },
@@ -425,6 +426,9 @@ export const JobFilePage = () => {
           </span>
         </div>
       </div>
+
+      {/* Clear Admin Progress Tracker */}
+      <AdminStageTracker job={job} title="Survey Progress Tracker" />
 
       {/* Summary Header Card — Client Name First + Inline Editable */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">

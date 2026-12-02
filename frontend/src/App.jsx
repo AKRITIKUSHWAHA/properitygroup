@@ -67,6 +67,7 @@ const AdminUsersPage = lazyNamed(() => import('./pages/admin/AdminUsersPage'), '
 const AdminCompaniesPage = lazyNamed(() => import('./pages/admin/AdminCompaniesPage'), 'AdminCompaniesPage');
 const AdminSurveyorsPage = lazyNamed(() => import('./pages/admin/AdminSurveyorsPage'), 'AdminSurveyorsPage');
 const AdminLeadsPage = lazyNamed(() => import('./pages/admin/AdminLeadsPage'), 'AdminLeadsPage');
+const AdminClientFilePage = lazyNamed(() => import('./pages/admin/AdminClientFilePage'), 'AdminClientFilePage');
 const AdminJobsPage = lazyNamed(() => import('./pages/admin/AdminJobsPage'), 'AdminJobsPage');
 const JobDetailsPage = lazyNamed(() => import('./pages/jobs/JobDetailsPage'), 'JobDetailsPage');
 const JobFilePage = lazyNamed(() => import('./pages/jobs/JobFilePage'), 'JobFilePage');
@@ -281,6 +282,7 @@ function AppRoutes() {
 
             {/* CRM & Leads + Friendly Aliases */}
             <Route path="/admin/leads" element={<AdminLeadsPage />} />
+            <Route path="/admin/client-file" element={<AdminClientFilePage />} />
             <Route path="/admin/lead" element={<AdminLeadsPage />} />
             <Route path="/admin/crm-and-leads" element={<AdminLeadsPage />} />
             <Route path="/admin/leads/enquiries" element={<Navigate to="/admin/leads" replace />} />

@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
+  ArrowLeft,
   X,
   Phone,
   Mail,
@@ -27,8 +29,10 @@ import { useClientProfiles } from '../../data/clientProfiles';
 import { useToast } from '../ToastContext';
 import { useAuth } from '../../auth/AuthContext';
 import { adminCrmAndLeadsApi } from '../../api/adminApi';
+import { AdminStageTracker } from './AdminStageTracker';
 
-export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, initialTab = 'overview' }) => {
+export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, initialTab = 'overview', asPage = false }) => {
+  const navigate = useNavigate();
   const { addToast } = useToast();
   const { user } = useAuth();
   const { profiles, addCallLog, addComplaint, updateComplaint } = useClientProfiles();
@@ -78,12 +82,26 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, 
   }, [clientEmail, lead?.customerEmail, lead?.email, lead?.dbId, lead?.id, jobId]);
 
   React.useEffect(() => {
-    if (isOpen) {
+    if (!asPage && isOpen) {
+      const params = new URLSearchParams();
+      const emailParam = clientEmail || lead?.customerEmail || lead?.email || '';
+      const leadParam = lead?.dbId || (typeof lead?.id === 'number' ? lead.id : null);
+      if (emailParam) params.set('email', emailParam);
+      if (leadParam) params.set('leadId', String(leadParam));
+      if (jobId) params.set('jobId', String(jobId));
+      if (initialTab && initialTab !== 'overview') params.set('tab', initialTab);
+      onClose?.();
+      navigate(`/admin/client-file${params.toString() ? `?${params.toString()}` : ''}`);
+    }
+  }, [asPage, isOpen, clientEmail, lead?.customerEmail, lead?.email, lead?.dbId, lead?.id, jobId, initialTab, onClose, navigate]);
+
+  React.useEffect(() => {
+    if (isOpen && asPage) {
       fetchClientFile();
-    } else {
+    } else if (!isOpen) {
       setClientFile(null);
     }
-  }, [isOpen, fetchClientFile]);
+  }, [isOpen, asPage, fetchClientFile]);
 
   // Form states for new Call Note
   const [callForm, setCallForm] = useState({
@@ -325,9 +343,23 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, 
       .toUpperCase();
   };
 
+  if (!isOpen || !asPage) return null;
+
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 animate-in fade-in duration-200">
-      <div className="bg-white rounded-3xl shadow-2xl border border-slate-200/80 w-full max-w-4xl overflow-hidden flex flex-col max-h-[92vh] animate-in zoom-in-95 duration-200">
+    <div className={asPage ? 'p-4 sm:p-6 max-w-7xl mx-auto space-y-5' : 'fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 animate-in fade-in duration-200'}>
+      {asPage && (
+        <div className="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => onClose?.()}
+            className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-600 hover:text-[#0B1F4D] cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" /> Back
+          </button>
+          <span className="text-xs font-semibold text-slate-500">Full Client File View</span>
+        </div>
+      )}
+      <div className={asPage ? 'bg-white rounded-3xl shadow-sm border border-slate-200/80 w-full overflow-hidden flex flex-col' : 'bg-white rounded-3xl shadow-2xl border border-slate-200/80 w-full max-w-4xl overflow-hidden flex flex-col max-h-[92vh] animate-in zoom-in-95 duration-200'}>
         
         {/* ================= HEADER SECTION ================= */}
         <div className="bg-[#0B1F4D] text-white p-5 sm:p-6 shrink-0 relative overflow-hidden">
@@ -525,6 +557,11 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, 
               <>REF: <strong className="text-slate-700 ml-1 font-bold">{client.id}</strong></>
             )}
           </div>
+        </div>
+
+        {/* Admin Progress Tracker (Quote Requested -> Proposal Issued -> Terms -> Paid -> Booked -> Released) */}
+        <div className="px-5 sm:px-6 pt-4 bg-slate-50/40">
+          <AdminStageTracker clientFile={clientFile} title="Client Progress Tracker" />
         </div>
 
         {/* ================= CONTENT BODY ================= */}
