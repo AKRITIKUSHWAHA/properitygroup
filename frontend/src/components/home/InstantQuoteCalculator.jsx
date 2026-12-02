@@ -57,7 +57,7 @@ export function InstantQuoteCalculator({ onComplete }) {
     setPostcodeLookupMsg('Checking postcode...');
     try {
       const res = await publicApi.lookupPostcode(clean);
-      const payload = res?.data?.data || res?.data || {};
+      const payload = res?.data?.data || res?.data || res || {};
       if (Array.isArray(payload.addresses) && payload.addresses.length > 0) {
         setPostcodeAddresses(payload.addresses);
         setPropertyAddress(payload.addresses[0].fullAddress || '');
@@ -102,8 +102,8 @@ export function InstantQuoteCalculator({ onComplete }) {
         publicApi.getQuoteEstimate({ ...basePayload, serviceType: 'RICS Level 2 Home Survey' }),
         publicApi.getQuoteEstimate({ ...basePayload, serviceType: 'RICS Level 3 Building Survey' }),
       ]);
-      const est2 = res2?.data?.data || res2?.data || null;
-      const est3 = res3?.data?.data || res3?.data || null;
+      const est2 = res2?.data?.data || res2?.data || res2 || null;
+      const est3 = res3?.data?.data || res3?.data || res3 || null;
       setEstimates({ level2: est2, level3: est3 });
       trackAnalyticsEvent('quote_estimated', {
         postcode: cleanPostcode,
@@ -112,7 +112,7 @@ export function InstantQuoteCalculator({ onComplete }) {
       });
       setStep(2);
     } catch (err) {
-      setPostcodeError(err?.response?.data?.message || 'Could not calculate quote estimate. Please try again.');
+      setPostcodeError(err?.response?.data?.message || err?.message || 'Could not calculate quote estimate. Please try again.');
     } finally {
       setIsLoadingEstimate(false);
     }

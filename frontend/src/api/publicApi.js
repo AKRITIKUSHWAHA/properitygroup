@@ -15,7 +15,7 @@ export const publicApi = {
     return api.post('/public/quote-accept', payload);
   },
   lookupPostcode: async (postcode) => {
-    return api.get(`/postcode/${encodeURIComponent(postcode)}`);
+    return api.get(`/postcodes/${encodeURIComponent(postcode)}`);
   },
   getTrustpilotConfig: async () => {
     return api.get('/public/trustpilot');

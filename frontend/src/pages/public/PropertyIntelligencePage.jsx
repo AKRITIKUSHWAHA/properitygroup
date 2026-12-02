@@ -37,9 +37,9 @@ export function PropertyIntelligencePage() {
     setLoading(true);
     try {
       const res = await publicApi.getPropertyIntelligence(clean);
-      setReport(res?.data?.data || res?.data || null);
+      setReport(res?.data?.data || res?.data || res || null);
     } catch (err) {
-      setError(err?.response?.data?.message || 'Unable to fetch property intelligence right now.');
+      setError(err?.response?.data?.message || err?.message || 'Unable to fetch property intelligence right now.');
     } finally {
       setLoading(false);
     }
