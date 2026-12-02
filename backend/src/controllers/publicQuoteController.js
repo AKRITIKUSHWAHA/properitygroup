@@ -234,6 +234,8 @@ export const postQuoteAccept = async (req, res, next) => {
       link: '/admin/quotes',
     });
 
+    sendStage1WelcomeEmail({ lead: result.lead }).catch(() => {});
+
     return ApiResponse.created(
       res,
       {

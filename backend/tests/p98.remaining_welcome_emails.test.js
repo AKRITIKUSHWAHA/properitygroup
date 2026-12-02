@@ -49,7 +49,7 @@ describe('P98: White & Blue Welcome Layout + Defect Inspection & Ready L2/L3 Dra
     expect(rendered.attachments[0].filename).toContain('Defect_Report_Sample_Report');
   });
 
-  it('includes ready-to-enable L2, L2+Val, L3, L3+Val Stage 1 templates disabled by default', () => {
+  it('includes ready-to-enable L2, L2+Val, L3, L3+Val Stage 1 templates enabled by default', () => {
     for (const key of [
       'STAGE_1_WELCOME_LEVEL_2',
       'STAGE_1_WELCOME_LEVEL_2_VALUATION',
@@ -58,7 +58,7 @@ describe('P98: White & Blue Welcome Layout + Defect Inspection & Ready L2/L3 Dra
     ]) {
       const tpl = DEFAULT_STAGE_TEMPLATES[key];
       expect(tpl).toBeTruthy();
-      expect(tpl.enabled).toBe(false);
+      expect(tpl.enabled).toBe(true);
       expect(tpl.bodyHtml).toContain('{{activationBlock}}');
       expect(tpl.bodyHtml).toContain('{{loginToBookButton}}');
     }

@@ -201,28 +201,28 @@ export const DEFAULT_STAGE_TEMPLATES = {
     stageKey: 'STAGE_1_WELCOME_LEVEL_2',
     name: WELCOME_SERVICE_SPECS['level-2'].name,
     subject: WELCOME_SERVICE_SPECS['level-2'].subject,
-    enabled: false,
+    enabled: true,
     bodyHtml: loadWelcomeHtmlFile('level-2.html'),
   },
   STAGE_1_WELCOME_LEVEL_2_VALUATION: {
     stageKey: 'STAGE_1_WELCOME_LEVEL_2_VALUATION',
     name: WELCOME_SERVICE_SPECS['level-2-valuation'].name,
     subject: WELCOME_SERVICE_SPECS['level-2-valuation'].subject,
-    enabled: false,
+    enabled: true,
     bodyHtml: loadWelcomeHtmlFile('level-2-valuation.html'),
   },
   STAGE_1_WELCOME_LEVEL_3: {
     stageKey: 'STAGE_1_WELCOME_LEVEL_3',
     name: WELCOME_SERVICE_SPECS['level-3'].name,
     subject: WELCOME_SERVICE_SPECS['level-3'].subject,
-    enabled: false,
+    enabled: true,
     bodyHtml: loadWelcomeHtmlFile('level-3.html'),
   },
   STAGE_1_WELCOME_LEVEL_3_VALUATION: {
     stageKey: 'STAGE_1_WELCOME_LEVEL_3_VALUATION',
     name: WELCOME_SERVICE_SPECS['level-3-valuation'].name,
     subject: WELCOME_SERVICE_SPECS['level-3-valuation'].subject,
-    enabled: false,
+    enabled: true,
     bodyHtml: loadWelcomeHtmlFile('level-3-valuation.html'),
   },
   STAGE_2_QUOTE_ISSUED: {
@@ -270,6 +270,18 @@ export function resolveWelcomeServiceSlug(serviceName = '') {
   if (s === 'expert-witness' || s.includes('expert witness') || s.includes('part 35') || s.includes('cpr')) {
     return 'expert-witness';
   }
+  if (s === 'level-2-valuation' || (s.includes('level 2') && s.includes('valuation'))) {
+    return 'level-2-valuation';
+  }
+  if (s === 'level-2' || s.includes('level 2') || s.includes('homebuyer')) {
+    return 'level-2';
+  }
+  if (s === 'level-3-valuation' || (s.includes('level 3') && s.includes('valuation'))) {
+    return 'level-3-valuation';
+  }
+  if (s === 'level-3' || s.includes('level 3') || s.includes('building survey')) {
+    return 'level-3';
+  }
   return null;
 }
 
@@ -278,9 +290,12 @@ export async function getWelcomeServiceMapping() {
     valuation: 'STAGE_1_WELCOME_VALUATION',
     damp: 'STAGE_1_WELCOME_DAMP',
     snagging: 'STAGE_1_WELCOME_SNAGGING',
+    defect: 'STAGE_1_WELCOME_DEFECT',
     'expert-witness': 'STAGE_1_WELCOME_EXPERT_WITNESS',
-    'level-2': null,
-    'level-3': null,
+    'level-2': 'STAGE_1_WELCOME_LEVEL_2',
+    'level-2-valuation': 'STAGE_1_WELCOME_LEVEL_2_VALUATION',
+    'level-3': 'STAGE_1_WELCOME_LEVEL_3',
+    'level-3-valuation': 'STAGE_1_WELCOME_LEVEL_3_VALUATION',
   };
   try {
     const row = await prisma.systemSetting.findUnique({ where: { key: 'welcome_service_mapping' } });

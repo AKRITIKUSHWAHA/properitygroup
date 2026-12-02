@@ -274,15 +274,15 @@ describe('P84: Service-Specific Welcome Emails, Verbatim PDF Match, Buttons, Att
     expect(dampRendered.bodyHtml).toContain("We've attached a sample damp survey report");
   });
 
-  it('skips auto-send for unmapped services (Level 2/3) with admin task, and allows manual one-off send', async () => {
-    const email = `p84-l2-${Date.now()}@example.com`;
+  it('skips auto-send for unmapped services with admin task, and allows manual one-off send', async () => {
+    const email = `p84-unmapped-${Date.now()}@example.com`;
     const res = await request(app).post('/api/v1/public/enquiries').send({
-      customerName: 'Level Two Client',
+      customerName: 'Unmapped Service Client',
       customerEmail: email,
       customerPhone: '07700900401',
       propertyAddress: '12 Pine Close',
       propertyPostcode: 'W5 2CC',
-      serviceName: 'RICS Level 2 Home Survey',
+      serviceName: 'Unknown Bespoke Survey',
     });
     expect(res.status).toBe(201);
 
