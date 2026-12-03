@@ -136,7 +136,7 @@ export const useJobs = () => {
     // Hydrate from backend API if in-memory store is empty and user is authenticated
     if (hasAuthToken() && memoryJobs.length === 0) {
       api
-        .get('/survey-jobs')
+        .get('/survey-jobs?page=1&limit=50')
         .then((res) => {
           const raw = res?.data?.jobs || res?.jobs || [];
           if (Array.isArray(raw) && raw.length > 0 && memoryJobs.length === 0) {

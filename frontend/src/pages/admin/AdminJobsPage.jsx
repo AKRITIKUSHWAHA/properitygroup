@@ -374,8 +374,30 @@ export const AdminJobsPage = () => {
   const [jobs, setJobs] = useState([]);
   const { setJobs: syncContextJobs, addJob } = useJobs();
   const [_backendMetrics, setBackendMetrics] = useState(null);
+  const [serverMeta, setServerMeta] = useState(null);
 
-  // Fetch survey jobs + metrics from backend API (shared live-freshness polling, focus, route & mutation)
+  const queryFilter = useMemo(() => {
+    return new URLSearchParams(location.search).get('filter') || 'All';
+  }, [location.search]);
+
+  const [activeTab, setActiveTab] = useState(queryFilter);
+  useEffect(() => {
+    if (queryFilter) setActiveTab(queryFilter);
+  }, [queryFilter]);
+
+  const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchTerm.trim()), 250);
+    return () => clearTimeout(t);
+  }, [searchTerm]);
+
+  const [surveyorFilter, setSurveyorFilter] = useState('All');
+  const [activeSurveyors, setActiveSurveyors] = useState([]);
+  const [pageSize] = useState(25);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  // Fetch survey jobs + metrics from backend API (server-side paginated)
   const fetchBackendJobs = useCallback(async () => {
     try {
       const urlFilter = new URLSearchParams(window.location.search).get('filter');
@@ -385,14 +407,28 @@ export const AdminJobsPage = () => {
         'appointments-to-confirm',
         'reports-to-submit',
       ].includes(urlFilter);
+      const queryParams = {
+        page: currentPage,
+        limit: pageSize,
+        ...(activeTab && activeTab !== 'All' ? { tab: activeTab } : {}),
+        ...(debouncedSearch ? { search: debouncedSearch } : {}),
+        ...(isDashFilter ? { dashboardFilter: urlFilter } : {}),
+      };
       const [jobsRes, metricsRes] = await Promise.allSettled([
-        adminSurveyJobsApi.getJobs(isDashFilter ? { dashboardFilter: urlFilter } : undefined),
+        adminSurveyJobsApi.getJobs(queryParams),
         adminSurveyJobsApi.getMetrics(),
       ]);
 
       if (jobsRes.status === 'fulfilled') {
         const payload = jobsRes.value?.data?.data || jobsRes.value?.data || jobsRes.value;
         const apiJobs = payload?.jobs || (Array.isArray(payload) ? payload : []);
+        if (payload?.totalPages !== undefined) {
+          setServerMeta({
+            total: payload.total ?? apiJobs.length,
+            totalPages: payload.totalPages ?? 1,
+            counts: payload.counts || null,
+          });
+        }
         if (Array.isArray(apiJobs)) {
           if (apiJobs.length === 0) {
             setJobs([]);
@@ -421,25 +457,14 @@ export const AdminJobsPage = () => {
     } catch (err) {
       console.warn('Jobs backend sync error:', err);
     }
-  }, [syncContextJobs]);
+  }, [syncContextJobs, currentPage, pageSize, activeTab, debouncedSearch]);
 
-  const { updatedLabel, isRefreshing, refreshNow } = useLiveRefresh(fetchBackendJobs, { intervalMs: 20000 });
-
-  const queryFilter = useMemo(() => {
-    return new URLSearchParams(location.search).get('filter') || 'All';
-  }, [location.search]);
-
-  const [activeTab, setActiveTab] = useState(queryFilter);
+  const { updatedLabel, isRefreshing, refreshNow } = useLiveRefresh(fetchBackendJobs, { intervalMs: 30000 });
 
   useEffect(() => {
-    if (queryFilter) {
-      setActiveTab(queryFilter);
-    }
-  }, [queryFilter]);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [surveyorFilter, setSurveyorFilter] = useState('All');
-  const [activeSurveyors, setActiveSurveyors] = useState([]);
-  const [pageSize] = useState(10);
+    fetchBackendJobs();
+  }, [fetchBackendJobs]);
+
   const [isNewBookingModalOpen, setIsNewBookingModalOpen] = useState(false);
   const [selectedRescheduleJob, setSelectedRescheduleJob] = useState(null);
   const [selectedClientEmail, setSelectedClientEmail] = useState(null);
@@ -458,8 +483,17 @@ export const AdminJobsPage = () => {
       .catch((err) => console.warn('Failed to load active surveyors:', err));
   }, []);
 
-  // SurveyBooker Operational Pipeline Tabs (Null-safe against partial/optional fields)
+  // SurveyBooker Operational Pipeline Tabs (server counts when paginated)
   const tabs = useMemo(() => {
+    if (serverMeta?.counts) {
+      return [
+        { id: 'All', label: 'All Survey Jobs', count: serverMeta.counts.all },
+        { id: 'Action Required', label: 'Terms & Payment Pending', count: serverMeta.counts.actionRequired },
+        { id: 'Scheduled', label: 'Appointments / Booked', count: serverMeta.counts.scheduled },
+        { id: 'In Progress', label: 'Preparing Report', count: serverMeta.counts.inProgress },
+        { id: 'Completed', label: 'Completed Reports', count: serverMeta.counts.completed },
+      ];
+    }
     const safeJobs = Array.isArray(jobs) ? jobs : [];
     const actionRequiredCount = safeJobs.filter(
       (j) => !j?.canBook || j?.termsStatus !== 'Signed' || j?.paymentStatus !== 'Paid'
@@ -484,22 +518,28 @@ export const AdminJobsPage = () => {
       { id: 'In Progress', label: 'Preparing Report', count: inProgressCount },
       { id: 'Completed', label: 'Completed Reports', count: completedCount },
     ];
-  }, [jobs]);
+  }, [serverMeta, jobs]);
 
   // Executive KPI Metrics (Null-safe)
   const safeJobsList = Array.isArray(jobs) ? jobs : [];
-  const scheduledCount = safeJobsList.filter((j) => {
-    const s = String(j?.status || '').toLowerCase();
-    return s === 'scheduled' || s === 'booked' || s === 'inspection booked';
-  }).length;
-  const inProgressReports = safeJobsList.filter((j) => {
-    const s = String(j?.status || '').toLowerCase();
-    return s === 'in progress' || s === 'preparing report' || s === 'report drafting underway';
-  }).length;
-  const completedJobs = safeJobsList.filter((j) => {
-    const s = String(j?.status || '').toLowerCase();
-    return s === 'completed' || s === 'completed & delivered';
-  }).length;
+  const scheduledCount =
+    serverMeta?.counts?.scheduled ??
+    safeJobsList.filter((j) => {
+      const s = String(j?.status || '').toLowerCase();
+      return s === 'scheduled' || s === 'booked' || s === 'inspection booked';
+    }).length;
+  const inProgressReports =
+    serverMeta?.counts?.inProgress ??
+    safeJobsList.filter((j) => {
+      const s = String(j?.status || '').toLowerCase();
+      return s === 'in progress' || s === 'preparing report' || s === 'report drafting underway';
+    }).length;
+  const completedJobs =
+    serverMeta?.counts?.completed ??
+    safeJobsList.filter((j) => {
+      const s = String(j?.status || '').toLowerCase();
+      return s === 'completed' || s === 'completed & delivered';
+    }).length;
 
   // Handle new job creation
   const handleCreateJob = (newJob) => {
@@ -659,7 +699,6 @@ export const AdminJobsPage = () => {
   }, [jobs, activeTab, surveyorFilter, searchTerm]);
 
   // Table state & helpers
-  const [currentPage, setCurrentPage] = useState(1);
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState('asc');
 
@@ -693,12 +732,14 @@ export const AdminJobsPage = () => {
     });
   }, [filteredJobs, sortKey, sortDir]);
 
-  const totalPages = Math.max(1, Math.ceil(sortedJobs.length / pageSize));
+  const totalCount = serverMeta ? serverMeta.total : sortedJobs.length;
+  const totalPages = serverMeta ? serverMeta.totalPages : Math.max(1, Math.ceil(sortedJobs.length / pageSize));
   const effectivePage = Math.min(currentPage, totalPages);
   const paginatedJobs = useMemo(() => {
+    if (serverMeta) return sortedJobs;
     const start = (effectivePage - 1) * pageSize;
     return sortedJobs.slice(start, start + pageSize);
-  }, [sortedJobs, effectivePage, pageSize]);
+  }, [serverMeta, sortedJobs, effectivePage, pageSize]);
 
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6 pb-12">
@@ -1104,13 +1145,13 @@ export const AdminJobsPage = () => {
               <div className="text-[11px] text-slate-500 font-medium">
                 Showing{' '}
                 <span className="font-bold text-slate-800">
-                  {filteredJobs.length === 0 ? 0 : (effectivePage - 1) * pageSize + 1}
+                  {totalCount === 0 ? 0 : (effectivePage - 1) * pageSize + 1}
                 </span>{' '}
                 to{' '}
                 <span className="font-bold text-slate-800">
-                  {Math.min(effectivePage * pageSize, filteredJobs.length)}
+                  {Math.min(effectivePage * pageSize, totalCount)}
                 </span>{' '}
-                of <span className="font-bold text-slate-800">{filteredJobs.length}</span> survey jobs
+                of <span className="font-bold text-slate-800">{totalCount}</span> survey jobs
               </div>
 
               <PaginationControls

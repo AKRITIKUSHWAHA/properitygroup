@@ -70,7 +70,7 @@ export const useLeads = () => {
     }
     if (hasToken && isAdminUser && memoryLeads.length === 0) {
       api
-        .get('/crm-and-leads')
+        .get('/crm-and-leads?page=1&limit=50')
         .then((res) => {
           const raw = res?.leads || res?.data?.leads || [];
           if (Array.isArray(raw) && raw.length > 0 && memoryLeads.length === 0) {

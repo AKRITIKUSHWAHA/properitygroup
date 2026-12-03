@@ -350,6 +350,33 @@ const LeadRowActions = ({
 export const AdminLeadsPage = () => {
   const { addToast } = useToast();
   const { leads, updateLeadStatus, addLead, deleteLead, setLeads } = useLeads();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const queryFilter = useMemo(() => {
+    const f = new URLSearchParams(location.search).get('filter') || 'All';
+    if (f === 'not-viewed' || f === 'quotes-to-submit') return 'All';
+    return f;
+  }, [location.search]);
+
+  const [activeTab, setActiveTab] = useState(queryFilter);
+  useEffect(() => {
+    if (queryFilter) setActiveTab(queryFilter);
+  }, [queryFilter]);
+
+  const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchTerm.trim()), 250);
+    return () => clearTimeout(t);
+  }, [searchTerm]);
+
+  const [sourceFilter, setSourceFilter] = useState('All');
+  const [ownerFilter, setOwnerFilter] = useState('All');
+  const [pageSize] = useState(25);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [serverMeta, setServerMeta] = useState(null);
+
   const [isLoadingLeads, setIsLoadingLeads] = useState(false);
   const [isLsdImportOpen, setIsLsdImportOpen] = useState(false);
   const [lsdImportMode, setLsdImportMode] = useState('email');
@@ -362,14 +389,31 @@ export const AdminLeadsPage = () => {
   const [selectedRawLog, setSelectedRawLog] = useState(null);
   const [reprocessingLogId, setReprocessingLogId] = useState(null);
 
-  // Fetch CRM leads from MySQL backend API and sync with UI
+  // Fetch CRM leads from MySQL backend API (server-side paginated) and sync with UI
   const refreshLeadsFromBackend = useCallback(async () => {
     try {
       setIsLoadingLeads(true);
       const urlFilter = new URLSearchParams(window.location.search).get('filter');
       const isDashFilter = urlFilter === 'not-viewed' || urlFilter === 'quotes-to-submit';
-      const res = await adminCrmAndLeadsApi.getLeads(isDashFilter ? { dashboardFilter: urlFilter } : undefined);
-      const rawLeads = res?.leads || res?.data?.leads || (Array.isArray(res) ? res : []);
+      const queryParams = {
+        page: currentPage,
+        limit: pageSize,
+        ...(activeTab && activeTab !== 'All' ? { tab: activeTab } : {}),
+        ...(sourceFilter && sourceFilter !== 'All' ? { source: sourceFilter } : {}),
+        ...(debouncedSearch ? { search: debouncedSearch } : {}),
+        ...(isDashFilter ? { dashboardFilter: urlFilter } : {}),
+      };
+      const res = await adminCrmAndLeadsApi.getLeads(queryParams);
+      const payload = res?.data || res;
+      const rawLeads = payload?.leads || res?.leads || (Array.isArray(res) ? res : []);
+      if (payload?.totalPages !== undefined) {
+        setServerMeta({
+          total: payload.total ?? rawLeads.length,
+          totalPages: payload.totalPages ?? 1,
+          counts: payload.counts || null,
+          totalQuotedValue: payload.totalQuotedValue ?? 0,
+        });
+      }
       if (Array.isArray(rawLeads)) {
         const deletedSet = new Set();
 
@@ -454,35 +498,17 @@ export const AdminLeadsPage = () => {
     } finally {
       setIsLoadingLeads(false);
     }
-  }, [setLeads]);
+  }, [setLeads, currentPage, pageSize, activeTab, sourceFilter, debouncedSearch]);
 
   useEffect(() => {
     refreshLeadsFromBackend();
+  }, [refreshLeadsFromBackend]);
+
+  useEffect(() => {
     adminCrmAndLeadsApi.getMetrics().catch((err) => {
       console.warn('Failed to load CRM lead metrics:', err);
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const location = useLocation();
-  const navigate = useNavigate();
-
-  const queryFilter = useMemo(() => {
-    const f = new URLSearchParams(location.search).get('filter') || 'All';
-    if (f === 'not-viewed' || f === 'quotes-to-submit') return 'All';
-    return f;
-  }, [location.search]);
-
-  const [activeTab, setActiveTab] = useState(queryFilter);
-
-  useEffect(() => {
-    if (queryFilter) {
-      setActiveTab(queryFilter);
-    }
-  }, [queryFilter]);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [sourceFilter, setSourceFilter] = useState('All');
-  const [ownerFilter, setOwnerFilter] = useState('All');
-  const [pageSize] = useState(10);
 
   // Modals state
   const [isNewModalOpen, setIsNewModalOpen] = useState(false);
@@ -529,8 +555,19 @@ export const AdminLeadsPage = () => {
     return s === 'lost' || s === 'rejected' || s === 'cancelled';
   }, []);
 
-  // Client-Focused Clean Tabs with 100% matched counts
+  // Client-Focused Clean Tabs with 100% matched counts (server counts when paginated)
   const tabs = useMemo(() => {
+    if (serverMeta?.counts) {
+      return [
+        { id: 'All', label: 'All Leads', count: serverMeta.counts.all },
+        { id: 'New', label: 'New / Inbound', count: serverMeta.counts.new },
+        { id: 'Quoted', label: 'Quoted', count: serverMeta.counts.quoted },
+        { id: 'Converted', label: 'Converted', count: serverMeta.counts.converted },
+        { id: 'Lost', label: 'Lost', count: serverMeta.counts.lost },
+        { id: 'NeedsPropertyDetails', label: 'LSD Needs Property Details', count: serverMeta.counts.needsPropertyDetails },
+        { id: 'TestLeads', label: 'Test', count: serverMeta.counts.testLeads },
+      ];
+    }
     const newCount = leads.filter(isNewLead).length;
     const quotedCount = leads.filter(isQuotedLead).length;
     const convertedCount = leads.filter(isConvertedLead).length;
@@ -548,7 +585,7 @@ export const AdminLeadsPage = () => {
       { id: 'NeedsPropertyDetails', label: 'LSD Needs Property Details', count: needsPropCount },
       { id: 'TestLeads', label: 'Test', count: testLeadCount },
     ];
-  }, [leads, isNewLead, isQuotedLead, isConvertedLead, isLostLead]);
+  }, [serverMeta, leads, isNewLead, isQuotedLead, isConvertedLead, isLostLead]);
 
   // Unique sources dynamically combined with predefined LEAD_SOURCES
   const availableSources = useMemo(() => {
@@ -783,7 +820,6 @@ export const AdminLeadsPage = () => {
   };
 
   // Table state & helpers
-  const [currentPage, setCurrentPage] = useState(1);
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState('asc');
 
@@ -817,12 +853,14 @@ export const AdminLeadsPage = () => {
     });
   }, [filteredLeads, sortKey, sortDir]);
 
-  const totalPages = Math.max(1, Math.ceil(sortedLeads.length / pageSize));
+  const totalCount = serverMeta ? serverMeta.total : sortedLeads.length;
+  const totalPages = serverMeta ? serverMeta.totalPages : Math.max(1, Math.ceil(sortedLeads.length / pageSize));
   const effectivePage = Math.min(currentPage, totalPages);
   const paginatedLeads = useMemo(() => {
+    if (serverMeta) return sortedLeads;
     const start = (effectivePage - 1) * pageSize;
     return sortedLeads.slice(start, start + pageSize);
-  }, [sortedLeads, effectivePage, pageSize]);
+  }, [serverMeta, sortedLeads, effectivePage, pageSize]);
 
   const getSourceBadgeColor = (val) => {
     if (val === 'Website') return 'bg-blue-50 text-blue-700 border-blue-200';
@@ -880,23 +918,23 @@ export const AdminLeadsPage = () => {
       {/* 3 Compact Metric Highlight Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
         <StatCard
-          value={leads.length}
-          label={leads.length === 1 ? 'Active Lead' : 'Inbound Inquiries'}
+          value={serverMeta?.counts?.all ?? leads.length}
+          label={(serverMeta?.counts?.all ?? leads.length) === 1 ? 'Active Lead' : 'Inbound Inquiries'}
           hint="Local Surveyors Direct, Website, and Direct Enquiries"
           tone="sky"
           icon={Target}
         />
         <StatCard
-          value={`£${totalQuotedValue.toLocaleString('en-GB', { minimumFractionDigits: 2 })}`}
+          value={`£${(serverMeta ? serverMeta.totalQuotedValue : totalQuotedValue).toLocaleString('en-GB', { minimumFractionDigits: 2 })}`}
           label="Quoted Deals Value"
-          hint={`${quotedLeads.length} Fee proposals dispatched to clients`}
+          hint={`${serverMeta?.counts?.quoted ?? quotedLeads.length} Fee proposals dispatched to clients`}
           tone="amber"
           icon={TrendingUp}
         />
         <StatCard
-          value={convertedLeads.length}
+          value={serverMeta?.counts?.converted ?? convertedLeads.length}
           label="Won Conversions"
-          hint={`${((convertedLeads.length / (leads.length || 1)) * 100).toFixed(1)}% Conversion to live instructions`}
+          hint={`${(((serverMeta?.counts?.converted ?? convertedLeads.length) / ((serverMeta?.counts?.all ?? leads.length) || 1)) * 100).toFixed(1)}% Conversion to live instructions`}
           tone="emerald"
           icon={CheckCircle2}
           className="col-span-2 sm:col-span-1"
@@ -1460,13 +1498,13 @@ export const AdminLeadsPage = () => {
               <div className="text-[11px] text-slate-500 font-medium">
                 Showing{' '}
                 <span className="font-bold text-slate-800">
-                  {filteredLeads.length === 0 ? 0 : (effectivePage - 1) * pageSize + 1}
+                  {totalCount === 0 ? 0 : (effectivePage - 1) * pageSize + 1}
                 </span>{' '}
                 to{' '}
                 <span className="font-bold text-slate-800">
-                  {Math.min(effectivePage * pageSize, filteredLeads.length)}
+                  {Math.min(effectivePage * pageSize, totalCount)}
                 </span>{' '}
-                of <span className="font-bold text-slate-800">{filteredLeads.length}</span> leads
+                of <span className="font-bold text-slate-800">{totalCount}</span> leads
               </div>
 
               <PaginationControls
