@@ -51,10 +51,10 @@ export const ProtectedRoute = ({ allowedRoles = null, children }) => {
     const policy = user.admin2faPolicy || 'REQUIRED';
 
     if (policy === 'OFF') {
-      if (path.startsWith('/admin/2fa-')) {
+      if (path.startsWith('/admin/2fa-') && !(user.twoFactorEnabled && !user.twoFactorVerified)) {
         return <Navigate to={userRole === 'surveyor' ? '/surveyor/dashboard' : '/admin/dashboard'} replace />;
       }
-      if (user.mustChangePassword && path !== '/change-password') {
+      if (!path.startsWith('/admin/2fa-') && user.mustChangePassword && path !== '/change-password') {
         return <Navigate to="/change-password" replace />;
       }
       if (isAdmin) {
@@ -85,14 +85,14 @@ export const ProtectedRoute = ({ allowedRoles = null, children }) => {
       }
     }
     if (isAdmin) {
-      if (user.mustChangePassword && path !== '/change-password') {
+      if (!path.startsWith('/admin/2fa-') && user.mustChangePassword && path !== '/change-password') {
         return <Navigate to="/change-password" replace />;
       }
       return children ? children : <Outlet />;
     }
   }
 
-  if (user.mustChangePassword && location.pathname !== '/change-password') {
+  if (!location.pathname.startsWith('/admin/2fa-') && user.mustChangePassword && location.pathname !== '/change-password') {
     return <Navigate to="/change-password" replace />;
   }
 
