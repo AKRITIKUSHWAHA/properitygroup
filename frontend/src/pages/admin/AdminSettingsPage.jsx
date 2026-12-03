@@ -39,7 +39,7 @@ export const AdminSettingsPage = () => {
   const INITIAL_COMPANY_DEFAULTS = {
     company_legal_name: siteConfig.legalName,
     company_number: siteConfig.companyNumber,
-    registered_office_address: siteConfig.registeredOfficeAddress || '203 West Street, Fareham, PO16 0EN (England)',
+    registered_office_address: siteConfig.registeredOfficeAddress || 'The Belmont, Belmont Road, Uxbridge, UB8 1HE',
     trading_address: siteConfig.tradingAddress || siteConfig.contact.address.full,
     phone_main: siteConfig.contact.telephoneDisplay,
     phone_mobile: siteConfig.contact.mobileDisplay || '07444 918809',
@@ -664,7 +664,7 @@ export const AdminSettingsPage = () => {
               rows="2"
               value={emailConfig.footerText}
               onChange={(e) => handleInputChange('footerText', e.target.value)}
-              placeholder="RICS Regulated Practice • 203 West Street, Fareham, PO16 0EN (England)"
+              placeholder="RICS Regulated Practice • The Belmont, Belmont Road, Uxbridge, UB8 1HE"
               className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/40 transition-all"
             />
             <span className="text-[10px] text-slate-400 mt-1 block">

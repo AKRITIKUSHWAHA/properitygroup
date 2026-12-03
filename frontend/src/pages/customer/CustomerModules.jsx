@@ -5886,7 +5886,7 @@ export const CustomerSupportPage = () => {
   const email = siteConfig?.contact?.email || 'info@njspropertygroup.com';
   const address = siteConfig?.contact?.address
     ? `${siteConfig.contact.address.line1}, ${siteConfig.contact.address.city} ${siteConfig.contact.address.postcode}`
-    : 'Belmont House, Uxbridge, UB8 1QS';
+    : 'The Belmont, Belmont Road, Uxbridge, UB8 1HE';
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto pb-12">

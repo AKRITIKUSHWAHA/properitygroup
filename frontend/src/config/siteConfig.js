@@ -27,8 +27,8 @@ export const siteConfig = {
     status: "",
     vatNumber: "",
   },
-  registeredOfficeAddress: "203 West Street, Fareham, PO16 0EN (England)",
-  tradingAddress: "Belmont House, Uxbridge, UB8 1QS",
+  registeredOfficeAddress: "The Belmont, Belmont Road, Uxbridge, UB8 1HE",
+  tradingAddress: "The Belmont, Belmont Road, Uxbridge, UB8 1HE",
 
   // Technical Scope Notice
   techStackNotice: {
@@ -53,11 +53,11 @@ export const siteConfig = {
     isEmailProvisional: false,
     emergencyHotline: "0333 305 2777",
     address: {
-      line1: "Belmont House",
-      line2: "",
+      line1: "The Belmont",
+      line2: "Belmont Road",
       city: "Uxbridge",
-      postcode: "UB8 1QS",
-      full: "Belmont House, Uxbridge, UB8 1QS",
+      postcode: "UB8 1HE",
+      full: "The Belmont, Belmont Road, Uxbridge, UB8 1HE",
       isAddressProvisional: false
     },
     openingHours: "Monday-Friday 08:30-18:00, Saturday by appointment",

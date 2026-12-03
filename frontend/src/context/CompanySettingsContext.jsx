@@ -6,7 +6,7 @@ const DEFAULT_COMPANY_SETTINGS = {
   companyLegalName: siteConfig.legalName,
   companyName: siteConfig.companyName,
   companyNumber: siteConfig.companyNumber,
-  registeredOfficeAddress: siteConfig.registeredOfficeAddress || '203 West Street, Fareham, PO16 0EN (England)',
+  registeredOfficeAddress: siteConfig.registeredOfficeAddress || 'The Belmont, Belmont Road, Uxbridge, UB8 1HE',
   tradingAddress: siteConfig.tradingAddress || siteConfig.contact.address.full,
   displayAddress: siteConfig.tradingAddress || siteConfig.contact.address.full,
   phoneMain: siteConfig.contact.telephoneDisplay,

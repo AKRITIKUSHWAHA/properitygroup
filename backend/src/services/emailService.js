@@ -161,6 +161,7 @@ export const buildEmailHeader = (
 export const buildEmailFooter = () => `
   <div style="background: #f8fafc; padding: 18px 26px; text-align: center; font-size: 11.5px; color: #64748b; border-top: 1px solid #e2e8f0; line-height: 1.6;">
     <div style="font-weight: 700; color: #0B1F4D; margin-bottom: 4px; font-size: 12px; line-height: 1.4;">${escapeHtml(DEFAULT_COMPANY_CONFIG.legalName)} &bull; Independent Surveying Practice</div>
+    <div>${escapeHtml(DEFAULT_COMPANY_CONFIG.displayAddress)}</div>
     <div>Regulated by RICS${DEFAULT_COMPANY_CONFIG.ricsFirmNumber ? ` &bull; Firm #${escapeHtml(DEFAULT_COMPANY_CONFIG.ricsFirmNumber)}` : ''} &bull; Phone: <a href="tel:${escapeHtml(DEFAULT_COMPANY_CONFIG.telephone)}" style="color: #0B1F4D; font-weight: 700; text-decoration: none;">${escapeHtml(DEFAULT_COMPANY_CONFIG.telephoneDisplay)}</a> &bull; Email: <a href="mailto:${escapeHtml(DEFAULT_COMPANY_CONFIG.email)}" style="color: #2563EB; text-decoration: none;">${escapeHtml(DEFAULT_COMPANY_CONFIG.email)}</a></div>
     <div style="color: #94a3b8; font-size: 10.5px; margin-top: 6px;">&copy; ${new Date().getFullYear()} ${escapeHtml(DEFAULT_COMPANY_CONFIG.legalName)}. All rights reserved under UK Law.</div>
   </div>

@@ -129,8 +129,8 @@ describe('P45: Company Details Single Source of Truth, VAT Guard & Forbidden Str
     expect(res.status).toBe(200);
     expect(res.body.data.companyLegalName).toBe('NJS Property Group Ltd');
     expect(res.body.data.companyNumber).toBe('14367377');
-    expect(res.body.data.registeredOfficeAddress).toBe('203 West Street, Fareham, PO16 0EN (England)');
-    expect(res.body.data.tradingAddress).toBe('Belmont House, Uxbridge, UB8 1QS');
+    expect(res.body.data.registeredOfficeAddress).toBe('The Belmont, Belmont Road, Uxbridge, UB8 1HE');
+    expect(res.body.data.tradingAddress).toBe('The Belmont, Belmont Road, Uxbridge, UB8 1HE');
     expect(res.body.data.phoneMain).toBe('0333 305 2777');
     expect(res.body.data.phoneMobile).toBe('07444 918809');
     expect(res.body.data.emailInfo).toBe('info@njspropertygroup.com');

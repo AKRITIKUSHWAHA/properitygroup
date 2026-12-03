@@ -58,6 +58,7 @@ export async function renderSignatureBlockHtml() {
       <p style="margin: 0 0 10px; font-style: italic;">Kind Regards,</p>
       <p style="margin: 0; font-weight: 800; color: #0B1F4D;">NATASHA SHERGILL (AssocRICS, LLB Hons, MEWI, MCIOB, MRPSA)</p>
       <p style="margin: 2px 0; font-style: italic; color: #475569; font-weight: 600;">COMPANY DIRECTOR</p>
+      <p style="margin: 2px 0; color: #334155;">NJS PROPERTY GROUP, ${escapeHtml(company.displayAddress || 'The Belmont, Belmont Road, Uxbridge, UB8 1HE')}</p>
       ${phoneDisplay ? `<p style="margin: 2px 0; color: #334155;">${escapeHtml(phoneDisplay)}</p>` : ''}
       ${emailDisplay ? `<p style="margin: 2px 0;"><a href="mailto:${escapeHtml(emailDisplay)}" style="color: #0B1F4D; text-decoration: none;">${escapeHtml(emailDisplay)}</a></p>` : ''}
     </div>
