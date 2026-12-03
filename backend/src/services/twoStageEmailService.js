@@ -32,11 +32,11 @@ const loadWelcomeHtmlFile = (filename) => {
 };
 
 export const ATTACHMENT_CATEGORIES = [
-  { slug: 'valuation', label: 'RICS Red Book Valuation', mappedSurveyTypes: 'RICS Valuation / Red Book Valuation' },
+  { slug: 'valuation', label: 'RICS Red Book Valuation', mappedSurveyTypes: 'RICS Valuation / Red Book Valuation (No auto-attachment)', noAutoAttachment: true },
   { slug: 'damp', label: 'Damp Survey', mappedSurveyTypes: 'Damp Survey / Damp & Timber Survey' },
   { slug: 'defect', label: 'Defect Inspection', mappedSurveyTypes: 'Defect Inspection / Defect Report' },
   { slug: 'snagging', label: 'Snagging Inspection', mappedSurveyTypes: 'Snagging / New Build Inspection' },
-  { slug: 'expert-witness', label: 'Expert Witness', mappedSurveyTypes: 'Expert Witness / CPR Part 35 (No auto-attachment)' },
+  { slug: 'expert-witness', label: 'Expert Witness', mappedSurveyTypes: 'Expert Witness / CPR Part 35 (No auto-attachment)', noAutoAttachment: true },
   { slug: 'level-2', label: 'Level 2 Home Survey', mappedSurveyTypes: 'Level 2 / Homebuyer Survey (Sample report attached)' },
   { slug: 'level-3', label: 'Level 3 Building Survey', mappedSurveyTypes: 'Level 3 / Building Survey (Sample report attached)' },
 ];
@@ -49,9 +49,9 @@ export const WELCOME_SERVICE_SPECS = {
     subject: 'Your RICS Red Book Valuation | {{propertyAddress}}',
     subjectAssumed: false,
     templateFile: 'valuation.html',
-    attachmentSlug: 'valuation',
-    requiresAttachment: true,
-    sampleSentence: "<p>We've attached a sample valuation report for your reference.</p>",
+    attachmentSlug: null,
+    requiresAttachment: false,
+    sampleSentence: '',
     portalDescriptionHtml:
       "<p>Click the button above to create your password and access your secure client portal. It's available 24/7, so you can view your quotation, complete documents, track your instruction and contact our team whenever convenient. Once your valuer is assigned, you can contact them directly too - no need to chase us for updates.</p>",
   },
@@ -256,7 +256,7 @@ export function resolveWelcomeServiceSlug(serviceName = '') {
   const s = String(serviceName || '').toLowerCase().trim();
   if (!s) return null;
   if (s === 'valuation' || s.includes('red book') || (s.includes('valuation') && !s.includes('level 2') && !s.includes('level 3'))) {
-    return 'valuation';
+    return null;
   }
   if (s === 'damp' || s.includes('damp')) {
     return 'damp';
@@ -319,7 +319,7 @@ export function mapServiceToAttachmentSlug(serviceName = '') {
   const s = String(serviceName || '').toLowerCase().trim();
   if (!s) return null;
   if (s === 'valuation' || s.includes('red book') || (s.includes('valuation') && !s.includes('level 2') && !s.includes('level 3'))) {
-    return 'valuation';
+    return null;
   }
   if (s === 'damp' || s.includes('damp')) return 'damp';
   if (s === 'defect' || s.includes('defect')) return 'defect';

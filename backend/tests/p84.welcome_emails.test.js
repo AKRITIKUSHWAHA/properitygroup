@@ -222,7 +222,7 @@ describe('P84: Service-Specific Welcome Emails, Verbatim PDF Match, Buttons, Att
     // Ensure clean slate for valuation & damp in test DB
     await prisma.stageEmailAttachment.deleteMany({ where: { serviceSlug: { in: ['valuation', 'damp', 'snagging'] } } });
 
-    // 1. Missing attachment case for valuation
+    // 1. Missing attachment case for damp (requiresAttachment: true)
     const emailMissing = `p84-missing-${Date.now()}@example.com`;
     const missingLead = await prisma.lead.create({
       data: {
@@ -231,7 +231,7 @@ describe('P84: Service-Specific Welcome Emails, Verbatim PDF Match, Buttons, Att
         clientEmail: emailMissing,
         propertyAddress: '5 Oak Road',
         postcode: 'W5 1AA',
-        serviceType: 'RICS Red Book Valuation',
+        serviceType: 'Damp Survey',
       },
     });
 
@@ -241,7 +241,7 @@ describe('P84: Service-Specific Welcome Emails, Verbatim PDF Match, Buttons, Att
     expect(missRes.attachmentsCount).toBe(0);
 
     const missLog = await prisma.emailLog.findFirst({
-      where: { recipientEmail: emailMissing, templateKey: 'STAGE_1_WELCOME_VALUATION' },
+      where: { recipientEmail: emailMissing, templateKey: 'STAGE_1_WELCOME_DAMP' },
     });
     expect(missLog).toBeTruthy();
     expect(missLog.htmlBody).not.toContain("We've attached a sample");
@@ -253,8 +253,7 @@ describe('P84: Service-Specific Welcome Emails, Verbatim PDF Match, Buttons, Att
     });
     expect(missAdminNotif).toBeTruthy();
 
-    // 2. Seed service-specific attachments and verify exact match (no cross-service bleed)
-    await seedSampleAttachment('valuation', 'NJS-Sample-Valuation.pdf');
+    // 2. Valuation sends cleanly with no sample attachment (requiresAttachment: false)
     await seedSampleAttachment('damp', 'NJS-Sample-Damp.pdf');
 
     const valRendered = await renderWelcomeEmailForService({
@@ -262,8 +261,9 @@ describe('P84: Service-Specific Welcome Emails, Verbatim PDF Match, Buttons, Att
       lead: { clientName: 'Val Client', propertyAddress: '1 Elm Rd', postcode: 'W5 1AB' },
       user: { id: 996, email: 'val@example.com', name: 'Val Client', status: 'PENDING' },
     });
-    expect(valRendered.attachments.map((a) => a.filename)).toEqual(['NJS-Sample-Valuation.pdf']);
-    expect(valRendered.bodyHtml).toContain("We've attached a sample valuation report");
+    expect(valRendered.attachments).toEqual([]);
+    expect(valRendered.missingAttachment).toBe(false);
+    expect(valRendered.bodyHtml).not.toContain("We've attached a sample");
 
     const dampRendered = await renderWelcomeEmailForService({
       serviceSlug: 'damp',

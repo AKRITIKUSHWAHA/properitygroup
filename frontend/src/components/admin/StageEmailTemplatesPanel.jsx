@@ -432,10 +432,16 @@ export const StageEmailTemplatesPanel = () => {
               </div>
 
               {!s.files || s.files.length === 0 ? (
-                <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-center gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                  <span>{s.warning || 'Welcome emails for this survey type will be sent without attachments'}</span>
-                </div>
+                s.warning ? (
+                  <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-center gap-1.5">
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                    <span>{s.warning}</span>
+                  </div>
+                ) : (
+                  <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
+                    No sample PDF attachment is sent for this service.
+                  </div>
+                )
               ) : (
                 <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg">
                   {s.files.map((f) => (
