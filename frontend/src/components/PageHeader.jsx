@@ -54,7 +54,7 @@ export const PageHeader = ({
   }).format(new Date());
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 pb-4 sm:pb-6 border-b border-slate-300/80 mb-4 sm:mb-6">
+    <div className="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-3 sm:gap-4 pb-4 sm:pb-6 border-b border-slate-300/80 mb-4 sm:mb-6">
       <div className="min-w-0 flex-1">
         {/* Breadcrumb (horizontally scrollable on small mobile) */}
         {breadcrumb.length > 0 && (
@@ -88,7 +88,7 @@ export const PageHeader = ({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0 w-full sm:w-auto sm:justify-end">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 w-full xl:w-auto xl:max-w-[60%] xl:justify-end">
         {showBackToDashboard && (
           <button
             type="button"

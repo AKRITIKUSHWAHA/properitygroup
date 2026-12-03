@@ -28,7 +28,7 @@ export const Tabs = ({
       {/* Horizontally scrollable container with snap */}
       <div
         ref={containerRef}
-        className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none snap-x snap-mandatory border-b border-slate-200/80 px-1"
+        className="flex items-center gap-1.5 overflow-x-auto md:flex-wrap md:overflow-visible pb-1 scrollbar-none snap-x snap-mandatory border-b border-slate-200/80 px-1"
       >
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;

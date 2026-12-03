@@ -766,7 +766,7 @@ export const AdminJobsPage = () => {
       {/* 3 Compact Metric Highlight Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
         <StatCard
-          value={jobs.length}
+          value={serverMeta?.counts?.all ?? jobs.length}
           label="Active Survey Register"
           hint={`${completedJobs} completed reports issued this month`}
           tone="sky"
@@ -872,7 +872,7 @@ export const AdminJobsPage = () => {
                   <tr>
                     <th
                       onClick={() => handleSort('jobNo')}
-                      className="py-3 px-4 sm:px-5 whitespace-nowrap min-w-[140px] cursor-pointer hover:bg-slate-100/60 transition-colors select-none"
+                      className="py-3 px-3 whitespace-nowrap min-w-[115px] cursor-pointer hover:bg-slate-100/60 transition-colors select-none"
                     >
                       <div className="flex items-center gap-1.5">
                         <span>Job Ref / Date</span>
@@ -885,7 +885,7 @@ export const AdminJobsPage = () => {
                     </th>
                     <th
                       onClick={() => handleSort('customer')}
-                      className="py-3 px-4 min-w-[210px] cursor-pointer hover:bg-slate-100/60 transition-colors select-none"
+                      className="py-3 px-3 min-w-[155px] cursor-pointer hover:bg-slate-100/60 transition-colors select-none"
                     >
                       <div className="flex items-center gap-1.5">
                         <span>Customer</span>
@@ -898,7 +898,7 @@ export const AdminJobsPage = () => {
                     </th>
                     <th
                       onClick={() => handleSort('surveyType')}
-                      className="py-3 px-4 min-w-[250px] cursor-pointer hover:bg-slate-100/60 transition-colors select-none"
+                      className="py-3 px-3 min-w-[175px] cursor-pointer hover:bg-slate-100/60 transition-colors select-none"
                     >
                       <div className="flex items-center gap-1.5">
                         <span>Survey &amp; Property</span>
@@ -911,7 +911,7 @@ export const AdminJobsPage = () => {
                     </th>
                     <th
                       onClick={() => handleSort('surveyor')}
-                      className="py-3 px-4 min-w-[200px] whitespace-nowrap cursor-pointer hover:bg-slate-100/60 transition-colors select-none"
+                      className="py-3 px-3 min-w-[135px] whitespace-nowrap cursor-pointer hover:bg-slate-100/60 transition-colors select-none"
                     >
                       <div className="flex items-center gap-1.5">
                         <span>Surveyor</span>
@@ -924,7 +924,7 @@ export const AdminJobsPage = () => {
                     </th>
                     <th
                       onClick={() => handleSort('status')}
-                      className="py-3 px-4 min-w-[170px] whitespace-nowrap cursor-pointer hover:bg-slate-100/60 transition-colors select-none"
+                      className="py-3 px-3 min-w-[135px] whitespace-nowrap cursor-pointer hover:bg-slate-100/60 transition-colors select-none"
                     >
                       <div className="flex items-center gap-1.5">
                         <span>SurveyBooker Stage</span>
@@ -935,7 +935,7 @@ export const AdminJobsPage = () => {
                         )}
                       </div>
                     </th>
-                    <th className="py-3 px-4 sm:px-5 text-right whitespace-nowrap">Actions</th>
+                    <th className="py-3 px-3 text-right whitespace-nowrap">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
