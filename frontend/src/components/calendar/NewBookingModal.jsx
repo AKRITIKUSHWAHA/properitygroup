@@ -393,8 +393,8 @@ export const NewBookingModal = ({ isOpen, onClose, onSubmit, surveyors = [], ini
               }}
               className="px-3 py-1.5 bg-white border border-blue-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/40 cursor-pointer shadow-2xs max-w-full sm:max-w-xs"
             >
-              <option value="">-- Choose from Leads ({availableLeads.length}) --</option>
-              {availableLeads.map((l) => (
+              <option value="">-- Choose from Recent Leads ({availableLeads.length}) --</option>
+              {availableLeads.slice(0, 100).map((l) => (
                 <option key={l.id} value={l.id}>
                   {l.name} {l.property ? `• ${l.property.slice(0, 25)}` : ''} ({l.id})
                 </option>
@@ -464,14 +464,19 @@ export const NewBookingModal = ({ isOpen, onClose, onSubmit, surveyors = [], ini
               <div className="absolute left-0 right-0 top-full mt-1.5 bg-white rounded-2xl border border-slate-200 shadow-xl max-h-60 overflow-y-auto z-50 divide-y divide-slate-100 animate-in fade-in zoom-in-95 duration-150">
                 <div className="px-3 py-2 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center justify-between sticky top-0 border-b border-slate-100">
                   <span>Available Inbound Leads</span>
-                  <span>{filteredLeads.length} matches</span>
+                  <span>
+                    {filteredLeads.length > 50
+                      ? `Top 50 of ${filteredLeads.length} matches`
+                      : `${filteredLeads.length} matches`}
+                  </span>
                 </div>
                 {filteredLeads.length === 0 ? (
                   <div className="p-3 text-center text-xs text-slate-400">
                     No matching leads found. Continue typing to enter a new client.
                   </div>
                 ) : (
-                  filteredLeads.map((lead) => (
+                  <>
+                    {filteredLeads.slice(0, 50).map((lead) => (
                     <button
                       key={lead.id}
                       type="button"
@@ -504,7 +509,13 @@ export const NewBookingModal = ({ isOpen, onClose, onSubmit, surveyors = [], ini
                         </div>
                       </div>
                     </button>
-                  ))
+                  ))}
+                    {filteredLeads.length > 50 && (
+                      <div className="px-3 py-2 text-center text-[11px] text-slate-500 bg-slate-50">
+                        Showing top 50 of {filteredLeads.length} leads — type name, email, or postcode to narrow down.
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             )}
