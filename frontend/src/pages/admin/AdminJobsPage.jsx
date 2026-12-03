@@ -37,6 +37,7 @@ import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { LiveFreshnessBadge } from '../../components/common/LiveFreshnessBadge';
 import { StatCard } from '../../components/common/StatCard';
 import { Tabs } from '../../components/common/Tabs';
+import { PaginationControls } from '../../components/common/PaginationControls';
 import { StatusPill } from '../../components/common/StatusPill';
 import { SURVEYORS, useJobs } from '../../data/jobs';
 import { NewBookingModal } from '../../components/calendar/NewBookingModal';
@@ -1112,46 +1113,11 @@ export const AdminJobsPage = () => {
                 of <span className="font-bold text-slate-800">{filteredJobs.length}</span> survey jobs
               </div>
 
-              {totalPages > 1 && (
-                <div className="flex items-center gap-1.5 self-center sm:self-auto">
-                  <button
-                    type="button"
-                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    disabled={effectivePage === 1}
-                    className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-slate-700 font-semibold flex items-center gap-1 cursor-pointer"
-                  >
-                    <ChevronLeft className="w-3.5 h-3.5" />
-                    <span>Prev</span>
-                  </button>
-
-                  <div className="flex items-center gap-1">
-                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((pg) => (
-                      <button
-                        key={pg}
-                        type="button"
-                        onClick={() => setCurrentPage(pg)}
-                        className={`w-7 h-7 rounded-xl text-xs font-bold transition-all flex items-center justify-center cursor-pointer ${
-                          pg === effectivePage
-                            ? 'bg-[#0B1F4D] text-white shadow-xs'
-                            : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
-                        }`}
-                      >
-                        {pg}
-                      </button>
-                    ))}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    disabled={effectivePage === totalPages}
-                    className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-slate-700 font-semibold flex items-center gap-1 cursor-pointer"
-                  >
-                    <span>Next</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              )}
+              <PaginationControls
+                currentPage={effectivePage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+              />
             </div>
           </>
         )}
