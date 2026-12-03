@@ -17,17 +17,29 @@ export const PageHeader = ({
   const [helpOpen, setHelpOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const pathname = location?.pathname || '';
+  const pathname = (location?.pathname || '').replace(/\/+$/, '');
   const dashboardPath = pathname.startsWith('/admin')
     ? '/admin/dashboard'
     : pathname.startsWith('/surveyor')
       ? '/surveyor/dashboard'
       : pathname.startsWith('/customer')
-        ? '/customer/dashboard'
+        ? '/customer/my-dashboard'
         : pathname.startsWith('/staff')
           ? '/staff/dashboard'
           : null;
-  const showBackToDashboard = Boolean(dashboardPath && pathname !== dashboardPath);
+  const isDashboardRoute =
+    [
+      '/admin',
+      '/admin/dashboard',
+      '/staff',
+      '/staff/dashboard',
+      '/surveyor',
+      '/surveyor/dashboard',
+      '/customer',
+      '/customer/dashboard',
+      '/customer/my-dashboard',
+    ].includes(pathname) || String(title || '').toLowerCase().includes('dashboard');
+  const showBackToDashboard = Boolean(dashboardPath && !isDashboardRoute);
 
   const isAdminPage = String(breadcrumb?.[0] || '').toLowerCase() === 'admin';
   const helpSection = isAdminPage
