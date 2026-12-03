@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useToast } from '../ToastContext';
 import { api, hasAuthToken } from '../../api/apiClient';
+import { siteConfig } from '../../config/siteConfig';
 import { TERMS_TEMPLATES, getTemplateForService, createAutoFilledAgreement, useTerms } from '../../data/terms';
 import { useJobs, SURVEYORS } from '../../data/jobs';
 import { adminSurveyorsApi } from '../../api/adminApi';
