@@ -378,4 +378,32 @@ describe('P84: Service-Specific Welcome Emails, Verbatim PDF Match, Buttons, Att
     expect(crmLogsTicked).toHaveLength(1);
     expect(crmLogsTicked[0].templateKey).toBe('STAGE_1_WELCOME_DAMP');
   });
+
+  it('returns slug-based serviceMapping defaults matching UI options and persists Save Mapping', async () => {
+    await prisma.systemSetting.deleteMany({ where: { key: 'welcome_service_mapping' } });
+
+    const getRes = await request(app)
+      .get('/api/v1/settings/stage-templates')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(getRes.status).toBe(200);
+    const mapping = getRes.body?.data?.serviceMapping;
+    expect(mapping).toMatchObject({
+      valuation: 'valuation',
+      damp: 'damp',
+      snagging: 'snagging',
+      defect: 'defect',
+      'expert-witness': 'expert-witness',
+      'level-2': 'level-2',
+      'level-2-valuation': 'level-2-valuation',
+      'level-3': 'level-3',
+      'level-3-valuation': 'level-3-valuation',
+    });
+
+    const putRes = await request(app)
+      .put('/api/v1/settings/stage-templates/mapping')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ mapping });
+    expect(putRes.status).toBe(200);
+    expect(putRes.body?.data?.serviceMapping?.valuation).toBe('valuation');
+  });
 });

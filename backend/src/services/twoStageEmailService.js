@@ -110,7 +110,7 @@ export const WELCOME_SERVICE_SPECS = {
   'level-2': {
     slug: 'level-2',
     stageKey: 'STAGE_1_WELCOME_LEVEL_2',
-    name: 'Stage 1 Welcome — RICS Level 2 Home Survey (Draft — Pending Client Wording)',
+    name: 'Stage 1 Welcome — RICS Level 2 Home Survey',
     subject: 'Your RICS Level 2 Home Survey | {{propertyAddress}}',
     subjectAssumed: true,
     templateFile: 'level-2.html',
@@ -123,7 +123,7 @@ export const WELCOME_SERVICE_SPECS = {
   'level-2-valuation': {
     slug: 'level-2-valuation',
     stageKey: 'STAGE_1_WELCOME_LEVEL_2_VALUATION',
-    name: 'Stage 1 Welcome — RICS Level 2 with Valuation (Draft — Pending Client Wording)',
+    name: 'Stage 1 Welcome — RICS Level 2 with Valuation',
     subject: 'Your RICS Level 2 Home Survey & Valuation | {{propertyAddress}}',
     subjectAssumed: true,
     templateFile: 'level-2-valuation.html',
@@ -136,7 +136,7 @@ export const WELCOME_SERVICE_SPECS = {
   'level-3': {
     slug: 'level-3',
     stageKey: 'STAGE_1_WELCOME_LEVEL_3',
-    name: 'Stage 1 Welcome — RICS Level 3 Building Survey (Draft — Pending Client Wording)',
+    name: 'Stage 1 Welcome — RICS Level 3 Building Survey',
     subject: 'Your RICS Level 3 Building Survey | {{propertyAddress}}',
     subjectAssumed: true,
     templateFile: 'level-3.html',
@@ -149,7 +149,7 @@ export const WELCOME_SERVICE_SPECS = {
   'level-3-valuation': {
     slug: 'level-3-valuation',
     stageKey: 'STAGE_1_WELCOME_LEVEL_3_VALUATION',
-    name: 'Stage 1 Welcome — RICS Level 3 with Valuation (Draft — Pending Client Wording)',
+    name: 'Stage 1 Welcome — RICS Level 3 with Valuation',
     subject: 'Your RICS Level 3 Building Survey & Valuation | {{propertyAddress}}',
     subjectAssumed: true,
     templateFile: 'level-3-valuation.html',
@@ -256,7 +256,7 @@ export function resolveWelcomeServiceSlug(serviceName = '') {
   const s = String(serviceName || '').toLowerCase().trim();
   if (!s) return null;
   if (s === 'valuation' || s.includes('red book') || (s.includes('valuation') && !s.includes('level 2') && !s.includes('level 3'))) {
-    return null;
+    return 'valuation';
   }
   if (s === 'damp' || s.includes('damp')) {
     return 'damp';
@@ -287,22 +287,35 @@ export function resolveWelcomeServiceSlug(serviceName = '') {
 
 export async function getWelcomeServiceMapping() {
   const defaults = {
-    valuation: 'STAGE_1_WELCOME_VALUATION',
-    damp: 'STAGE_1_WELCOME_DAMP',
-    snagging: 'STAGE_1_WELCOME_SNAGGING',
-    defect: 'STAGE_1_WELCOME_DEFECT',
-    'expert-witness': 'STAGE_1_WELCOME_EXPERT_WITNESS',
-    'level-2': 'STAGE_1_WELCOME_LEVEL_2',
-    'level-2-valuation': 'STAGE_1_WELCOME_LEVEL_2_VALUATION',
-    'level-3': 'STAGE_1_WELCOME_LEVEL_3',
-    'level-3-valuation': 'STAGE_1_WELCOME_LEVEL_3_VALUATION',
+    valuation: 'valuation',
+    damp: 'damp',
+    snagging: 'snagging',
+    defect: 'defect',
+    'expert-witness': 'expert-witness',
+    'level-2': 'level-2',
+    'level-2-valuation': 'level-2-valuation',
+    'level-3': 'level-3',
+    'level-3-valuation': 'level-3-valuation',
   };
+  const stageKeyToSlug = Object.fromEntries(
+    Object.values(WELCOME_SERVICE_SPECS).map((spec) => [spec.stageKey, spec.slug])
+  );
   try {
     const row = await prisma.systemSetting.findUnique({ where: { key: 'welcome_service_mapping' } });
     if (row?.value) {
       const parsed = JSON.parse(row.value);
       if (parsed && typeof parsed === 'object') {
-        return { ...defaults, ...parsed };
+        const normalized = {};
+        for (const [k, v] of Object.entries(parsed)) {
+          if (v === null || v === '') {
+            normalized[k] = null;
+          } else if (WELCOME_SERVICE_SPECS[v]) {
+            normalized[k] = v;
+          } else if (stageKeyToSlug[v]) {
+            normalized[k] = stageKeyToSlug[v];
+          }
+        }
+        return { ...defaults, ...normalized };
       }
     }
   } catch {
@@ -658,7 +671,14 @@ export async function sendStage1WelcomeEmail({ lead, force = false, manualServic
   if (lead.isHistorical && !force) return { skipped: true, reason: 'Historical import suppressed' };
   if (lead.isTestLead && !force) return { skipped: true, reason: 'LSD test lead suppressed' };
 
-  const serviceSlug = manualServiceSlug || resolveWelcomeServiceSlug(lead.serviceType);
+  const resolvedSlug = manualServiceSlug || resolveWelcomeServiceSlug(lead.serviceType);
+  let serviceSlug = resolvedSlug;
+  if (!manualServiceSlug && resolvedSlug) {
+    const mapping = await getWelcomeServiceMapping();
+    if (Object.prototype.hasOwnProperty.call(mapping, resolvedSlug)) {
+      serviceSlug = mapping[resolvedSlug];
+    }
+  }
   if (!serviceSlug || !WELCOME_SERVICE_SPECS[serviceSlug]) {
     const serviceLabel = lead.serviceType || 'Unknown service';
     await prisma.notification
