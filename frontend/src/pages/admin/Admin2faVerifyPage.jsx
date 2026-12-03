@@ -10,7 +10,7 @@ export const Admin2faVerifyPage = () => {
   const { user, logout, complete2faSession } = useAuth();
   const { addToast } = useToast();
 
-  const [mode, setMode] = useState(user?.twoFactorMethod === 'EMAIL' ? 'email' : 'totp'); // 'email' | 'totp' | 'backup'
+  const mode = 'email';
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -122,48 +122,6 @@ export const Admin2faVerifyPage = () => {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('email');
-                setCode('');
-                setError('');
-              }}
-              className={`flex-1 py-2 rounded-lg transition-all cursor-pointer ${
-                mode === 'email' ? 'bg-white text-[#0B1F4D] shadow-2xs' : 'text-slate-500'
-              }`}
-            >
-              Email Code
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('totp');
-                setCode('');
-                setError('');
-              }}
-              className={`flex-1 py-2 rounded-lg transition-all cursor-pointer ${
-                mode === 'totp' ? 'bg-white text-[#0B1F4D] shadow-2xs' : 'text-slate-500'
-              }`}
-            >
-              Authenticator
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('backup');
-                setCode('');
-                setError('');
-              }}
-              className={`flex-1 py-2 rounded-lg transition-all cursor-pointer ${
-                mode === 'backup' ? 'bg-white text-[#0B1F4D] shadow-2xs' : 'text-slate-500'
-              }`}
-            >
-              Backup Code
-            </button>
-          </div>
-
           {mode === 'email' && (
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
               <span className="text-slate-600">
