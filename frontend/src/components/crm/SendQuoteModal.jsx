@@ -141,6 +141,11 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
   const totalAmount = subtotal + vatAmount;
   const combinedValuationAmount = totalAmount + 120.0;
 
+  const targetEmail = (lead?.customerEmail || lead?.clientEmail || lead?.email || '').trim();
+  const targetName = (lead?.customerName || lead?.clientName || lead?.name || 'Valued Client').trim();
+  const targetPhone = (lead?.customerPhone || lead?.clientPhone || lead?.phone || '').trim();
+  const targetAddress = (lead?.property || lead?.propertyAddress || lead?.address || 'Subject Property').trim();
+
   const handleSendQuote = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     if (!companySettings.vatConfirmed) {
@@ -153,11 +158,6 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
     }
     if (isSubmitting || submittingRef.current) return;
     submittingRef.current = true;
-
-    const targetEmail = (lead?.customerEmail || lead?.clientEmail || lead?.email || '').trim();
-    const targetName = (lead?.customerName || lead?.clientName || lead?.name || 'Valued Client').trim();
-    const targetPhone = (lead?.customerPhone || lead?.clientPhone || lead?.phone || '').trim();
-    const targetAddress = (lead?.property || lead?.propertyAddress || lead?.address || 'Subject Property').trim();
 
     if (!targetEmail) {
       submittingRef.current = false;
