@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Calendar, ChevronRight, HelpCircle, X } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Calendar, ChevronRight, HelpCircle, X } from 'lucide-react';
 import { resolveAdminHelpSection } from '../config/adminHelpContent';
 
 export const PageHeader = ({
@@ -14,6 +15,20 @@ export const PageHeader = ({
   showDate = true,
 }) => {
   const [helpOpen, setHelpOpen] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const pathname = location?.pathname || '';
+  const dashboardPath = pathname.startsWith('/admin')
+    ? '/admin/dashboard'
+    : pathname.startsWith('/surveyor')
+      ? '/surveyor/dashboard'
+      : pathname.startsWith('/customer')
+        ? '/customer/dashboard'
+        : pathname.startsWith('/staff')
+          ? '/staff/dashboard'
+          : null;
+  const showBackToDashboard = Boolean(dashboardPath && pathname !== dashboardPath);
+
   const isAdminPage = String(breadcrumb?.[0] || '').toLowerCase() === 'admin';
   const helpSection = isAdminPage
     ? resolveAdminHelpSection(typeof window !== 'undefined' ? window.location.pathname : '', breadcrumb)
@@ -62,6 +77,17 @@ export const PageHeader = ({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0 w-full sm:w-auto sm:justify-end">
+        {showBackToDashboard && (
+          <button
+            type="button"
+            onClick={() => navigate(dashboardPath)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-[#0B1F4D] hover:bg-slate-50 shadow-2xs transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5 text-[#2563EB]" />
+            <span>Back to Dashboard</span>
+          </button>
+        )}
+
         {isAdminPage && (
           <button
             type="button"
