@@ -2,14 +2,12 @@ import React from 'react';
 import { CheckCircle2, Circle, Clock } from 'lucide-react';
 
 const STEPS = [
-  { key: 'quote_requested', label: 'Quote Requested' },
-  { key: 'proposal_issued', label: 'Proposal Issued' },
-  { key: 'quote_accepted', label: 'Quote Accepted' },
-  { key: 'terms_sent', label: 'Terms Sent' },
-  { key: 'terms_signed', label: 'Terms Signed' },
-  { key: 'paid', label: 'Paid' },
-  { key: 'booked', label: 'Survey Booked' },
-  { key: 'released', label: 'Report Released' },
+  { key: 'quote', label: 'Quote' },
+  { key: 'quote_accepted', label: 'Quote accepted by client' },
+  { key: 'terms_signed', label: 'Terms signed by client' },
+  { key: 'booked', label: 'Booked' },
+  { key: 'preparing_report', label: 'Inspection complete and preparing report' },
+  { key: 'completed', label: 'Report issued and completed' },
 ];
 
 function resolveProgress({ job = null, clientFile = null }) {
@@ -23,51 +21,41 @@ function resolveProgress({ job = null, clientFile = null }) {
     ...(Array.isArray(job?.terms) ? job.terms : []),
     ...(Array.isArray(clientFile?.terms) ? clientFile.terms : []),
   ];
-  const invoices = [
-    ...(Array.isArray(job?.invoices) ? job.invoices : []),
-    ...(Array.isArray(clientFile?.invoices) ? clientFile.invoices : []),
-  ];
 
   const stages = jobs.map((j) => String(j?.stage || '').toUpperCase());
 
-  const quoteRequested = leads.length > 0 || jobs.length > 0 || quotes.length > 0;
-  const proposalIssued =
+  const quote =
+    leads.length > 0 ||
+    jobs.length > 0 ||
     quotes.length > 0 ||
     stages.some((s) =>
-      ['QUOTED', 'QUOTE_ACCEPTED', 'TERMS_SENT', 'TERMS_SIGNED', 'PAID', 'BOOKED', 'INSPECTED', 'IN_PROGRESS', 'QA_REVIEW', 'REPORT_READY', 'RELEASED', 'COMPLETED'].includes(s)
+      ['QUOTE_ISSUED', 'QUOTED', 'QUOTE_ACCEPTED', 'TERMS_SENT', 'TERMS_SIGNED', 'PAID', 'BOOKED', 'INSPECTED', 'DRAFTING', 'IN_PROGRESS', 'QA_REVIEW', 'REPORT_READY', 'RELEASED', 'COMPLETE', 'COMPLETED'].includes(s)
     );
   const quoteAccepted =
     quotes.some((q) => String(q?.status || '').toUpperCase() === 'ACCEPTED') ||
     stages.some((s) =>
-      ['QUOTE_ACCEPTED', 'TERMS_SENT', 'TERMS_SIGNED', 'PAID', 'BOOKED', 'INSPECTED', 'IN_PROGRESS', 'QA_REVIEW', 'REPORT_READY', 'RELEASED', 'COMPLETED'].includes(s)
-    );
-  const termsSent =
-    terms.length > 0 ||
-    stages.some((s) =>
-      ['TERMS_SENT', 'TERMS_SIGNED', 'PAID', 'BOOKED', 'INSPECTED', 'IN_PROGRESS', 'QA_REVIEW', 'REPORT_READY', 'RELEASED', 'COMPLETED'].includes(s)
+      ['QUOTE_ACCEPTED', 'TERMS_SENT', 'TERMS_SIGNED', 'PAID', 'BOOKED', 'INSPECTED', 'DRAFTING', 'IN_PROGRESS', 'QA_REVIEW', 'REPORT_READY', 'RELEASED', 'COMPLETE', 'COMPLETED'].includes(s)
     );
   const termsSigned =
     terms.some((t) => Boolean(t?.signed) || String(t?.status || '').toUpperCase() === 'SIGNED') ||
     stages.some((s) =>
-      ['TERMS_SIGNED', 'PAID', 'BOOKED', 'INSPECTED', 'IN_PROGRESS', 'QA_REVIEW', 'REPORT_READY', 'RELEASED', 'COMPLETED'].includes(s)
+      ['TERMS_SIGNED', 'PAID', 'BOOKED', 'INSPECTED', 'DRAFTING', 'IN_PROGRESS', 'QA_REVIEW', 'REPORT_READY', 'RELEASED', 'COMPLETE', 'COMPLETED'].includes(s)
     );
-  const paid =
-    invoices.some((i) => String(i?.status || '').toUpperCase() === 'PAID') ||
-    stages.some((s) => ['PAID', 'BOOKED', 'INSPECTED', 'IN_PROGRESS', 'QA_REVIEW', 'REPORT_READY', 'RELEASED', 'COMPLETED'].includes(s));
   const booked =
-    jobs.some((j) => Boolean(j?.scheduledDate || (Array.isArray(j?.appointments) && j.appointments.length > 0))) ||
-    stages.some((s) => ['BOOKED', 'INSPECTED', 'IN_PROGRESS', 'QA_REVIEW', 'REPORT_READY', 'RELEASED', 'COMPLETED'].includes(s));
-  const released = stages.some((s) => ['RELEASED', 'COMPLETED'].includes(s));
+    jobs.some((j) => Boolean(j?.inspectionDate || j?.scheduledDate || (Array.isArray(j?.appointments) && j.appointments.length > 0))) ||
+    stages.some((s) => ['BOOKED', 'INSPECTED', 'DRAFTING', 'IN_PROGRESS', 'QA_REVIEW', 'REPORT_READY', 'RELEASED', 'COMPLETE', 'COMPLETED'].includes(s));
+  const preparingReport = stages.some((s) =>
+    ['INSPECTED', 'DRAFTING', 'IN_PROGRESS', 'QA_REVIEW', 'REPORT_READY', 'RELEASED', 'COMPLETE', 'COMPLETED'].includes(s)
+  );
+  const completed = stages.some((s) => ['RELEASED', 'COMPLETE', 'COMPLETED'].includes(s));
 
   const doneMap = {
-    quote_requested: quoteRequested,
-    proposal_issued: proposalIssued,
+    quote,
     quote_accepted: quoteAccepted,
-    terms_sent: termsSent,
     terms_signed: termsSigned,
-    paid,
     booked,
-    released,
+    preparing_report: preparingReport,
+    completed,
   };
 
   let activeIdx = STEPS.findIndex((s) => !doneMap[s.key]);
@@ -89,7 +77,7 @@ export const AdminStageTracker = ({ job = null, clientFile = null, title = 'Clie
           Current Stage: <strong className="text-[#2563EB]">{STEPS[activeIdx]?.label}</strong>
         </span>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
         {STEPS.map((step, idx) => {
           const isDone = Boolean(doneMap[step.key]);
           const isCurrent = !isDone && idx === activeIdx;
