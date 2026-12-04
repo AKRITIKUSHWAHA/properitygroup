@@ -86,13 +86,13 @@ export const AdminDashboardPage = () => {
     { id: 'reports-to-submit', label: 'Reports to submit', count: 0, color: 'emerald', route: '/admin/jobs?filter=reports-to-submit' },
   ]).filter((c) => c.id !== 'not-viewed');
 
-  const tiles = summary?.tiles || [
-    { id: 'quotes', label: 'Quotes', count: 0, route: '/admin/quotes' },
+  const tiles = (summary?.tiles || [
+    { id: 'quotes', label: 'ALL LEADS', count: 0, route: '/admin/leads' },
     { id: 'jobs', label: 'Jobs', count: 0, route: '/admin/jobs' },
     { id: 'contacts', label: 'Contacts', count: 0, route: '/admin/contacts' },
     { id: 'properties', label: 'Properties', count: 0, route: '/admin/properties' },
     { id: 'companies', label: 'Companies', count: 0, route: '/admin/companies' },
-  ];
+  ]).map((t) => (t.id === 'quotes' ? { ...t, label: 'ALL LEADS', route: '/admin/leads' } : t));
 
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
