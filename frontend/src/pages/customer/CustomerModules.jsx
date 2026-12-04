@@ -2844,7 +2844,7 @@ export const CustomerInvoicesPage = () => {
       });
     }
 
-    return myJobs.map((j) => {
+    return myJobs.map((j, idx) => {
       const rawNet = j.quote?.baseFee ?? j.baseFee ?? (j.totalAmount ? j.totalAmount / 1.2 : null);
       const net = rawNet !== null && !isNaN(Number(rawNet)) ? Number(rawNet) : 0;
       const vat = net > 0 ? Math.round(net * 0.2 * 100) / 100 : 0;
