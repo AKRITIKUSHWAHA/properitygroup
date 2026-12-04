@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CheckCircle2, AlertTriangle, ArrowRight, RefreshCw, ChevronDown, ChevronUp, Eye, EyeOff, Lock, User } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, ArrowRight, RefreshCw, ChevronDown, ChevronUp, Eye, EyeOff, Lock, User, Search, Loader2 } from 'lucide-react';
 import { quoteServices } from '../../config/services';
 import { siteConfig } from '../../config/siteConfig';
 import { validateQuoteForm } from '../../utils/validation';
@@ -47,6 +47,9 @@ export function QuoteRequestForm({ defaultServiceId = '', defaultPostcode = '', 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionReceipt, setSubmissionReceipt] = useState(null);
   const [submitError, setSubmitError] = useState(null);
+  const [postcodeAddresses, setPostcodeAddresses] = useState([]);
+  const [isLookingUpPostcode, setIsLookingUpPostcode] = useState(false);
+  const [postcodeLookupMsg, setPostcodeLookupMsg] = useState('');
 
   const propertyTypes = [
     { value: 'detached', label: 'Detached House' },
@@ -64,6 +67,61 @@ export function QuoteRequestForm({ defaultServiceId = '', defaultPostcode = '', 
     { value: 'flexible-month', label: 'Flexible (3 – 4 weeks)' },
     { value: 'planning-stage', label: 'Early Planning / Pre-Offer' }
   ];
+
+  const handlePostcodeLookup = async () => {
+    const clean = (formData.propertyPostcode || '').trim().toUpperCase();
+    if (!clean || clean.length < 3) {
+      setErrors(prev => ({
+        ...prev,
+        propertyPostcode: 'Please enter a valid UK postcode (e.g. GU1 3AA)',
+      }));
+      return;
+    }
+
+    setErrors(prev => {
+      const next = { ...prev };
+      delete next.propertyPostcode;
+      return next;
+    });
+    setIsLookingUpPostcode(true);
+    setPostcodeLookupMsg('Looking up addresses...');
+
+    try {
+      const res = await publicApi.lookupPostcode(clean);
+      const payload = res?.data?.data || res?.data || res || {};
+
+      if (payload.postcode) {
+        setFormData(prev => ({ ...prev, propertyPostcode: payload.postcode }));
+      }
+
+      if (Array.isArray(payload.addresses) && payload.addresses.length > 0) {
+        setPostcodeAddresses(payload.addresses);
+        setFormData(prev => ({
+          ...prev,
+          propertyAddress: prev.propertyAddress || payload.addresses[0].fullAddress || '',
+        }));
+        setErrors(prev => {
+          const next = { ...prev };
+          delete next.propertyAddress;
+          return next;
+        });
+        setPostcodeLookupMsg(`${payload.addresses.length} addresses found — select below or edit manually.`);
+      } else if (payload.postcode && payload.success !== false) {
+        setPostcodeAddresses([]);
+        setPostcodeLookupMsg(
+          `Postcode verified: ${payload.postcode}${payload.district ? ` (${payload.district})` : ''}. Enter street address manually.`
+        );
+      } else {
+        setPostcodeAddresses([]);
+        setPostcodeLookupMsg('No street list returned — please enter your street address manually.');
+      }
+    } catch {
+      setPostcodeAddresses([]);
+      setPostcodeLookupMsg('Address lookup unavailable — please enter your street address manually.');
+    } finally {
+      setIsLookingUpPostcode(false);
+    }
+  };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -398,41 +456,108 @@ export function QuoteRequestForm({ defaultServiceId = '', defaultPostcode = '', 
         </div>
       </div>
 
-      {/* Row 3: Address & Postcode (2 Cols) */}
+      {/* Row 3: Postcode Lookup & Property Address */}
       <div className="form-grid-2">
-        <div className="form-group-compact">
-          <label htmlFor="propertyAddress" className="form-label-compact">
-            Property Address &amp; Town <span className="req">*</span>
-          </label>
-          <input
-            type="text"
-            id="propertyAddress"
-            name="propertyAddress"
-            placeholder="e.g. 14 High Street"
-            value={formData.propertyAddress}
-            onChange={handleChange}
-            className={`form-input form-input-compact ${errors.propertyAddress ? 'is-invalid' : ''}`}
-            aria-invalid={!!errors.propertyAddress}
-          />
-          {errors.propertyAddress && <span className="form-error-compact">{errors.propertyAddress}</span>}
-        </div>
-
         <div className="form-group-compact">
           <label htmlFor="propertyPostcode" className="form-label-compact">
             UK Postcode <span className="req">*</span>
           </label>
-          <input
-            type="text"
-            id="propertyPostcode"
-            name="propertyPostcode"
-            placeholder="e.g. GU1 3AA"
-            value={formData.propertyPostcode}
-            onChange={handleChange}
-            className={`form-input form-input-compact ${errors.propertyPostcode ? 'is-invalid' : ''}`}
-            aria-invalid={!!errors.propertyPostcode}
-            style={{ textTransform: 'uppercase' }}
-          />
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'stretch' }}>
+            <input
+              type="text"
+              id="propertyPostcode"
+              name="propertyPostcode"
+              placeholder="e.g. GU1 3AA"
+              value={formData.propertyPostcode}
+              onChange={(e) => {
+                handleChange(e);
+                setPostcodeLookupMsg('');
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handlePostcodeLookup();
+                }
+              }}
+              className={`form-input form-input-compact ${errors.propertyPostcode ? 'is-invalid' : ''}`}
+              aria-invalid={!!errors.propertyPostcode}
+              style={{ textTransform: 'uppercase', flex: 1 }}
+            />
+            <button
+              type="button"
+              onClick={handlePostcodeLookup}
+              disabled={isLookingUpPostcode}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '0 12px',
+                borderRadius: '8px',
+                border: '1px solid #2563EB',
+                background: '#EFF6FF',
+                color: '#0B1F4D',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: isLookingUpPostcode ? 'wait' : 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+              title="Find property addresses for this UK postcode"
+            >
+              {isLookingUpPostcode ? <Loader2 size={14} className="spin" /> : <Search size={14} />}
+              <span>{isLookingUpPostcode ? 'Finding...' : 'Find Address'}</span>
+            </button>
+          </div>
           {errors.propertyPostcode && <span className="form-error-compact">{errors.propertyPostcode}</span>}
+          {postcodeLookupMsg && (
+            <span style={{ display: 'block', marginTop: '4px', fontSize: '11px', color: '#475569', fontWeight: 500 }}>
+              {postcodeLookupMsg}
+            </span>
+          )}
+        </div>
+
+        <div className="form-group-compact">
+          <label htmlFor="propertyAddress" className="form-label-compact">
+            Property Address &amp; Town <span className="req">*</span>
+          </label>
+          {postcodeAddresses.length > 0 && (
+            <select
+              aria-label="Select property address from postcode lookup"
+              value={formData.propertyAddress}
+              onChange={(e) => {
+                const chosen = e.target.value;
+                setFormData(prev => ({ ...prev, propertyAddress: chosen }));
+                if (errors.propertyAddress) {
+                  setErrors(prev => {
+                    const next = { ...prev };
+                    delete next.propertyAddress;
+                    return next;
+                  });
+                }
+              }}
+              className="form-select form-input-compact"
+              style={{ marginBottom: '6px' }}
+            >
+              <option value="">-- Select your address ({postcodeAddresses.length} found) --</option>
+              {postcodeAddresses.map((addr, idx) => (
+                <option key={idx} value={addr.fullAddress}>
+                  {addr.fullAddress}
+                </option>
+              ))}
+            </select>
+          )}
+          <div style={{ position: 'relative' }}>
+            <input
+              type="text"
+              id="propertyAddress"
+              name="propertyAddress"
+              placeholder="e.g. 14 High Street (or select above)"
+              value={formData.propertyAddress}
+              onChange={handleChange}
+              className={`form-input form-input-compact ${errors.propertyAddress ? 'is-invalid' : ''}`}
+              aria-invalid={!!errors.propertyAddress}
+            />
+          </div>
+          {errors.propertyAddress && <span className="form-error-compact">{errors.propertyAddress}</span>}
         </div>
       </div>
 
