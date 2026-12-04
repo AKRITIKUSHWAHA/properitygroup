@@ -1145,14 +1145,14 @@ export const AdminLeadsPage = () => {
         ) : (
           <>
             <div className="overflow-x-auto min-h-[280px]">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-slate-50/90 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px] font-bold">
+              <table className="w-full text-left text-[11px] border-collapse">
+                <thead className="bg-slate-50/90 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[10px] font-bold">
                   <tr>
                     <th
                       onClick={() => handleSort('id')}
-                      className="py-3 px-3 whitespace-nowrap min-w-[115px] cursor-pointer hover:bg-slate-100/60 transition-colors select-none"
+                      className="py-2.5 px-2 whitespace-nowrap min-w-[100px] cursor-pointer hover:bg-slate-100/60 transition-colors select-none"
                     >
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1">
                         <span>Lead / Date</span>
                         {sortKey === 'id' ? (
                           sortDir === 'asc' ? <ChevronUp className="w-3.5 h-3.5 text-[#2563EB]" /> : <ChevronDown className="w-3.5 h-3.5 text-[#2563EB]" />
@@ -1163,9 +1163,9 @@ export const AdminLeadsPage = () => {
                     </th>
                     <th
                       onClick={() => handleSort('customerName')}
-                      className="py-3 px-3 whitespace-nowrap cursor-pointer hover:bg-slate-100/60 transition-colors select-none"
+                      className="py-2.5 px-2 whitespace-nowrap cursor-pointer hover:bg-slate-100/60 transition-colors select-none"
                     >
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1">
                         <span>Customer Name</span>
                         {sortKey === 'customerName' ? (
                           sortDir === 'asc' ? <ChevronUp className="w-3.5 h-3.5 text-[#2563EB]" /> : <ChevronDown className="w-3.5 h-3.5 text-[#2563EB]" />
@@ -1174,17 +1174,17 @@ export const AdminLeadsPage = () => {
                         )}
                       </div>
                     </th>
-                    <th className="py-3 px-3 whitespace-nowrap">
+                    <th className="py-2.5 px-2 whitespace-nowrap">
                       <span>Phone</span>
                     </th>
-                    <th className="py-3 px-3 whitespace-nowrap">
+                    <th className="py-2.5 px-2 whitespace-nowrap">
                       <span>Email</span>
                     </th>
                     <th
                       onClick={() => handleSort('property')}
-                      className="py-3 px-3 min-w-[160px] cursor-pointer hover:bg-slate-100/60 transition-colors select-none"
+                      className="py-2.5 px-2 min-w-[115px] cursor-pointer hover:bg-slate-100/60 transition-colors select-none"
                     >
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1">
                         <span>Property Address</span>
                         {sortKey === 'property' ? (
                           sortDir === 'asc' ? <ChevronUp className="w-3.5 h-3.5 text-[#2563EB]" /> : <ChevronDown className="w-3.5 h-3.5 text-[#2563EB]" />
@@ -1195,9 +1195,9 @@ export const AdminLeadsPage = () => {
                     </th>
                     <th
                       onClick={() => handleSort('enquiry')}
-                      className="py-3 px-3 whitespace-nowrap cursor-pointer hover:bg-slate-100/60 transition-colors select-none"
+                      className="py-2.5 px-2 whitespace-nowrap cursor-pointer hover:bg-slate-100/60 transition-colors select-none"
                     >
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1">
                         <span>Survey Service</span>
                         {sortKey === 'enquiry' ? (
                           sortDir === 'asc' ? <ChevronUp className="w-3.5 h-3.5 text-[#2563EB]" /> : <ChevronDown className="w-3.5 h-3.5 text-[#2563EB]" />
@@ -1208,9 +1208,9 @@ export const AdminLeadsPage = () => {
                     </th>
                     <th
                       onClick={() => handleSort('estimatedValue')}
-                      className="py-3 px-3 whitespace-nowrap cursor-pointer hover:bg-slate-100/60 transition-colors select-none"
+                      className="py-2.5 px-2 whitespace-nowrap cursor-pointer hover:bg-slate-100/60 transition-colors select-none"
                     >
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1">
                         <span>Quote / Fee</span>
                         {sortKey === 'estimatedValue' ? (
                           sortDir === 'asc' ? <ChevronUp className="w-3.5 h-3.5 text-[#2563EB]" /> : <ChevronDown className="w-3.5 h-3.5 text-[#2563EB]" />
@@ -1221,9 +1221,9 @@ export const AdminLeadsPage = () => {
                     </th>
                     <th
                       onClick={() => handleSort('status')}
-                      className="py-3 px-3 whitespace-nowrap cursor-pointer hover:bg-slate-100/60 transition-colors select-none"
+                      className="py-2.5 px-2 whitespace-nowrap cursor-pointer hover:bg-slate-100/60 transition-colors select-none"
                     >
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1">
                         <span>Status</span>
                         {sortKey === 'status' ? (
                           sortDir === 'asc' ? <ChevronUp className="w-3.5 h-3.5 text-[#2563EB]" /> : <ChevronDown className="w-3.5 h-3.5 text-[#2563EB]" />
@@ -1232,12 +1232,12 @@ export const AdminLeadsPage = () => {
                         )}
                       </div>
                     </th>
-                    <th className="py-3 px-3 text-right whitespace-nowrap min-w-[150px]">Actions</th>
+                    <th className="py-2.5 px-2 text-right whitespace-nowrap min-w-[115px]">Actions</th>
                     <th
                       onClick={() => handleSort('source')}
-                      className="py-3 px-3 whitespace-nowrap cursor-pointer hover:bg-slate-100/60 transition-colors select-none"
+                      className="py-2.5 px-2 whitespace-nowrap cursor-pointer hover:bg-slate-100/60 transition-colors select-none"
                     >
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1">
                         <span>Source</span>
                         {sortKey === 'source' ? (
                           sortDir === 'asc' ? <ChevronUp className="w-3.5 h-3.5 text-[#2563EB]" /> : <ChevronDown className="w-3.5 h-3.5 text-[#2563EB]" />
@@ -1294,7 +1294,7 @@ export const AdminLeadsPage = () => {
                         className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
                       >
                         {/* 1. Lead / Date */}
-                        <td className="py-3 px-3 whitespace-nowrap">
+                        <td className="py-2.5 px-2 whitespace-nowrap">
                           <button
                             type="button"
                             onClick={(e) => {
@@ -1310,7 +1310,7 @@ export const AdminLeadsPage = () => {
                         </td>
 
                         {/* 2. Customer Name (Clean, Clickable -> Full-Screen Client / Job Page) */}
-                        <td className="py-3 px-3 whitespace-nowrap">
+                        <td className="py-2.5 px-2 max-w-[130px]">
                           <button
                             type="button"
                             onClick={(e) => {
@@ -1327,7 +1327,7 @@ export const AdminLeadsPage = () => {
                               navigate(`/admin/client-file?${params.toString()}`);
                             }}
                             title="Open full-screen client / job file"
-                            className="font-bold text-[#0B1F4D] hover:text-[#2563EB] hover:underline text-xs block text-left cursor-pointer"
+                            className="font-bold text-[#0B1F4D] hover:text-[#2563EB] hover:underline text-xs block text-left cursor-pointer truncate max-w-[120px]"
                           >
                             {row.customerName || row.clientName || row.customer || 'Private Client'}
                           </button>
@@ -1363,7 +1363,7 @@ export const AdminLeadsPage = () => {
                         </td>
 
                         {/* 3. Phone (Separate Column) */}
-                        <td className="py-3 px-3 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        <td className="py-2.5 px-2 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                           {row.customerPhone && row.customerPhone !== '—' && row.customerPhone !== 'N/A' ? (
                             <a
                               href={`tel:${row.customerPhone}`}
@@ -1377,7 +1377,7 @@ export const AdminLeadsPage = () => {
                         </td>
 
                         {/* 4. Email (Separate Column) */}
-                        <td className="py-3 px-3 max-w-[190px] truncate" onClick={(e) => e.stopPropagation()}>
+                        <td className="py-2.5 px-2 max-w-[135px] truncate" onClick={(e) => e.stopPropagation()}>
                           {row.customerEmail ? (
                             <a
                               href={`mailto:${row.customerEmail}`}
@@ -1392,7 +1392,7 @@ export const AdminLeadsPage = () => {
                         </td>
 
                         {/* 5. Property Address (Separate Column) */}
-                        <td className="py-3 px-3 min-w-[160px] max-w-[230px]">
+                        <td className="py-2.5 px-2 min-w-[115px] max-w-[155px]">
                           <div className="text-xs text-slate-800 font-medium leading-snug">
                             {row.property}
                           </div>
@@ -1404,14 +1404,14 @@ export const AdminLeadsPage = () => {
                         </td>
 
                         {/* 6. Survey Service */}
-                        <td className="py-3 px-3 whitespace-nowrap">
-                          <span className="inline-block px-2 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold">
+                        <td className="py-2.5 px-2 max-w-[140px]">
+                          <span className="inline-block px-2 py-0.5 rounded-lg bg-slate-100 text-slate-800 text-[11px] font-semibold leading-tight whitespace-normal">
                             {row.enquiry || row.serviceType || row.surveyType || 'Homebuyer Survey — Level 2'}
                           </span>
                         </td>
 
                         {/* 7. Quote / Fee */}
-                        <td className="py-3 px-3 whitespace-nowrap">
+                        <td className="py-2.5 px-2 whitespace-nowrap">
                           {(() => {
                             const sLower = (row.status || '').toLowerCase();
                             const isConverted = sLower === 'converted' || sLower === 'won job';
@@ -1468,7 +1468,7 @@ export const AdminLeadsPage = () => {
                         </td>
 
                         {/* 8. Status */}
-                        <td className="py-3 px-3 whitespace-nowrap">
+                        <td className="py-2.5 px-2 whitespace-nowrap">
                           <StatusPill status={row.status} />
                           {(row.autoQuoteSent || row.autoQuoteBadge) && (
                             <div className="mt-1 flex flex-col items-start gap-0.5">
@@ -1487,7 +1487,7 @@ export const AdminLeadsPage = () => {
 
                         {/* 9. Actions */}
                         <td
-                          className="py-3 px-3 text-right whitespace-nowrap"
+                          className="py-2.5 px-2 text-right whitespace-nowrap"
                           onClick={(e) => e.stopPropagation()}
                         >
                           <LeadRowActions
@@ -1509,7 +1509,7 @@ export const AdminLeadsPage = () => {
                         </td>
 
                         {/* 10. Source (Moved to last column) */}
-                        <td className="py-3 px-3 whitespace-nowrap">
+                        <td className="py-2.5 px-2 whitespace-nowrap">
                           {row.source === 'Local Surveyors Direct' ? (
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-100 text-amber-950 border border-amber-300 shadow-2xs">
                               <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
