@@ -10,10 +10,11 @@ import {
   Mail,
   RefreshCw,
   Search,
+  Send,
   AlertCircle,
   X,
 } from 'lucide-react';
-import { adminDashboardApi } from '../../api/adminApi';
+import { adminDashboardApi, adminSettingsApi } from '../../api/adminApi';
 import { downloadProtectedFile } from '../../api/apiClient';
 import { useToast } from '../ToastContext';
 
@@ -86,6 +87,7 @@ export function DashboardHistorySection() {
   const [sentLog, setSentLog] = useState(null);
   const [sentLoading, setSentLoading] = useState(false);
   const [viewingSentItem, setViewingSentItem] = useState(null);
+  const [resendingSentId, setResendingSentId] = useState(null);
   const [sentType, setSentType] = useState('');
   const [sentStatus, setSentStatus] = useState('');
   const [sentSearch, setSentSearch] = useState('');
@@ -852,8 +854,15 @@ export function DashboardHistorySection() {
               </div>
 
               {viewingSentItem.errorMessage && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
-                  <strong>Delivery Error:</strong> {viewingSentItem.errorMessage}
+                <div
+                  className={`p-3 rounded-xl border text-xs ${
+                    viewingSentItem.status === 'Failed'
+                      ? 'bg-rose-50 border-rose-200 text-rose-800'
+                      : 'bg-amber-50 border-amber-200 text-amber-900'
+                  }`}
+                >
+                  <strong>{viewingSentItem.status === 'Failed' ? 'Delivery Error:' : 'Note / Warning:'}</strong>{' '}
+                  {viewingSentItem.errorMessage}
                 </div>
               )}
 
@@ -877,7 +886,7 @@ export function DashboardHistorySection() {
             </div>
 
             <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
-              <div>
+              <div className="flex items-center gap-2">
                 {viewingSentItem.jobId && (
                   <button
                     type="button"
@@ -892,13 +901,56 @@ export function DashboardHistorySection() {
                   </button>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={() => setViewingSentItem(null)}
-                className="px-4 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer"
-              >
-                Close
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={resendingSentId === viewingSentItem.id}
+                  onClick={async () => {
+                    if (!viewingSentItem?.id || resendingSentId === viewingSentItem.id) return;
+                    setResendingSentId(viewingSentItem.id);
+                    try {
+                      const res = await adminSettingsApi.resendEmailLog(viewingSentItem.id);
+                      const data = res?.data || res;
+                      if (data?.sent) {
+                        addToast({
+                          type: 'success',
+                          title: 'Email Resent',
+                          message: `Email resent to ${viewingSentItem.recipientEmail}`,
+                        });
+                        setViewingSentItem((prev) =>
+                          prev ? { ...prev, status: 'Sent', errorMessage: null, sentAt: new Date().toISOString() } : prev
+                        );
+                        fetchSentLog();
+                      } else {
+                        addToast({
+                          type: 'error',
+                          title: 'Resend Failed',
+                          message: data?.log?.errorMessage || 'Could not resend email.',
+                        });
+                      }
+                    } catch (err) {
+                      addToast({
+                        type: 'error',
+                        title: 'Resend Failed',
+                        message: err?.message || 'Could not resend email.',
+                      });
+                    } finally {
+                      setResendingSentId(null);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>{resendingSentId === viewingSentItem.id ? 'Resending...' : 'Resend Email'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewingSentItem(null)}
+                  className="px-4 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
         </div>
