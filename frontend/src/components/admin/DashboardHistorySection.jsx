@@ -791,7 +791,7 @@ export function DashboardHistorySection() {
             className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
+            <div className="px-4 sm:px-5 py-3.5 sm:py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-8 h-8 rounded-xl bg-blue-100 text-[#2563EB] flex items-center justify-center shrink-0">
                   <Mail className="w-4 h-4" />
@@ -815,21 +815,21 @@ export function DashboardHistorySection() {
               </button>
             </div>
 
-            <div className="p-5 overflow-y-auto space-y-4">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs">
-                <div>
+            <div className="p-3.5 sm:p-5 overflow-y-auto overflow-x-hidden space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs">
+                <div className="min-w-0">
                   <span className="text-[10px] font-bold text-slate-400 uppercase block">Type</span>
-                  <span className="font-bold text-[#0B1F4D]">{viewingSentItem.type}</span>
+                  <span className="font-bold text-[#0B1F4D] break-words block">{viewingSentItem.type}</span>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-[10px] font-bold text-slate-400 uppercase block">Customer</span>
-                  <span className="font-semibold text-slate-800">{viewingSentItem.customer}</span>
+                  <span className="font-semibold text-slate-800 break-all block">{viewingSentItem.customer}</span>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-[10px] font-bold text-slate-400 uppercase block">Reference</span>
-                  <span className="font-mono font-bold text-slate-800">{viewingSentItem.reference || '—'}</span>
+                  <span className="font-mono font-bold text-slate-800 break-all block">{viewingSentItem.reference || '—'}</span>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-[10px] font-bold text-slate-400 uppercase block">Status</span>
                   <span
                     className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -843,13 +843,13 @@ export function DashboardHistorySection() {
                     {viewingSentItem.status}
                   </span>
                 </div>
-                <div className="col-span-2 sm:col-span-3">
+                <div className="min-w-0 sm:col-span-2 lg:col-span-3">
                   <span className="text-[10px] font-bold text-slate-400 uppercase block">Property / Address</span>
-                  <span className="text-slate-700">{viewingSentItem.propertyAddress || '—'}</span>
+                  <span className="text-slate-700 break-words block">{viewingSentItem.propertyAddress || '—'}</span>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-[10px] font-bold text-slate-400 uppercase block">Sent By</span>
-                  <span className="text-slate-700">{viewingSentItem.sentBy || 'System'}</span>
+                  <span className="text-slate-700 break-words block">{viewingSentItem.sentBy || 'System'}</span>
                 </div>
               </div>
 
@@ -875,7 +875,7 @@ export function DashboardHistorySection() {
                     title="Email content preview"
                     sandbox=""
                     srcDoc={DOMPurify.sanitize(viewingSentItem.htmlBody)}
-                    className="w-full h-[380px] bg-white border-0"
+                    className="w-full h-[280px] sm:h-[380px] bg-white border-0"
                   />
                 </div>
               ) : (
@@ -885,7 +885,7 @@ export function DashboardHistorySection() {
               )}
             </div>
 
-            <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+            <div className="px-4 sm:px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 {viewingSentItem.jobId && (
                   <button
