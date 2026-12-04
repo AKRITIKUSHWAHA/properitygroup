@@ -59,9 +59,8 @@ export const AdminDashboardPage = () => {
 
   const loadSummary = useCallback(async (isManual = false) => {
     if (isManual) setRefreshing(true);
-    else setLoading(true);
     try {
-      const res = await adminDashboardApi.getSummary();
+      const res = await adminDashboardApi.getSummary(isManual ? { refresh: true } : undefined);
       const data = res?.data || res;
       setSummary(data);
       if (isManual) addToast({ type: 'success', title: 'Refreshed', message: 'Dashboard stats refreshed' });
@@ -75,7 +74,7 @@ export const AdminDashboardPage = () => {
 
   const { updatedLabel, isRefreshing, refreshNow } = useLiveRefresh(
     useCallback(() => loadSummary(false), [loadSummary]),
-    { intervalMs: 20000 }
+    { intervalMs: 45000 }
   );
 
   const counters = (summary?.counters || [

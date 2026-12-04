@@ -31,13 +31,14 @@ export function formatUpdatedLabel(ts) {
  */
 export function useLiveRefresh(
   refreshFn,
-  { intervalMs = 20000, enabled = true, refreshOnFocus = true, refreshOnRoute = true } = {}
+  { intervalMs = 45000, enabled = true, refreshOnFocus = true, refreshOnRoute = true } = {}
 ) {
   const location = useLocation();
   const fnRef = useRef(refreshFn);
   fnRef.current = refreshFn;
 
   const [lastUpdatedAt, setLastUpdatedAt] = useState(() => Date.now());
+  const lastUpdatedAtRef = useRef(lastUpdatedAt);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [updatedLabel, setUpdatedLabel] = useState('Updated just now');
   const inFlightRef = useRef(false);
@@ -49,6 +50,7 @@ export function useLiveRefresh(
     try {
       await fnRef.current();
       const now = Date.now();
+      lastUpdatedAtRef.current = now;
       setLastUpdatedAt(now);
       setUpdatedLabel('Updated just now');
     } catch {
@@ -70,10 +72,16 @@ export function useLiveRefresh(
     if (!enabled) return undefined;
 
     const handleFocus = () => {
-      if (refreshOnFocus) runRefresh();
+      if (refreshOnFocus && Date.now() - lastUpdatedAtRef.current >= 5000) {
+        runRefresh();
+      }
     };
     const handleVisibility = () => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+      if (
+        typeof document !== 'undefined' &&
+        document.visibilityState === 'visible' &&
+        Date.now() - lastUpdatedAtRef.current >= 5000
+      ) {
         runRefresh();
       }
     };
@@ -93,7 +101,7 @@ export function useLiveRefresh(
 
     const labelTimer = setInterval(() => {
       setUpdatedLabel((prev) => {
-        const next = formatUpdatedLabel(lastUpdatedAt);
+        const next = formatUpdatedLabel(lastUpdatedAtRef.current);
         return next === prev ? prev : next;
       });
     }, 15000);
@@ -105,7 +113,7 @@ export function useLiveRefresh(
       clearInterval(pollTimer);
       clearInterval(labelTimer);
     };
-  }, [enabled, intervalMs, refreshOnFocus, runRefresh, lastUpdatedAt]);
+  }, [enabled, intervalMs, refreshOnFocus, runRefresh]);
 
   return { lastUpdatedAt, updatedLabel, isRefreshing, refreshNow: runRefresh };
 }

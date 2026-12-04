@@ -474,7 +474,10 @@ export const AdminJobsPage = () => {
     }
   }, [syncContextJobs, currentPage, pageSize, activeTab, debouncedSearch]);
 
-  const { updatedLabel, isRefreshing, refreshNow } = useLiveRefresh(fetchBackendJobs, { intervalMs: 30000 });
+  const { updatedLabel, isRefreshing, refreshNow } = useLiveRefresh(fetchBackendJobs, {
+    intervalMs: 45000,
+    refreshOnRoute: false,
+  });
 
   useEffect(() => {
     fetchBackendJobs();
