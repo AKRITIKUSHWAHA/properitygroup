@@ -116,6 +116,29 @@ export const AdminDashboardPage = () => {
         }
       />
 
+      {/* More / Admin Tools (Top Quick Access) */}
+      <section className="bg-white rounded-2xl border border-slate-200 p-5" aria-label="More Admin Tools">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-3">More Admin Tools</h2>
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5">
+          {MORE_ADMIN_TOOLS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.path}
+                type="button"
+                title={item.label}
+                aria-label={item.label}
+                onClick={() => navigate(item.path)}
+                className="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-[#0B1F4D] cursor-pointer text-left min-w-0"
+              >
+                <Icon className="w-4 h-4 text-[#2563EB] shrink-0" />
+                <span className="leading-snug whitespace-normal break-words">{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       {/* 5 Coloured Counters */}
       <section aria-label="Action counters">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
@@ -154,29 +177,6 @@ export const AdminDashboardPage = () => {
 
       {/* P71: History and Statistics (Collapsible, below the 5 tiles) */}
       <DashboardHistorySection />
-
-      {/* More / Admin Tools (De-cluttered secondary pages) */}
-      <section className="bg-white rounded-2xl border border-slate-200 p-5" aria-label="More Admin Tools">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-3">More Admin Tools</h2>
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5">
-          {MORE_ADMIN_TOOLS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.path}
-                type="button"
-                title={item.label}
-                aria-label={item.label}
-                onClick={() => navigate(item.path)}
-                className="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-[#0B1F4D] cursor-pointer text-left min-w-0"
-              >
-                <Icon className="w-4 h-4 text-[#2563EB] shrink-0" />
-                <span className="leading-snug whitespace-normal break-words">{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
     </div>
   );
 };
