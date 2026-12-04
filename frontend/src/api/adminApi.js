@@ -225,6 +225,7 @@ export const adminQuotationsAndPaymentsApi = {
   getQuotes: (params = '') => api.get(`/quotations-and-payments/quotes${params ? `?${params}` : ''}`),
   getInvoices: (params = '') => api.get(`/quotations-and-payments/invoices${params ? `?${params}` : ''}`),
   getMetrics: () => api.get('/quotations-and-payments/metrics'),
+  previewQuote: (quoteData) => api.post('/quotations-and-payments/quotes/preview', quoteData),
   createQuote: (quoteData) => api.post('/quotations-and-payments/quotes', quoteData),
   updateQuote: (id, quoteData) => api.put(`/quotations-and-payments/quotes/${id}`, quoteData),
   updateQuoteStatus: (id, status) => api.patch(`/quotations-and-payments/quotes/${id}/status`, { status }),

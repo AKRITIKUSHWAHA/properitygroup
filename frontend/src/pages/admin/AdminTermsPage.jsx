@@ -680,6 +680,8 @@ export const AdminTermsPage = () => {
             onClick={() => {
               const params = new URLSearchParams();
               if (row.signerEmail) params.set('email', row.signerEmail);
+              if (row.jobId) params.set('jobId', String(row.jobId));
+              if (row.leadId) params.set('leadId', String(row.leadId));
               params.set('tab', 'calls');
               navigate(`/admin/client-file?${params.toString()}`);
             }}
@@ -775,6 +777,8 @@ export const AdminTermsPage = () => {
           onOpenClientProfile={(email) => {
             const params = new URLSearchParams();
             if (email) params.set('email', email);
+            if (row.jobId) params.set('jobId', String(row.jobId));
+            if (row.leadId) params.set('leadId', String(row.leadId));
             params.set('tab', 'calls');
             navigate(`/admin/client-file?${params.toString()}`);
           }}

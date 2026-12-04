@@ -1072,6 +1072,7 @@ export const AdminQuotesPage = () => {
                 }
                 const params = new URLSearchParams();
                 if (row.clientEmail) params.set('email', row.clientEmail);
+                if (row.leadId) params.set('leadId', String(row.leadId));
                 params.set('tab', 'overview');
                 navigate(`/admin/client-file?${params.toString()}`);
               }}
@@ -1171,6 +1172,7 @@ export const AdminQuotesPage = () => {
             const params = new URLSearchParams();
             if (email) params.set('email', email);
             if (row.jobId || row.dbJobId) params.set('jobId', String(row.jobId || row.dbJobId));
+            if (row.leadId) params.set('leadId', String(row.leadId));
             params.set('tab', tab || 'overview');
             navigate(`/admin/client-file?${params.toString()}`);
           }}
@@ -1307,6 +1309,7 @@ export const AdminQuotesPage = () => {
             }
             const params = new URLSearchParams();
             if (row.clientEmail) params.set('email', row.clientEmail);
+            if (row.leadId) params.set('leadId', String(row.leadId));
             params.set('tab', 'overview');
             navigate(`/admin/client-file?${params.toString()}`);
           }}

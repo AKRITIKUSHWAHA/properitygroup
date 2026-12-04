@@ -105,6 +105,9 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
   const [discount, setDiscount] = useState('0');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submittingRef = React.useRef(false);
+  const [previewData, setPreviewData] = useState(null);
+  const [isLoadingPreview, setIsLoadingPreview] = useState(false);
+  const [previewError, setPreviewError] = useState('');
 
   // Reset cleanly whenever a new lead is passed
   useEffect(() => {
@@ -117,6 +120,41 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
       setModalMode('form');
     }
   }, [lead]);
+
+  useEffect(() => {
+    if (!isOpen || !lead || modalMode !== 'preview') return;
+    let cancelled = false;
+    setIsLoadingPreview(true);
+    setPreviewError('');
+    adminQuotationsAndPaymentsApi
+      .previewQuote({
+        leadId: lead?.dbId || lead?.id,
+        jobId: lead?.jobId || lead?.dbJobId || undefined,
+        baseFee: Math.max(0, parseFloat(baseFee) || 0),
+        discount: Math.max(0, parseFloat(discount) || 0),
+        surveyType,
+        clientName: (lead?.customerName || lead?.clientName || lead?.name || 'Valued Client').trim(),
+        clientEmail: (lead?.customerEmail || lead?.clientEmail || lead?.email || '').trim(),
+        propertyAddress: (lead?.property || lead?.propertyAddress || lead?.address || 'Subject Property').trim(),
+        isLsdSource: lead?.source === 'Local Surveyors Direct',
+        lsdEstimate: lead?.lsdEstimate || lead?.estimatedValue || null,
+      })
+      .then((res) => {
+        if (cancelled) return;
+        const payload = res?.data || res;
+        setPreviewData(payload);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setPreviewError(err?.response?.data?.message || err?.message || 'Could not load live email preview.');
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingPreview(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, modalMode, lead, baseFee, discount, surveyType]);
 
   const { companySettings } = useCompanySettings();
   const vatRate = companySettings.vatStatus === 'REGISTERED' ? 0.2 : 0;
@@ -175,6 +213,7 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
       // Call backend API to persist quote in MySQL and dispatch live Resend proposal email
       const res = await adminQuotationsAndPaymentsApi.createQuote({
         leadId: lead?.dbId || lead?.id,
+        jobId: lead?.jobId || lead?.dbJobId || undefined,
         baseFee: currentBaseFee,
         clientEmail: targetEmail,
         clientName: targetName,
@@ -224,10 +263,14 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
       onClose();
     } catch (err) {
       console.warn('Backend quote creation warning:', err.message);
+      const rawMsg = err?.response?.data?.message || err?.message || '';
+      const friendlyMsg = rawMsg.toLowerCase().includes('associated lead or job') || rawMsg.toLowerCase().includes('could not find the lead')
+        ? 'This lead could not be matched in the database. Please refresh All Leads and try sending the quote again.'
+        : rawMsg || 'Could not issue quotation. Please check the client email and fee, then try again.';
       addToast({
         type: 'error',
         title: 'Quote Dispatch Failed',
-        message: err.message || 'Could not issue quotation. Please try again.',
+        message: friendlyMsg,
       });
     } finally {
       submittingRef.current = false;
@@ -571,137 +614,44 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
           </form>
         )}
 
-        {/* TAB 2: Customer Email Preview */}
+        {/* TAB 2: Customer Email Preview (Live Server-Rendered HTML) */}
         {modalMode === 'preview' && (
           <div className="flex-1 flex flex-col overflow-hidden min-h-0 text-xs">
-            {/* Scrollable email body */}
             <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 bg-slate-100/60">
-              {/* Email Container Mockup */}
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden max-w-xl mx-auto">
-
-                {/* Email Envelope Meta Bar */}
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden max-w-2xl mx-auto">
                 <div className="p-3 bg-slate-50 border-b border-slate-200 text-[11px] text-slate-600 space-y-1">
-                  <div><strong>Subject:</strong> Official RICS Home Survey Quotation &mdash; {lead.property}</div>
-                  <div><strong>To:</strong> {lead.customerName} &lt;{lead.customerEmail}&gt;</div>
-                  <div><strong>From:</strong> NJS Property Group Chartered Surveyors &lt;quotes@njspropertygroup.com&gt;</div>
-                </div>
-
-                {/* Email Header Banner with Official NJS Logo */}
-                <div className="bg-[#0B1F4D] p-5 sm:p-6 text-white text-center flex flex-col items-center">
-                  {/* Official NJS Property Group Brand Logo */}
-                  <div className="mb-3 flex flex-col items-center justify-center">
-                    <img
-                      src="/images/njs-logo-white.png"
-                      alt="NJS Property Group"
-                      className="h-12 sm:h-14 w-auto object-contain mx-auto drop-shadow-md"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                        const fallback = document.getElementById('njs-logo-fallback-badge');
-                        if (fallback) fallback.style.display = 'inline-block';
-                      }}
-                    />
-                    <div
-                      id="njs-logo-fallback-badge"
-                      style={{ display: 'none' }}
-                      className="px-3 py-1 rounded-full bg-white/10 text-amber-300 font-bold text-[10px] tracking-wider uppercase"
-                    >
-                      NJS PROPERTY GROUP &bull; RICS CHARTERED SURVEYORS
-                    </div>
+                  <div>
+                    <strong>Subject:</strong>{' '}
+                    {previewData?.subject || `Your Survey Quotation: ${surveyType} — ${targetAddress}`}
                   </div>
-
-                  <div className="inline-block px-3 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 font-bold text-[10px] tracking-wider uppercase mb-2">
-                    RICS REGULATED CHARTERED SURVEYORS
+                  <div>
+                    <strong>To:</strong> {targetName} &lt;{targetEmail}&gt;
                   </div>
-
-                  <h3 className="text-lg sm:text-xl font-bold text-white m-0 tracking-tight">
-                    Here is your official home survey quotation
-                  </h3>
-
-                  {/* Trustpilot strip */}
-                  <div className="mt-3 inline-flex items-center gap-1.5 bg-black/30 px-3 py-1 rounded-full text-xs">
-                    <span className="font-bold text-white">Excellent</span>
-                    <div className="flex gap-0.5">
-                      {[...Array(5)].map((_, i) => (
-                        <Star key={i} size={11} className="fill-amber-400 text-amber-400" />
-                      ))}
-                    </div>
-                    <span className="text-slate-200 text-[10px]">4.9 / 5.0 based on verified client reviews</span>
+                  <div>
+                    <strong>From:</strong> NJS Property Group &lt;info@njspropertygroup.com&gt;
                   </div>
                 </div>
 
-                {/* Email Body Content */}
-                <div className="p-5 sm:p-6 space-y-4 text-slate-800 text-xs leading-relaxed">
-                  <p className="m-0 font-medium">
-                    Dear {String(lead?.customerName || lead?.clientName || lead?.name || 'Client').trim().split(/\s+/)[0] || 'Client'},
-                  </p>
-
-                  <p className="m-0">
-                    Thank you for your enquiry. We are pleased to provide your formal quotation for an independent{' '}
-                    <strong>{surveyType}</strong> at:
-                  </p>
-
-                  {/* Property pill */}
-                  <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200 text-slate-800 font-medium flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-rose-500 shrink-0" />
-                    <span>{lead.property}, {lead.location}</span>
+                {isLoadingPreview ? (
+                  <div className="p-10 text-center text-slate-500 text-xs font-medium">
+                    Rendering exact customer email preview...
                   </div>
-
-                  {/* Main Price Highlight Box */}
-                  <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl text-center space-y-1">
-                    <span className="text-[11px] font-bold text-emerald-900 uppercase block tracking-wider">
-                      Total Fixed Quotation Fee ({companySettings.vatLabel})
-                    </span>
-                    <span className="text-3xl font-black text-emerald-700 font-mono block">
-                      £{totalAmount.toFixed(2)}
-                    </span>
-                    {companySettings.vatStatus === 'REGISTERED' && (
-                      <span className="text-[10px] text-emerald-800">
-                        Net: £{subtotal.toFixed(2)} + VAT @ 20%: £{vatAmount.toFixed(2)}
-                      </span>
-                    )}
+                ) : previewError ? (
+                  <div className="p-6 text-center text-rose-600 text-xs font-medium">
+                    {previewError}
                   </div>
-
-                  {/* Alternative Valuation Offer */}
-                  <p className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-[11px] text-slate-700 m-0">
-                    <strong>Need a formal Market Valuation too?</strong> We can provide a combined{' '}
-                    <strong>{surveyType} and RICS Red Book Valuation</strong> for{' '}
-                    <strong className="text-[#0B1F4D]">£{combinedValuationAmount.toFixed(2)}</strong>.
-                  </p>
-
-                  {/* Inclusions Checklist */}
-                  <div className="space-y-2 pt-2 border-t border-slate-100">
-                    <span className="font-bold text-slate-900 block text-[11px] uppercase tracking-wider">
-                      What is Included in Your Survey Service:
-                    </span>
-                    <div className="space-y-1.5">
-                      {[
-                        'Comprehensive physical on-site inspection by an accredited RICS surveyor',
-                        'Detailed condition rating for all visible roof structures, walls, timbers, and joinery',
-                        'Damp and moisture profiling using calibrated digital Protimeters',
-                        'Color-coded Traffic-Light defect severity ratings (Condition 1, 2, and 3)',
-                        'High-resolution photographic schedule of all identified issues',
-                        'Professional surveyor commentary on maintenance risks & remediation advice',
-                        'Guidance on potential legal and building regulations questions for your conveyancer',
-                      ].map((item, idx) => (
-                        <div key={idx} className="flex items-start gap-2 text-[11px] text-slate-700">
-                          <CheckCircle2 size={13} className="text-emerald-600 shrink-0 mt-0.5" />
-                          <span>{item}</span>
-                        </div>
-                      ))}
-                    </div>
+                ) : previewData?.html ? (
+                  <iframe
+                    title="Customer Quote Email Preview"
+                    srcDoc={previewData.html}
+                    sandbox=""
+                    className="w-full min-h-[460px] border-0 bg-white"
+                  />
+                ) : (
+                  <div className="p-10 text-center text-slate-400 text-xs">
+                    Preview unavailable.
                   </div>
-
-                  {/* Booking Prompt */}
-                  <div className="p-3.5 bg-slate-900 text-white rounded-2xl text-center space-y-1">
-                    <span className="text-xs font-bold text-amber-300 block">
-                      Ready to book your survey date?
-                    </span>
-                    <span className="text-[11px] text-slate-200">
-                      Call our survey coordinators directly on{' '}
-                      <strong className="text-white font-bold">{siteConfig.contact.telephoneDisplay}</strong> or reply to this email to confirm your preferred inspection date.
-                    </span>
-                  </div>
-                </div>
+                )}
               </div>
             </div>
 

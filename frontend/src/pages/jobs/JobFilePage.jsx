@@ -34,6 +34,7 @@ import { LiveFreshnessBadge } from '../../components/common/LiveFreshnessBadge';
 import { ClientProfileModal } from '../../components/crm/ClientProfileModal';
 import { AdminStageTracker } from '../../components/crm/AdminStageTracker';
 import { RescheduleModal } from '../../components/crm/RescheduleModal';
+import { UploadSendReportModal } from '../../components/crm/UploadSendReportModal';
 
 const TABS = [
   { id: 'summary', label: 'Summary' },
@@ -217,6 +218,7 @@ export const JobFilePage = () => {
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [confirmingInspection, setConfirmingInspection] = useState(false);
   const [rearrangeOpen, setRearrangeOpen] = useState(false);
+  const [uploadReportOpen, setUploadReportOpen] = useState(false);
   const [activityTimeline, setActivityTimeline] = useState([]);
   const [timelineFilter, setTimelineFilter] = useState('ALL');
 
@@ -445,6 +447,16 @@ export const JobFilePage = () => {
           <ArrowLeft className="w-4 h-4" /> Back to Jobs
         </button>
         <div className="flex flex-wrap items-center gap-2">
+          {['INSPECTED', 'DRAFTING', 'QA_REVIEW'].includes(String(job.stage || '').toUpperCase()) && (
+            <button
+              type="button"
+              onClick={() => setUploadReportOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span>Upload / Send Report</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={handleConfirmInspectionWentAhead}
@@ -1426,6 +1438,11 @@ export const JobFilePage = () => {
           loadJobFile();
         }}
         clientEmail={job.clientEmail}
+        lead={{
+          ...(job.leadId ? { id: job.leadId, dbId: job.leadId } : {}),
+          customerEmail: job.clientEmail,
+          customerName: job.clientName,
+        }}
         jobId={job.id}
         initialTab={clientModalTab}
       />
@@ -1449,6 +1466,16 @@ export const JobFilePage = () => {
         }}
         onRescheduled={async () => {
           setRearrangeOpen(false);
+          await loadJobFile();
+        }}
+      />
+
+      <UploadSendReportModal
+        isOpen={uploadReportOpen}
+        onClose={() => setUploadReportOpen(false)}
+        job={job}
+        onSent={async () => {
+          setUploadReportOpen(false);
           await loadJobFile();
         }}
       />

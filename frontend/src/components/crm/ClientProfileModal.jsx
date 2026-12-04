@@ -134,16 +134,57 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, 
   const apiMessages = clientFile?.messages || [];
   const apiDocuments = clientFile?.documents || [];
 
-  const primaryLeadId = apiLeads[0]?.id || lead?.dbId || (typeof lead?.id === 'number' ? lead.id : null);
-  const primaryJobId = apiJobs[0]?.id || jobId || null;
+  const requestedLeadId = lead?.dbId || (typeof lead?.id === 'number' ? lead.id : null);
+  const requestedJobId = jobId || null;
+  const primaryLead = (requestedLeadId ? apiLeads.find((l) => l.id === requestedLeadId) : null) || apiLeads[0] || null;
+  const primaryJob = (requestedJobId ? apiJobs.find((j) => j.id === requestedJobId) : null) || apiJobs[0] || null;
+  const primaryLeadId = primaryLead?.id || requestedLeadId || null;
+  const primaryJobId = primaryJob?.id || requestedJobId || null;
+
+  const resolvedEmail = apiClient?.email || clientEmail || existingProfile?.email || lead?.customerEmail || '';
+  const emailLocalPart = resolvedEmail && resolvedEmail.includes('@') ? resolvedEmail.split('@')[0] : '';
+  const cleanDisplayName = (val) => {
+    const s = String(val || '').trim();
+    return s && s.toLowerCase() !== 'client' && s.toLowerCase() !== 'unnamed client' ? s : '';
+  };
+  const hasExplicitName = Boolean(cleanDisplayName(lead?.customerName) || cleanDisplayName(lead?.name));
+  const resolvedClientName =
+    isLoadingFile && !clientFile && !hasExplicitName
+      ? ''
+      : cleanDisplayName(apiClient?.name) ||
+        cleanDisplayName(primaryLead?.clientName) ||
+        cleanDisplayName(primaryJob?.clientName) ||
+        cleanDisplayName(existingProfile?.name) ||
+        cleanDisplayName(lead?.customerName) ||
+        cleanDisplayName(lead?.name) ||
+        emailLocalPart ||
+        '';
+
+  const parseQuoteAmount = (q) => {
+    if (!q) return null;
+    const raw = q.totalAmount ?? q.totalFee ?? q.fee ?? q.baseFee ?? q.amount;
+    if (raw === null || raw === undefined || raw === '') return null;
+    const n = Number(String(raw).replace(/[^0-9.-]/g, ''));
+    return Number.isFinite(n) ? n : null;
+  };
+  const formatQuoteMoney = (val) => (val === null || val === undefined ? '—' : `£${val.toFixed(2)}`);
+
+  const paidOrAcceptedQuotes = apiQuotes.filter((q) => {
+    const st = String(q.status || '').toUpperCase();
+    return st === 'PAID' || st === 'ACCEPTED';
+  });
+  const totalSettledAmount =
+    apiQuotes.length > 0
+      ? paidOrAcceptedQuotes.reduce((sum, q) => sum + (parseQuoteAmount(q) ?? 0), 0)
+      : null;
 
   const client = {
     id:
       apiClient?.id ||
       existingProfile?.id ||
       (lead?.ref || lead?.id ? `CLT-${String(lead.id).replace(/[^0-9]/g, '').slice(-4) || '1001'}` : 'CLT-1001'),
-    name: apiClient?.name || existingProfile?.name || lead?.customerName || lead?.name || '',
-    email: apiClient?.email || clientEmail || existingProfile?.email || lead?.customerEmail || '',
+    name: resolvedClientName,
+    email: resolvedEmail,
     phone: apiClient?.phone || existingProfile?.phone || lead?.customerPhone || lead?.phone || '',
     address:
       apiClient?.address ||
@@ -157,15 +198,12 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, 
     clientType: existingProfile?.clientType || 'Residential Survey Client',
     status: existingProfile?.status || 'Active Client',
     totalSpent:
-      apiQuotes.length > 0
-        ? `£${apiQuotes
-            .filter((q) => String(q.status).toUpperCase() === 'PAID' || String(q.status).toUpperCase() === 'ACCEPTED')
-            .reduce((sum, q) => sum + Number(q.totalAmount ?? q.totalFee ?? q.fee ?? 0), 0)
-            .toFixed(2)}`
+      totalSettledAmount !== null
+        ? formatQuoteMoney(totalSettledAmount)
         : existingProfile?.totalSpent ||
           (lead?.estimatedValue !== undefined && lead?.estimatedValue !== null && !String(lead.estimatedValue).toLowerCase().includes('pending')
             ? String(lead.estimatedValue)
-            : '£0.00'),
+            : '—'),
     activeJobs: apiJobs.length > 0 ? apiJobs.map((j) => j.jobRef || `JOB-${j.id}`) : existingProfile?.activeJobs || (lead?.id ? [lead.id] : []),
   };
 
@@ -380,7 +418,7 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, 
               <div className="space-y-1">
                 <div className="flex items-center gap-2.5 flex-wrap">
                   <h2 className="text-xl font-bold tracking-tight text-white leading-tight">
-                    {client.name || 'Unnamed Client'}
+                    {isLoadingFile && !client.name ? 'Loading client...' : client.name || 'Unnamed Client'}
                   </h2>
                   <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/15 text-slate-100 border border-white/10">
                     {client.clientType || 'Residential Client'}
@@ -1138,8 +1176,8 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, 
                     <span className="text-slate-600">Latest Quote / Fee:</span>
                     <strong className="text-slate-900 font-mono font-bold">
                       {apiQuotes[0]
-                        ? `${apiQuotes[0].reference || apiQuotes[0].quoteRef || `QUO-${apiQuotes[0].id}`} (£${Number(apiQuotes[0].totalAmount ?? apiQuotes[0].totalFee ?? apiQuotes[0].fee ?? 0).toFixed(2)})`
-                        : 'No quotes yet'}
+                        ? `${apiQuotes[0].reference || apiQuotes[0].quoteRef || `QUO-${apiQuotes[0].id}`} (${formatQuoteMoney(parseQuoteAmount(apiQuotes[0]))})`
+                        : '—'}
                     </strong>
                   </div>
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/70 flex items-center justify-between">
@@ -1175,29 +1213,32 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, 
                   No quotations recorded for this client yet.
                 </div>
               ) : (
-                apiQuotes.map((q) => (
-                  <div key={q.id} className="p-4 bg-white rounded-2xl border border-slate-200/90 shadow-2xs flex items-center justify-between gap-4 flex-wrap">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-[#0B1F4D]">{q.quoteRef || `QT-${q.id}`}</span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                          {q.status}
-                        </span>
+                apiQuotes.map((q) => {
+                  const quoteTotal = parseQuoteAmount(q);
+                  return (
+                    <div key={q.id} className="p-4 bg-white rounded-2xl border border-slate-200/90 shadow-2xs flex items-center justify-between gap-4 flex-wrap">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-xs font-bold text-[#0B1F4D]">{q.reference || q.quoteRef || `QT-${q.id}`}</span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                            {q.status}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-600 mt-1">
+                          {q.serviceType || q.surveyType || q.job?.serviceType || q.job?.surveyType || 'Survey'} • {q.propertyAddress || q.job?.propertyAddress || client.address || '—'}
+                        </p>
+                        <p className="text-[11px] text-slate-400 font-mono mt-0.5">
+                          Issued: {q.createdAt ? new Date(q.createdAt).toLocaleDateString('en-GB') : '—'}
+                        </p>
                       </div>
-                      <p className="text-xs text-slate-600 mt-1">
-                        {q.surveyType || q.job?.surveyType || 'Survey'} • {q.propertyAddress || q.job?.propertyAddress || client.address || '—'}
-                      </p>
-                      <p className="text-[11px] text-slate-400 font-mono mt-0.5">
-                        Issued: {q.createdAt ? new Date(q.createdAt).toLocaleDateString('en-GB') : '—'}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-sm font-extrabold font-mono text-emerald-700">
-                        £{Number(q.totalFee || q.fee || 0).toFixed(2)}
+                      <div className="text-right">
+                        <div className="text-sm font-extrabold font-mono text-emerald-700">
+                          {formatQuoteMoney(quoteTotal)}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           )}

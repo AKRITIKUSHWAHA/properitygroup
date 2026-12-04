@@ -1009,6 +1009,7 @@ export const AdminJobsPage = () => {
                               const params = new URLSearchParams();
                               if (row.customerEmail) params.set('email', row.customerEmail);
                               if (row.dbId || row.id) params.set('jobId', String(row.dbId || row.id));
+                              if (row.leadId) params.set('leadId', String(row.leadId));
                               params.set('tab', 'calls');
                               navigate(`/admin/client-file?${params.toString()}`);
                             }}
@@ -1116,6 +1117,7 @@ export const AdminJobsPage = () => {
                               const params = new URLSearchParams();
                               if (email) params.set('email', email);
                               if (row.dbId || row.id) params.set('jobId', String(row.dbId || row.id));
+                              if (row.leadId) params.set('leadId', String(row.leadId));
                               params.set('tab', tab || 'overview');
                               navigate(`/admin/client-file?${params.toString()}`);
                             }}
@@ -1133,6 +1135,7 @@ export const AdminJobsPage = () => {
                                     ? 'Client notified via email & portal notification.'
                                     : 'Inspection went ahead confirmed & logged.',
                                 });
+                                fetchBackendJobs();
                               } catch (err) {
                                 addToast({
                                   type: 'error',

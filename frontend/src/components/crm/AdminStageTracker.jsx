@@ -41,25 +41,32 @@ function resolveProgress({ job = null, clientFile = null }) {
     stages.some((s) =>
       ['TERMS_SIGNED', 'PAID', 'BOOKED', 'INSPECTED', 'DRAFTING', 'IN_PROGRESS', 'QA_REVIEW', 'REPORT_READY', 'RELEASED', 'COMPLETE', 'COMPLETED'].includes(s)
     );
-  const booked =
-    jobs.some((j) => Boolean(j?.inspectionDate || j?.scheduledDate || (Array.isArray(j?.appointments) && j.appointments.length > 0))) ||
-    stages.some((s) => ['BOOKED', 'INSPECTED', 'DRAFTING', 'IN_PROGRESS', 'QA_REVIEW', 'REPORT_READY', 'RELEASED', 'COMPLETE', 'COMPLETED'].includes(s));
-  const preparingReport = stages.some((s) =>
-    ['INSPECTED', 'DRAFTING', 'IN_PROGRESS', 'QA_REVIEW', 'REPORT_READY', 'RELEASED', 'COMPLETE', 'COMPLETED'].includes(s)
-  );
   const completed = stages.some((s) => ['RELEASED', 'COMPLETE', 'COMPLETED'].includes(s));
+  const preparingReportActive = stages.some((s) =>
+    ['INSPECTED', 'DRAFTING', 'IN_PROGRESS', 'QA_REVIEW', 'REPORT_READY'].includes(s)
+  );
+  const preparingReportDone = completed;
+
+  const booked =
+    preparingReportActive ||
+    completed ||
+    jobs.some((j) => Boolean(j?.inspectionDate || j?.scheduledDate || (Array.isArray(j?.appointments) && j.appointments.length > 0))) ||
+    stages.some((s) => ['BOOKED'].includes(s));
 
   const doneMap = {
     quote,
     quote_accepted: quoteAccepted,
     terms_signed: termsSigned,
     booked,
-    preparing_report: preparingReport,
+    preparing_report: preparingReportDone,
     completed,
   };
 
   let activeIdx = STEPS.findIndex((s) => !doneMap[s.key]);
   if (activeIdx === -1) activeIdx = STEPS.length - 1;
+  if (!completed && preparingReportActive) {
+    activeIdx = 4; // Step 5: Inspection complete and preparing report
+  }
 
   return { doneMap, activeIdx };
 }
