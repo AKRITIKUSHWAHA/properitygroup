@@ -2045,8 +2045,17 @@ export const CustomerQuotationsPage = () => {
       j.termsStatus === 'Signed' ||
       (j.timelineStep && j.timelineStep >= 3);
 
+    const matchedApiQuote = (apiQuotes || []).find(
+      (aq) =>
+        (j.dbId && aq.jobId === j.dbId) ||
+        (j.id && aq.job?.reference === j.id) ||
+        (j.quoteRef && aq.reference === j.quoteRef)
+    );
+
     return {
-      id: `QUO-${j.id.replace('JOB-2026-', '')}`,
+      id: matchedApiQuote?.reference || j.quoteRef || `QUO-${j.id.replace('JOB-2026-', '')}`,
+      numericId: matchedApiQuote?.id || j.quotes?.[0]?.id || null,
+      reference: matchedApiQuote?.reference || j.quoteRef || j.quotes?.[0]?.reference || null,
       jobId: j.id,
       property: `${j.property || ''}${j.location ? `, ${j.location}` : ''}`,
       surveyType: j.surveyType,
@@ -2292,7 +2301,7 @@ export const CustomerQuotationsPage = () => {
 
     try {
       const rawTotal = parseFloat(String(targetQuote.total).replace(/[^0-9.]/g, '')) || 0;
-      const dbQuoteId = targetQuote.numericId || targetQuote.rawQuote?.id || targetQuote.id;
+      const dbQuoteId = targetQuote.numericId || targetQuote.rawQuote?.id || targetQuote.reference || targetQuote.id;
       const payload = {
         ...(targetQuote.rawQuote || {}),
         id: dbQuoteId,
