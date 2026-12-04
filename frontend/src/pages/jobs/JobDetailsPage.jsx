@@ -997,10 +997,10 @@ export const JobDetailsPage = () => {
             <button
               onClick={() => setIsRescheduleModalOpen(true)}
               className="flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-all shadow-2xs cursor-pointer"
-              title="Reschedule on-site survey inspection"
+              title="Rearrange / reschedule on-site survey inspection"
             >
               <Calendar className="w-4 h-4 text-rose-600 shrink-0" />
-              <span>Reschedule</span>
+              <span>Rearrange Inspection</span>
             </button>
 
             <button

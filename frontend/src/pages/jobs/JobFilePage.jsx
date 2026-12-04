@@ -33,6 +33,7 @@ import { useLiveRefresh } from '../../hooks/useLiveRefresh';
 import { LiveFreshnessBadge } from '../../components/common/LiveFreshnessBadge';
 import { ClientProfileModal } from '../../components/crm/ClientProfileModal';
 import { AdminStageTracker } from '../../components/crm/AdminStageTracker';
+import { RescheduleModal } from '../../components/crm/RescheduleModal';
 
 const TABS = [
   { id: 'summary', label: 'Summary' },
@@ -215,6 +216,7 @@ export const JobFilePage = () => {
   const [docVisible, setDocVisible] = useState(false);
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [confirmingInspection, setConfirmingInspection] = useState(false);
+  const [rearrangeOpen, setRearrangeOpen] = useState(false);
   const [activityTimeline, setActivityTimeline] = useState([]);
   const [timelineFilter, setTimelineFilter] = useState('ALL');
 
@@ -451,6 +453,14 @@ export const JobFilePage = () => {
           >
             <CheckCircle2 className="w-3.5 h-3.5" />
             <span>{confirmingInspection ? 'Sending...' : 'Confirm Inspection Went Ahead'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setRearrangeOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold shadow-xs transition-colors cursor-pointer"
+          >
+            <Calendar className="w-3.5 h-3.5 text-rose-600" />
+            <span>Rearrange Inspection</span>
           </button>
           <LiveFreshnessBadge updatedLabel={updatedLabel} isRefreshing={isRefreshing} onRefresh={refreshNow} />
           <span className="font-mono text-xs px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold">
@@ -1418,6 +1428,29 @@ export const JobFilePage = () => {
         clientEmail={job.clientEmail}
         jobId={job.id}
         initialTab={clientModalTab}
+      />
+
+      <RescheduleModal
+        isOpen={rearrangeOpen}
+        onClose={() => setRearrangeOpen(false)}
+        job={{
+          id: job.reference || job.id,
+          dbId: job.id,
+          jobNo: job.reference,
+          customer: job.clientName,
+          customerEmail: job.clientEmail,
+          property: job.propertyAddress,
+          surveyType: job.serviceType,
+          surveyor: job.surveyor?.name || 'Pending Allocation',
+          surveyorId: job.surveyorId,
+          date: job.inspectionDate ? new Date(job.inspectionDate).toISOString().split('T')[0] : '',
+          timeSlot: job.inspectionTime || '09:00 AM - 12:00 PM',
+          accessArrangements: job.keyCollectionDetails || '',
+        }}
+        onRescheduled={async () => {
+          setRearrangeOpen(false);
+          await loadJobFile();
+        }}
       />
     </div>
   );

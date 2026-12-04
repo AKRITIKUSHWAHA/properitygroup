@@ -108,6 +108,7 @@ const JobRowActions = ({
   baseJobsPath,
   onOpenClientProfile,
   onReschedule,
+  onConfirmInspection,
   onSendBookingReminder,
   onSendPostInspectionUpdate,
   onSendReportReadyEmail,
@@ -332,7 +333,21 @@ const JobRowActions = ({
             <span>Upload Report &amp; Send PDF</span>
           </button>
 
-          {/* Reschedule Inspection Action */}
+          {/* Confirm Inspection Went Ahead Action */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsOpen(false);
+              if (onConfirmInspection) onConfirmInspection(job);
+            }}
+            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-bold text-teal-700 hover:bg-teal-50 transition-colors cursor-pointer text-left"
+          >
+            <CheckCircle2 className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+            <span>Confirm Inspection Went Ahead</span>
+          </button>
+
+          {/* Reschedule / Rearrange Inspection Action */}
           <button
             type="button"
             onClick={(e) => {
@@ -343,7 +358,7 @@ const JobRowActions = ({
             className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer text-left"
           >
             <CalendarClock className="w-3.5 h-3.5 text-rose-600 shrink-0" />
-            <span>Assign Surveyor</span>
+            <span>Rearrange Inspection / Assign</span>
           </button>
 
           {/* Delete Survey Job Action */}
@@ -1102,6 +1117,27 @@ export const AdminJobsPage = () => {
                               navigate(`/admin/client-file?${params.toString()}`);
                             }}
                             onReschedule={(targetJob) => setSelectedRescheduleJob(targetJob)}
+                            onConfirmInspection={async (targetJob) => {
+                              try {
+                                const targetId = targetJob?.dbId || targetJob?.id;
+                                if (!targetId) return;
+                                const res = await adminSurveyJobsApi.confirmInspectionWentAhead(targetId);
+                                const data = res?.data || res;
+                                addToast({
+                                  type: 'success',
+                                  title: 'Inspection Confirmed',
+                                  message: data?.emailSent
+                                    ? 'Client notified via email & portal notification.'
+                                    : 'Inspection went ahead confirmed & logged.',
+                                });
+                              } catch (err) {
+                                addToast({
+                                  type: 'error',
+                                  title: 'Action Failed',
+                                  message: err?.message || 'Could not confirm inspection.',
+                                });
+                              }
+                            }}
                             onSendBookingReminder={handleSendBookingReminder}
                             onSendPostInspectionUpdate={handleSendPostInspectionUpdate}
                             onSendReportReadyEmail={handleSendReportReadyEmail}
