@@ -191,6 +191,12 @@ export const adminSurveyJobsApi = {
     statsCache.invalidate();
     return api.patch(`/survey-jobs/${id}/reschedule`, rescheduleData);
   },
+  confirmInspectionWentAhead: (id) => {
+    jobsCache.invalidate();
+    bucketsCache.invalidate();
+    statsCache.invalidate();
+    return api.post(`/survey-jobs/${encodeURIComponent(String(id))}/confirm-inspection-went-ahead`, {});
+  },
   deleteJob: (id) => {
     jobsCache.invalidate();
     bucketsCache.invalidate();

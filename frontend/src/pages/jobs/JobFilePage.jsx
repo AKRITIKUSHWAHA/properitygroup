@@ -25,6 +25,7 @@ import {
   User,
 } from 'lucide-react';
 import { api, downloadProtectedFile } from '../../api/apiClient';
+import { adminSurveyJobsApi } from '../../api/adminApi';
 import { useToast } from '../../components/ToastContext';
 import { StatusPill } from '../../components/common/StatusPill';
 import { SendTermsModal } from '../../components/crm/SendTermsModal';
@@ -213,6 +214,7 @@ export const JobFilePage = () => {
   const [docType, setDocType] = useState('OTHER');
   const [docVisible, setDocVisible] = useState(false);
   const [uploadingDoc, setUploadingDoc] = useState(false);
+  const [confirmingInspection, setConfirmingInspection] = useState(false);
   const [activityTimeline, setActivityTimeline] = useState([]);
   const [timelineFilter, setTimelineFilter] = useState('ALL');
 
@@ -363,6 +365,31 @@ export const JobFilePage = () => {
     }
   };
 
+  const handleConfirmInspectionWentAhead = async () => {
+    if (!job?.id || confirmingInspection) return;
+    setConfirmingInspection(true);
+    try {
+      const res = await adminSurveyJobsApi.confirmInspectionWentAhead(job.id);
+      const data = res?.data || res;
+      addToast({
+        type: 'success',
+        title: 'Inspection Confirmed',
+        message: data?.emailSent
+          ? 'Client notified via email & portal notification (4-5 working days for report).'
+          : 'Inspection went ahead confirmed & client notification logged.',
+      });
+      await loadJobFile();
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Action Failed',
+        message: err?.message || 'Could not confirm inspection went ahead.',
+      });
+    } finally {
+      setConfirmingInspection(false);
+    }
+  };
+
   if (loading && !job) {
     return (
       <div className="p-8 max-w-6xl mx-auto">
@@ -416,6 +443,15 @@ export const JobFilePage = () => {
           <ArrowLeft className="w-4 h-4" /> Back to Jobs
         </button>
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleConfirmInspectionWentAhead}
+            disabled={confirmingInspection}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+          >
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            <span>{confirmingInspection ? 'Sending...' : 'Confirm Inspection Went Ahead'}</span>
+          </button>
           <LiveFreshnessBadge updatedLabel={updatedLabel} isRefreshing={isRefreshing} onRefresh={refreshNow} />
           <span className="font-mono text-xs px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold">
             {job.reference}

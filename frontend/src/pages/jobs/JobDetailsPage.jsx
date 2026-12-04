@@ -37,6 +37,7 @@ import {
 import { useJobs } from '../../data/jobs';
 import { useQuotes } from '../../data/quotes';
 import { api } from '../../api/apiClient';
+import { adminSurveyJobsApi } from '../../api/adminApi';
 import { StatusPill } from '../../components/common/StatusPill';
 import { Modal } from '../../components/common/Modal';
 import { useToast } from '../../components/ToastContext';
@@ -1008,6 +1009,35 @@ export const JobDetailsPage = () => {
             >
               <Send className="w-4 h-4 shrink-0" />
               <span>Send terms</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  const targetId = job?.dbId || job?.id;
+                  if (!targetId) return;
+                  const res = await adminSurveyJobsApi.confirmInspectionWentAhead(targetId);
+                  const data = res?.data || res;
+                  addToast({
+                    type: 'success',
+                    title: 'Inspection Confirmed',
+                    message: data?.emailSent
+                      ? 'Client notified via email & portal notification (4-5 working days for report).'
+                      : 'Inspection went ahead confirmed & client notification logged.',
+                  });
+                } catch (err) {
+                  addToast({
+                    type: 'error',
+                    title: 'Action Failed',
+                    message: err?.message || 'Could not confirm inspection went ahead.',
+                  });
+                }
+              }}
+              className="flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition-all shadow-md shadow-teal-600/20 cursor-pointer"
+            >
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>Confirm Inspection Went Ahead</span>
             </button>
 
             <button
