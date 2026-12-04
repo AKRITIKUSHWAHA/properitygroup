@@ -56,6 +56,8 @@ export const SurveyorDashboardPage = () => {
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
   const [selectedRoom, setSelectedRoom] = useState('Dining Room (Damp Defect)');
   const [defectNote, setDefectNote] = useState('Moisture meter reading 24% WME at skirting board level behind radiator.');
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState(null);
+  const [photoFileName, setPhotoFileName] = useState('');
 
   const loadSurveyorJobs = useCallback(async () => {
     try {
@@ -334,6 +336,41 @@ export const SurveyorDashboardPage = () => {
     });
   };
 
+  const handlePhotoFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPhotoFileName(file.name || 'site-photo.jpg');
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const rawDataUrl = typeof reader.result === 'string' ? reader.result : null;
+      if (!rawDataUrl) return;
+      // Compress large mobile camera photos to lightweight JPEG preview
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const maxDim = 1024;
+          const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            setPhotoPreviewUrl(canvas.toDataURL('image/jpeg', 0.75));
+            return;
+          }
+        } catch {
+          // fallback to raw data url
+        }
+        setPhotoPreviewUrl(rawDataUrl);
+      };
+      img.onerror = () => setPhotoPreviewUrl(rawDataUrl);
+      img.src = rawDataUrl;
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleAddPhoto = async (e) => {
     e.preventDefault();
     if (!defectNote.trim() || !primaryJob) return;
@@ -347,7 +384,7 @@ export const SurveyorDashboardPage = () => {
       id: Date.now(),
       room: selectedRoom,
       note: defectNote.trim(),
-      url: null,
+      url: photoPreviewUrl || null,
       time: timeStr,
     };
 
@@ -357,10 +394,14 @@ export const SurveyorDashboardPage = () => {
         room: selectedRoom,
         note: defectNote.trim(),
         time: timeStr,
+        ...(photoPreviewUrl ? { url: photoPreviewUrl } : {}),
       });
       const dbEvidence = res?.data?.evidence || res?.evidence;
       if (dbEvidence) {
-        savedPhoto = dbEvidence;
+        savedPhoto = {
+          ...dbEvidence,
+          url: dbEvidence.url || photoPreviewUrl || null,
+        };
       }
     } catch (err) {
       console.warn('Failed to persist site evidence to backend:', err);
@@ -376,6 +417,8 @@ export const SurveyorDashboardPage = () => {
 
     setIsPhotoModalOpen(false);
     setDefectNote('');
+    setPhotoPreviewUrl(null);
+    setPhotoFileName('');
 
     if (primaryJob.id) {
       updateJob(primaryJob.id, {
@@ -1034,11 +1077,48 @@ export const SurveyorDashboardPage = () => {
               />
             </div>
 
-            <div className="p-4 bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl text-center space-y-2">
-              <Camera className="w-8 h-8 text-slate-400 mx-auto" />
-              <div className="text-slate-600 font-bold">Tap to capture photo with camera</div>
-              <p className="text-[10px] text-slate-400">Supports JPG, PNG, HEIC from mobile device</p>
-            </div>
+            <label className="block p-4 bg-slate-50 hover:bg-blue-50/50 border-2 border-dashed border-slate-300 hover:border-[#2563EB] rounded-2xl text-center space-y-2 cursor-pointer transition-colors">
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={handlePhotoFileChange}
+                className="hidden"
+              />
+              {photoPreviewUrl ? (
+                <div className="space-y-2">
+                  <img
+                    src={photoPreviewUrl}
+                    alt="Site inspection preview"
+                    className="max-h-40 mx-auto rounded-xl object-cover border border-slate-200 shadow-xs"
+                  />
+                  <div className="text-[11px] font-bold text-[#0B1F4D] truncate">{photoFileName}</div>
+                  <div className="flex items-center justify-center gap-3">
+                    <span className="text-[11px] font-bold text-[#2563EB] hover:underline">
+                      Tap to retake / change photo
+                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setPhotoPreviewUrl(null);
+                        setPhotoFileName('');
+                      }}
+                      className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <Camera className="w-8 h-8 text-slate-400 mx-auto" />
+                  <div className="text-slate-600 font-bold">Tap to capture photo with camera</div>
+                  <p className="text-[10px] text-slate-400">Supports JPG, PNG, HEIC from mobile device</p>
+                </>
+              )}
+            </label>
           </div>
         </Modal>
       )}
