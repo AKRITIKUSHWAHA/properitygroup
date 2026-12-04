@@ -1399,11 +1399,23 @@ export const AdminLeadsPage = () => {
                             const sLower = (row.status || '').toLowerCase();
                             const isConverted = sLower === 'converted' || sLower === 'won job';
                             const isQuoted = sLower === 'quoted' || sLower === 'quote sent';
+                            const isLsd =
+                              row.source === 'Local Surveyors Direct' ||
+                              String(row.source || '').toUpperCase() === 'LSD';
+                            const lsdEstNum =
+                              row.sourceData?.lsdEstimate != null
+                                ? Number(row.sourceData.lsdEstimate)
+                                : null;
+                            const lsdEstFormatted =
+                              lsdEstNum != null && !Number.isNaN(lsdEstNum) && lsdEstNum > 0
+                                ? `£${lsdEstNum.toFixed(2)}`
+                                : null;
                             const hasValidValue = row.estimatedValue && row.estimatedValue !== 'Pending Quote';
                             const displayFee = hasValidValue
                               ? row.estimatedValue
-                              : 'Pending Quote';
+                              : lsdEstFormatted || 'Pending Quote';
                             const isPending = displayFee === 'Pending Quote';
+                            const showLsdEstimateLabel = isLsd && !isPending && !isQuoted && !isConverted;
 
                             return (
                               <div>
@@ -1413,6 +1425,11 @@ export const AdminLeadsPage = () => {
                                 >
                                   {displayFee}
                                 </span>
+                                {showLsdEstimateLabel && (
+                                  <span className="block mt-0.5 w-fit px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold uppercase tracking-wide">
+                                    LSD ESTIMATE
+                                  </span>
+                                )}
                                 {isQuoted && (
                                   <span className="text-[10px] text-amber-700 font-semibold block mt-0.5">
                                     Proposal Out
@@ -1421,6 +1438,11 @@ export const AdminLeadsPage = () => {
                                 {isConverted && (
                                   <span className="text-[10px] text-emerald-700 font-semibold block mt-0.5">
                                     Won • Accepted
+                                  </span>
+                                )}
+                                {(isQuoted || isConverted) && lsdEstFormatted && (
+                                  <span className="text-[10px] text-amber-800 font-semibold block mt-0.5">
+                                    LSD ESTIMATE: {lsdEstFormatted}
                                   </span>
                                 )}
                               </div>
@@ -1792,7 +1814,7 @@ export const AdminLeadsPage = () => {
 
             {viewingLead.sourceData?.lsdEstimate != null && (
               <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between text-xs">
-                <span className="font-semibold text-amber-900">LSD estimate shown to client:</span>
+                <span className="font-bold text-amber-900 uppercase tracking-wide">LSD ESTIMATE (shown to client):</span>
                 <span className="font-mono font-bold text-amber-950">
                   £{Number(viewingLead.sourceData.lsdEstimate).toFixed(2)}
                 </span>
