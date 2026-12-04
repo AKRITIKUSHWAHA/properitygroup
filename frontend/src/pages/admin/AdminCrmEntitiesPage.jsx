@@ -197,7 +197,8 @@ export const AdminCrmEntitiesPage = ({ mode = 'contacts' }) => {
             <tr>
               <th className="py-3 px-4 w-10">Sel</th>
               <th className="py-3 px-4">{isContacts ? 'Name' : 'Address'}</th>
-              <th className="py-3 px-4">{isContacts ? 'Email / Phone' : 'Town / Postcode'}</th>
+              <th className="py-3 px-4">{isContacts ? 'Email' : 'Town / Postcode'}</th>
+              {isContacts && <th className="py-3 px-4">Phone</th>}
               <th className="py-3 px-4">{isContacts ? 'Type / Company' : 'UPRN'}</th>
               <th className="py-3 px-4 text-right">Linked Jobs</th>
             </tr>
@@ -205,13 +206,13 @@ export const AdminCrmEntitiesPage = ({ mode = 'contacts' }) => {
           <tbody className="divide-y divide-slate-100">
             {loading ? (
               <tr>
-                <td colSpan={5} className="py-8 text-center text-slate-400">
+                <td colSpan={isContacts ? 6 : 5} className="py-8 text-center text-slate-400">
                   Loading...
                 </td>
               </tr>
             ) : items.length === 0 ? (
               <tr>
-                <td colSpan={5} className="py-8 text-center text-slate-400">
+                <td colSpan={isContacts ? 6 : 5} className="py-8 text-center text-slate-400">
                   No records found.
                 </td>
               </tr>
@@ -234,9 +235,14 @@ export const AdminCrmEntitiesPage = ({ mode = 'contacts' }) => {
                   </td>
                   <td className="py-3 px-4 text-slate-600">
                     {isContacts
-                      ? [item.email, item.phone].filter(Boolean).join(' • ') || '—'
+                      ? item.email || '—'
                       : [item.town, item.postcode].filter(Boolean).join(', ')}
                   </td>
+                  {isContacts && (
+                    <td className="py-3 px-4 text-slate-700 font-medium whitespace-nowrap">
+                      {item.phone || '—'}
+                    </td>
+                  )}
                   <td className="py-3 px-4 text-slate-600">
                     {isContacts ? (
                       <span>
@@ -288,9 +294,16 @@ export const AdminCrmEntitiesPage = ({ mode = 'contacts' }) => {
         <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-extrabold text-[#0B1F4D]">
-                {isContacts ? detail.name : `${detail.addressLine1}, ${detail.postcode}`}
-              </h2>
+              <div>
+                <h2 className="text-lg font-extrabold text-[#0B1F4D]">
+                  {isContacts ? detail.name : `${detail.addressLine1}, ${detail.postcode}`}
+                </h2>
+                {isContacts && (detail.email || detail.phone) && (
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {[detail.email, detail.phone].filter(Boolean).join(' • ')}
+                  </p>
+                )}
+              </div>
               <button type="button" onClick={() => setDetail(null)} className="p-1 cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
