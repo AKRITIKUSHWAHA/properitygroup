@@ -145,6 +145,19 @@ export const TopBar = ({ onToggleSidebar }) => {
     year: 'numeric',
   }).format(new Date());
 
+  const handleOpenCalendar = () => {
+    const role = (user?.role || '').toUpperCase();
+    if (role === 'SURVEYOR') {
+      navigate('/surveyor/my-calendar');
+    } else if (role === 'CUSTOMER') {
+      navigate('/customer/my-bookings');
+    } else if (role === 'ADMIN_STAFF') {
+      navigate('/staff/calendar');
+    } else {
+      navigate('/admin/calendar');
+    }
+  };
+
   const handleLogout = () => {
     setUserDropdownOpen(false);
     logout();
@@ -464,11 +477,17 @@ export const TopBar = ({ onToggleSidebar }) => {
           <Search className="w-5 h-5" />
         </button>
 
-        {/* UK Date Chip (Tablet & Desktop) */}
-        <div className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100/90 border border-slate-300/80 text-xs font-semibold text-slate-700">
+        {/* UK Date Chip (Tablet & Desktop) - Clickable to open Calendar */}
+        <button
+          type="button"
+          onClick={handleOpenCalendar}
+          title="Open Calendar"
+          aria-label="Open Calendar"
+          className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100/90 border border-slate-300/80 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:border-blue-300 hover:text-[#2563EB] transition-colors cursor-pointer"
+        >
           <Calendar className="w-3.5 h-3.5 text-[#2563EB]" />
           <span>{todayUK}</span>
-        </div>
+        </button>
 
         {/* Notification Bell Dropdown */}
         <NotificationDropdown />
