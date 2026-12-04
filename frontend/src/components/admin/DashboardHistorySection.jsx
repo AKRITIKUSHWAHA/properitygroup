@@ -1,13 +1,17 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import DOMPurify from 'dompurify';
 import {
   ChevronDown,
   ChevronRight,
   Download,
   ExternalLink,
+  Eye,
+  Mail,
   RefreshCw,
   Search,
   AlertCircle,
+  X,
 } from 'lucide-react';
 import { adminDashboardApi } from '../../api/adminApi';
 import { downloadProtectedFile } from '../../api/apiClient';
@@ -81,6 +85,7 @@ export function DashboardHistorySection() {
   // Sent Log state
   const [sentLog, setSentLog] = useState(null);
   const [sentLoading, setSentLoading] = useState(false);
+  const [viewingSentItem, setViewingSentItem] = useState(null);
   const [sentType, setSentType] = useState('');
   const [sentStatus, setSentStatus] = useState('');
   const [sentSearch, setSentSearch] = useState('');
@@ -638,19 +643,20 @@ export function DashboardHistorySection() {
                         <th className="px-3 py-2">Reference</th>
                         <th className="px-3 py-2">Sent By</th>
                         <th className="px-3 py-2">Status</th>
+                        <th className="px-3 py-2">Email</th>
                         <th className="px-3 py-2">Job File</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {sentLoading ? (
                         <tr>
-                          <td colSpan={8} className="px-3 py-4 text-center text-slate-500">
+                          <td colSpan={9} className="px-3 py-4 text-center text-slate-500">
                             Loading sent log...
                           </td>
                         </tr>
                       ) : !sentLog || sentLog.items.length === 0 ? (
                         <tr>
-                          <td colSpan={8} className="px-3 py-4 text-center text-slate-500">
+                          <td colSpan={9} className="px-3 py-4 text-center text-slate-500">
                             No activity in this period
                           </td>
                         </tr>
@@ -675,6 +681,17 @@ export function DashboardHistorySection() {
                               >
                                 {item.status}
                               </span>
+                            </td>
+                            <td className="px-3 py-2">
+                              <button
+                                type="button"
+                                onClick={() => setViewingSentItem(item)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0B1F4D] font-bold transition-colors cursor-pointer"
+                                title="View email details & content"
+                              >
+                                <Eye className="w-3 h-3 text-[#2563EB]" />
+                                <span>View</span>
+                              </button>
                             </td>
                             <td className="px-3 py-2">
                               {item.jobId ? (
@@ -707,15 +724,24 @@ export function DashboardHistorySection() {
                       <div className="text-slate-600">{item.customer} • {item.propertyAddress}</div>
                       <div className="text-slate-500 flex items-center justify-between">
                         <span>{formatLondonDateTime(item.sentAt)}</span>
-                        {item.jobId && (
+                        <div className="flex items-center gap-3">
                           <button
                             type="button"
-                            onClick={() => navigate(`/admin/jobs/${item.jobId}`)}
-                            className="text-[#2563EB] font-bold"
+                            onClick={() => setViewingSentItem(item)}
+                            className="inline-flex items-center gap-1 text-[#0B1F4D] font-bold"
                           >
-                            Job File
+                            <Eye className="w-3 h-3 text-[#2563EB]" /> View
                           </button>
-                        )}
+                          {item.jobId && (
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/admin/jobs/${item.jobId}`)}
+                              className="text-[#2563EB] font-bold"
+                            >
+                              Job File
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -750,6 +776,131 @@ export function DashboardHistorySection() {
               </div>
             </>
           )}
+        </div>
+      )}
+
+      {/* Email View / Preview Modal */}
+      {viewingSentItem && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setViewingSentItem(null)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-blue-100 text-[#2563EB] flex items-center justify-center shrink-0">
+                  <Mail className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-[#0B1F4D] truncate">
+                    {viewingSentItem.subject || `${viewingSentItem.type} Notification`}
+                  </h3>
+                  <p className="text-[11px] text-slate-500 truncate">
+                    To: <span className="font-semibold text-slate-700">{viewingSentItem.recipientEmail}</span> • {formatLondonDateTime(viewingSentItem.sentAt)}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewingSentItem(null)}
+                className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500 cursor-pointer"
+                aria-label="Close email preview"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-4">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs">
+                <div>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Type</span>
+                  <span className="font-bold text-[#0B1F4D]">{viewingSentItem.type}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Customer</span>
+                  <span className="font-semibold text-slate-800">{viewingSentItem.customer}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Reference</span>
+                  <span className="font-mono font-bold text-slate-800">{viewingSentItem.reference || '—'}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Status</span>
+                  <span
+                    className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      viewingSentItem.status === 'Failed'
+                        ? 'bg-rose-100 text-rose-700'
+                        : viewingSentItem.status === 'Opened' || viewingSentItem.status === 'Delivered'
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : 'bg-slate-200 text-slate-700'
+                    }`}
+                  >
+                    {viewingSentItem.status}
+                  </span>
+                </div>
+                <div className="col-span-2 sm:col-span-3">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Property / Address</span>
+                  <span className="text-slate-700">{viewingSentItem.propertyAddress || '—'}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Sent By</span>
+                  <span className="text-slate-700">{viewingSentItem.sentBy || 'System'}</span>
+                </div>
+              </div>
+
+              {viewingSentItem.errorMessage && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
+                  <strong>Delivery Error:</strong> {viewingSentItem.errorMessage}
+                </div>
+              )}
+
+              {viewingSentItem.htmlBody ? (
+                <div className="rounded-xl border border-slate-200 overflow-hidden bg-white">
+                  <div className="px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500">
+                    Email Content Preview
+                  </div>
+                  <iframe
+                    title="Email content preview"
+                    sandbox=""
+                    srcDoc={DOMPurify.sanitize(viewingSentItem.htmlBody)}
+                    className="w-full h-[380px] bg-white border-0"
+                  />
+                </div>
+              ) : (
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500 text-center">
+                  Full email HTML body was not archived for this log entry. Subject and delivery metadata are shown above.
+                </div>
+              )}
+            </div>
+
+            <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+              <div>
+                {viewingSentItem.jobId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const jId = viewingSentItem.jobId;
+                      setViewingSentItem(null);
+                      navigate(`/admin/jobs/${jId}`);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0B1F4D] hover:bg-[#162E6E] text-white text-xs font-bold cursor-pointer"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" /> Open Job File
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewingSentItem(null)}
+                className="px-4 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </section>
