@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Clock,
@@ -58,6 +58,7 @@ export const SurveyorDashboardPage = () => {
   const [defectNote, setDefectNote] = useState('Moisture meter reading 24% WME at skirting board level behind radiator.');
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState(null);
   const [photoFileName, setPhotoFileName] = useState('');
+  const photoInputRef = useRef(null);
 
   const loadSurveyorJobs = useCallback(async () => {
     try {
@@ -369,6 +370,7 @@ export const SurveyorDashboardPage = () => {
       img.src = rawDataUrl;
     };
     reader.readAsDataURL(file);
+    e.target.value = '';
   };
 
   const handleAddPhoto = async (e) => {
@@ -1077,48 +1079,63 @@ export const SurveyorDashboardPage = () => {
               />
             </div>
 
-            <label className="block p-4 bg-slate-50 hover:bg-blue-50/50 border-2 border-dashed border-slate-300 hover:border-[#2563EB] rounded-2xl text-center space-y-2 cursor-pointer transition-colors">
+            <div>
               <input
+                ref={photoInputRef}
                 type="file"
-                accept="image/*"
-                capture="environment"
+                accept="image/*,.heic,.heif"
                 onChange={handlePhotoFileChange}
-                className="hidden"
+                className="sr-only"
               />
-              {photoPreviewUrl ? (
-                <div className="space-y-2">
-                  <img
-                    src={photoPreviewUrl}
-                    alt="Site inspection preview"
-                    className="max-h-40 mx-auto rounded-xl object-cover border border-slate-200 shadow-xs"
-                  />
-                  <div className="text-[11px] font-bold text-[#0B1F4D] truncate">{photoFileName}</div>
-                  <div className="flex items-center justify-center gap-3">
-                    <span className="text-[11px] font-bold text-[#2563EB] hover:underline">
-                      Tap to retake / change photo
-                    </span>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        setPhotoPreviewUrl(null);
-                        setPhotoFileName('');
-                      }}
-                      className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
-                    >
-                      Remove
-                    </button>
+              <button
+                type="button"
+                onClick={() => photoInputRef.current?.click()}
+                className="w-full block p-4 bg-slate-50 hover:bg-blue-50/50 border-2 border-dashed border-slate-300 hover:border-[#2563EB] rounded-2xl text-center space-y-2 cursor-pointer transition-colors"
+              >
+                {photoPreviewUrl ? (
+                  <div className="space-y-2">
+                    <img
+                      src={photoPreviewUrl}
+                      alt="Site inspection preview"
+                      className="max-h-40 mx-auto rounded-xl object-cover border border-slate-200 shadow-xs"
+                    />
+                    <div className="text-[11px] font-bold text-[#0B1F4D] truncate">{photoFileName}</div>
+                    <div className="flex items-center justify-center gap-3">
+                      <span className="text-[11px] font-bold text-[#2563EB] hover:underline">
+                        Tap to retake / change photo
+                      </span>
+                      <span
+                        role="button"
+                        tabIndex={0}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setPhotoPreviewUrl(null);
+                          setPhotoFileName('');
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setPhotoPreviewUrl(null);
+                            setPhotoFileName('');
+                          }
+                        }}
+                        className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                      >
+                        Remove
+                      </span>
+                    </div>
                   </div>
-                </div>
-              ) : (
-                <>
-                  <Camera className="w-8 h-8 text-slate-400 mx-auto" />
-                  <div className="text-slate-600 font-bold">Tap to capture photo with camera</div>
-                  <p className="text-[10px] text-slate-400">Supports JPG, PNG, HEIC from mobile device</p>
-                </>
-              )}
-            </label>
+                ) : (
+                  <>
+                    <Camera className="w-8 h-8 text-slate-400 mx-auto" />
+                    <div className="text-slate-600 font-bold">Tap to capture or upload photo</div>
+                    <p className="text-[10px] text-slate-400">Supports JPG, PNG, HEIC from camera or device</p>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </Modal>
       )}
