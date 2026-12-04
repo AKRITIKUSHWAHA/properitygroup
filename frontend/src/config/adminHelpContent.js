@@ -6,7 +6,6 @@ export const ADMIN_HELP_SECTIONS = {
     title: 'Operations Dashboard',
     summary: 'Your daily action queue. Click any coloured counter to open only the items waiting on you.',
     steps: [
-      'Leads not viewed: New enquiries nobody has opened yet.',
       'Quotes to submit: Leads waiting for you to enter a price and click Send Quote.',
       'Terms to send: Accepted quotes waiting for Terms of Engagement.',
       'Appointments to book: Paid/signed jobs waiting for a surveyor date.',

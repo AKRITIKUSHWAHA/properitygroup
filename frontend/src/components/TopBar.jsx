@@ -19,6 +19,7 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import { apiRequest } from '../api/apiClient';
 import { NotificationDropdown } from './NotificationDropdown';
+import { useToast } from './ToastContext';
 
 // System Pages & Quick Navigation definitions
 const SYSTEM_PAGES = [
@@ -43,12 +44,14 @@ const SYSTEM_PAGES = [
 
 export const TopBar = ({ onToggleSidebar }) => {
   const { user, logout } = useAuth();
+  const { addToast } = useToast();
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [searchResults, setSearchResults] = useState(null);
   const [isSearching, setIsSearching] = useState(false);
   const [searchDropdownOpen, setSearchDropdownOpen] = useState(false);
+  const [propertyChooser, setPropertyChooser] = useState(null);
 
   const dropdownRef = useRef(null);
   const searchInputRef = useRef(null);
@@ -163,10 +166,27 @@ export const TopBar = ({ onToggleSidebar }) => {
     logout();
   };
 
+  const openClientFile = ({ leadId, jobId, contactId, email } = {}) => {
+    const params = new URLSearchParams();
+    if (leadId) params.set('leadId', leadId);
+    if (jobId) params.set('jobId', jobId);
+    if (contactId) params.set('contactId', contactId);
+    if (email) params.set('email', email);
+    const qs = params.toString();
+    if (!qs) {
+      addToast({ type: 'info', title: 'No customer linked', message: 'No customer linked to this record.' });
+      return false;
+    }
+    navigate(`/admin/client-file?${qs}`);
+    return true;
+  };
+
   const handleSelectResult = (type, item) => {
     setSearchDropdownOpen(false);
     setMobileSearchOpen(false);
     setSearchTerm('');
+
+    const isAdminUser = ['ADMIN', 'super_admin', 'admin_staff'].includes(user?.role) || (user?.role || '').toUpperCase() === 'ADMIN';
 
     if (type === 'page' && item?.path) {
       navigate(item.path);
@@ -174,17 +194,64 @@ export const TopBar = ({ onToggleSidebar }) => {
       const isSurveyor = (user?.role || '').toLowerCase() === 'surveyor';
       if (isSurveyor) {
         navigate(`/surveyor/my-jobs?viewJob=${item?.reference || item?.jobNo || item?.id || ''}`);
-      } else if (user?.role === 'ADMIN' || user?.role === 'super_admin' || user?.role === 'admin_staff') {
-        navigate('/admin/jobs');
+      } else if (isAdminUser) {
+        openClientFile({
+          jobId: item?.id,
+          leadId: item?.leadId,
+          contactId: item?.contactId || item?.primaryContactId,
+          email: item?.clientEmail,
+        });
       } else {
         navigate('/customer/track-survey');
       }
     } else if (type === 'lead') {
-      navigate('/admin/leads');
+      if (isAdminUser) {
+        openClientFile({
+          leadId: item?.id,
+          jobId: item?.jobs?.[0]?.id,
+          email: item?.clientEmail,
+        });
+      } else {
+        navigate('/admin/leads');
+      }
     } else if (type === 'client') {
-      navigate('/admin/users');
+      if (isAdminUser) {
+        openClientFile({
+          leadId: item?.leadId,
+          jobId: item?.jobId,
+          contactId: item?.contactId,
+          email: item?.email,
+        });
+      } else {
+        navigate('/admin/users');
+      }
     } else if (type === 'quote') {
-      navigate('/admin/quotes');
+      if (isAdminUser) {
+        openClientFile({
+          jobId: item?.jobId || item?.job?.id,
+          leadId: item?.leadId || item?.lead?.id,
+          email: item?.clientEmail || item?.lead?.clientEmail || item?.job?.clientEmail,
+        });
+      } else {
+        navigate('/admin/quotes');
+      }
+    } else if (type === 'contact') {
+      const firstJob = item?.primaryJobs?.[0];
+      openClientFile({
+        contactId: item?.id,
+        jobId: firstJob?.id,
+        leadId: firstJob?.leadId,
+        email: item?.email || firstJob?.clientEmail,
+      });
+    } else if (type === 'property') {
+      const linked = Array.isArray(item?.linkedCustomers) ? item.linkedCustomers : [];
+      if (linked.length === 0) {
+        addToast({ type: 'info', title: 'No customer linked', message: 'No customer linked to this property.' });
+      } else if (linked.length === 1) {
+        openClientFile(linked[0]);
+      } else {
+        setPropertyChooser({ property: item, customers: linked });
+      }
     }
   };
 
@@ -452,6 +519,76 @@ export const TopBar = ({ onToggleSidebar }) => {
                         ))}
                       </div>
                     )}
+
+                    {/* 6. Properties & Addresses */}
+                    {searchResults.results?.properties?.length > 0 && (
+                      <div className="p-2">
+                        <div className="px-2 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                          Properties & Addresses
+                        </div>
+                        {searchResults.results.properties.map((prop) => {
+                          const linkedCount = prop.linkedCustomers?.length || 0;
+                          return (
+                            <div
+                              key={`prop-${prop.id}`}
+                              onClick={() => handleSelectResult('property', prop)}
+                              className="p-2.5 rounded-xl hover:bg-slate-50 cursor-pointer flex items-center justify-between gap-3 transition-colors"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <div className="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+                                  <MapPin className="w-4 h-4" />
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="text-xs font-bold text-slate-900 truncate">
+                                    {prop.addressLine1}{prop.townCity ? `, ${prop.townCity}` : ''}
+                                  </div>
+                                  <div className="text-[11px] text-slate-500 truncate">
+                                    {prop.postcode || 'No postcode'}
+                                    {linkedCount === 1 && prop.linkedCustomers[0]?.name ? ` • ${prop.linkedCustomers[0].name}` : ''}
+                                    {linkedCount > 1 ? ` • ${linkedCount} linked customers` : ''}
+                                    {linkedCount === 0 ? ' • No customer linked' : ''}
+                                  </div>
+                                </div>
+                              </div>
+                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${linkedCount > 0 ? 'bg-teal-50 text-teal-700' : 'bg-slate-100 text-slate-500'}`}>
+                                {linkedCount > 1 ? `${linkedCount} clients` : linkedCount === 1 ? 'Open Client' : 'Unlinked'}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* 7. Contacts */}
+                    {searchResults.results?.contacts?.length > 0 && (
+                      <div className="p-2">
+                        <div className="px-2 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                          Contacts
+                        </div>
+                        {searchResults.results.contacts.map((contact) => (
+                          <div
+                            key={`contact-${contact.id}`}
+                            onClick={() => handleSelectResult('contact', contact)}
+                            className="p-2.5 rounded-xl hover:bg-slate-50 cursor-pointer flex items-center justify-between gap-3 transition-colors"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                                <User className="w-4 h-4" />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold text-slate-900 truncate">{contact.name || contact.fullName}</div>
+                                <div className="text-[11px] text-slate-500 truncate">
+                                  {contact.email || contact.phone || 'No contact details'}
+                                </div>
+                              </div>
+                            </div>
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 shrink-0">
+                              Contact
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </>
                 )}
               </div>
@@ -663,6 +800,57 @@ export const TopBar = ({ onToggleSidebar }) => {
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Multi-Customer Property Chooser Modal */}
+      {propertyChooser && (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4"
+          onClick={() => setPropertyChooser(null)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 bg-[#0B1F4D] text-white flex items-center justify-between">
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wider text-blue-300">Multiple Customers Linked</div>
+                <div className="text-sm font-bold truncate mt-0.5">
+                  {propertyChooser.property?.addressLine1} {propertyChooser.property?.postcode ? `(${propertyChooser.property.postcode})` : ''}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPropertyChooser(null)}
+                className="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 space-y-2 max-h-80 overflow-y-auto">
+              <p className="text-xs text-slate-500 mb-2">Choose which customer file to open:</p>
+              {propertyChooser.customers.map((cust, idx) => (
+                <button
+                  key={`${cust.jobId || cust.leadId || cust.email || idx}`}
+                  type="button"
+                  onClick={() => {
+                    setPropertyChooser(null);
+                    openClientFile(cust);
+                  }}
+                  className="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition-colors flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold text-slate-900 truncate">{cust.name || cust.email || 'Customer'}</div>
+                    <div className="text-xs text-slate-500 truncate">
+                      {cust.email || 'No email'}{cust.jobRef ? ` • ${cust.jobRef}` : ''}
+                    </div>
+                  </div>
+                  <span className="text-xs font-bold text-blue-600 shrink-0">Open →</span>
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       )}
     </header>

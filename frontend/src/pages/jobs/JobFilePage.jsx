@@ -29,7 +29,7 @@ import { adminSurveyJobsApi } from '../../api/adminApi';
 import { useToast } from '../../components/ToastContext';
 import { StatusPill } from '../../components/common/StatusPill';
 import { SendTermsModal } from '../../components/crm/SendTermsModal';
-import { useLiveRefresh } from '../../hooks/useLiveRefresh';
+import { useLiveRefresh, triggerLiveRefresh } from '../../hooks/useLiveRefresh';
 import { LiveFreshnessBadge } from '../../components/common/LiveFreshnessBadge';
 import { ClientProfileModal } from '../../components/crm/ClientProfileModal';
 import { AdminStageTracker } from '../../components/crm/AdminStageTracker';
@@ -1425,9 +1425,10 @@ export const JobFilePage = () => {
           property: job.propertyAddress,
           surveyType: job.serviceType,
         }}
-        onSent={() => {
+        onSent={async () => {
           setSendTermsOpen(false);
-          loadJobFile();
+          await loadJobFile();
+          triggerLiveRefresh();
         }}
       />
 
@@ -1467,6 +1468,7 @@ export const JobFilePage = () => {
         onRescheduled={async () => {
           setRearrangeOpen(false);
           await loadJobFile();
+          triggerLiveRefresh();
         }}
       />
 
@@ -1477,6 +1479,7 @@ export const JobFilePage = () => {
         onSent={async () => {
           setUploadReportOpen(false);
           await loadJobFile();
+          triggerLiveRefresh();
         }}
       />
     </div>

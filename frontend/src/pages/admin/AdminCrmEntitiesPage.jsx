@@ -309,24 +309,64 @@ export const AdminCrmEntitiesPage = ({ mode = 'contacts' }) => {
               </button>
             </div>
             <div className="space-y-2">
-              <h3 className="text-xs font-bold uppercase text-slate-400">Linked Survey Jobs</h3>
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-bold uppercase text-slate-400">Linked Survey Jobs &amp; Customers</h3>
+                {isContacts && (detail.email || detail.primaryJobs?.[0]) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const params = new URLSearchParams();
+                      if (detail.email) params.set('email', detail.email);
+                      if (detail.primaryJobs?.[0]?.id) params.set('jobId', String(detail.primaryJobs[0].id));
+                      if (detail.primaryJobs?.[0]?.leadId) params.set('leadId', String(detail.primaryJobs[0].leadId));
+                      setDetail(null);
+                      navigate(`/admin/client-file?${params.toString()}`);
+                    }}
+                    className="px-3 py-1 rounded-lg bg-[#0B1F4D] text-white text-[11px] font-bold hover:bg-[#162E6E] cursor-pointer"
+                  >
+                    Open Full Client File
+                  </button>
+                )}
+              </div>
               {(isContacts ? detail.primaryJobs : detail.jobs)?.length ? (
                 (isContacts ? detail.primaryJobs : detail.jobs).map((j) => (
-                  <button
+                  <div
                     key={j.id}
-                    type="button"
-                    onClick={() => navigate(`/admin/jobs/${j.id}`)}
-                    className="w-full text-left p-3 rounded-xl border border-slate-200 hover:bg-blue-50/50 flex justify-between items-center cursor-pointer"
+                    className="w-full p-3 rounded-xl border border-slate-200 hover:bg-blue-50/40 flex justify-between items-center gap-3 flex-wrap"
                   >
-                    <div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const params = new URLSearchParams();
+                        if (j.id) params.set('jobId', String(j.id));
+                        if (j.leadId) params.set('leadId', String(j.leadId));
+                        if (j.clientEmail || detail.email) params.set('email', j.clientEmail || detail.email);
+                        if (!params.toString()) {
+                          navigate(`/admin/jobs/${j.id}`);
+                          return;
+                        }
+                        setDetail(null);
+                        navigate(`/admin/client-file?${params.toString()}`);
+                      }}
+                      className="text-left flex-1 min-w-0 cursor-pointer"
+                    >
                       <div className="font-mono font-bold text-xs text-[#2563EB]">{j.reference}</div>
-                      <div className="text-xs text-slate-600">{j.propertyAddress} ({j.postcode})</div>
-                    </div>
-                    <span className="text-xs font-bold text-[#0B1F4D]">{j.stage}</span>
-                  </button>
+                      <div className="text-xs text-slate-600 truncate">
+                        {j.clientName ? `${j.clientName} • ` : ''}
+                        {j.propertyAddress} ({j.postcode})
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/admin/jobs/${j.id}`)}
+                      className="text-[11px] font-bold px-2.5 py-1 rounded-lg border border-slate-200 text-[#0B1F4D] hover:bg-slate-100 cursor-pointer"
+                    >
+                      Job File ({j.stage})
+                    </button>
+                  </div>
                 ))
               ) : (
-                <p className="text-xs text-slate-400">No linked jobs yet.</p>
+                <p className="text-xs text-slate-400">No customer linked.</p>
               )}
             </div>
           </div>

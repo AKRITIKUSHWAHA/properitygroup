@@ -24,12 +24,14 @@ import {
   Tag,
   FileText,
   MessageSquare,
+  History,
 } from 'lucide-react';
 import { useClientProfiles } from '../../data/clientProfiles';
 import { useToast } from '../ToastContext';
 import { useAuth } from '../../auth/AuthContext';
 import { adminCrmAndLeadsApi } from '../../api/adminApi';
 import { AdminStageTracker } from './AdminStageTracker';
+import { useLiveRefresh, triggerLiveRefresh } from '../../hooks/useLiveRefresh';
 
 export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, initialTab = 'overview', asPage = false }) => {
   const navigate = useNavigate();
@@ -103,6 +105,11 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, 
     }
   }, [isOpen, asPage, fetchClientFile]);
 
+  useLiveRefresh(fetchClientFile, {
+    enabled: Boolean(isOpen && asPage),
+    intervalMs: 30000,
+  });
+
   // Form states for new Call Note
   const [callForm, setCallForm] = useState({
     direction: 'Inbound',
@@ -133,6 +140,8 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, 
   const apiComplaints = clientFile?.complaints || [];
   const apiMessages = clientFile?.messages || [];
   const apiDocuments = clientFile?.documents || [];
+  const apiEmails = clientFile?.emails || [];
+  const apiTimeline = clientFile?.activityTimeline || [];
 
   const requestedLeadId = lead?.dbId || (typeof lead?.id === 'number' ? lead.id : null);
   const requestedJobId = jobId || null;
@@ -587,6 +596,46 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, 
                 }`}
               />
               <span>Docs / Terms / Invoices</span>
+            </button>
+
+            {/* Tab 5: Emails */}
+            <button
+              onClick={() => setActiveTab('emails')}
+              className={`py-3.5 px-3 sm:px-3.5 text-xs font-bold transition-all relative cursor-pointer flex items-center gap-2 border-b-2 ${
+                activeTab === 'emails'
+                  ? 'border-sky-600 text-sky-600'
+                  : 'border-transparent text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Mail className={`w-4 h-4 ${activeTab === 'emails' ? 'text-sky-600' : 'text-slate-400'}`} />
+              <span>Emails</span>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+                  activeTab === 'emails' ? 'bg-sky-100 text-sky-700' : 'bg-slate-200 text-slate-600'
+                }`}
+              >
+                {apiEmails.length}
+              </span>
+            </button>
+
+            {/* Tab 6: Activity Timeline */}
+            <button
+              onClick={() => setActiveTab('timeline')}
+              className={`py-3.5 px-3 sm:px-3.5 text-xs font-bold transition-all relative cursor-pointer flex items-center gap-2 border-b-2 ${
+                activeTab === 'timeline'
+                  ? 'border-violet-600 text-violet-600'
+                  : 'border-transparent text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <History className={`w-4 h-4 ${activeTab === 'timeline' ? 'text-violet-600' : 'text-slate-400'}`} />
+              <span>Activity Timeline</span>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+                  activeTab === 'timeline' ? 'bg-violet-100 text-violet-700' : 'bg-slate-200 text-slate-600'
+                }`}
+              >
+                {apiTimeline.length}
+              </span>
             </button>
           </div>
 
@@ -1324,6 +1373,81 @@ export const ClientProfileModal = ({ isOpen, onClose, clientEmail, lead, jobId, 
                     ))}
                   </div>
                 </div>
+              )}
+            </div>
+          )}
+
+          {/* ================================================= */}
+          {/* TAB 6: EMAILS (FROM EMAILLOG)                     */}
+          {/* ================================================= */}
+          {activeTab === 'emails' && (
+            <div className="space-y-3">
+              {apiEmails.length === 0 ? (
+                <div className="p-8 bg-white rounded-2xl border border-slate-200 text-center text-xs text-slate-500">
+                  No emails logged for this client yet.
+                </div>
+              ) : (
+                apiEmails.map((em) => (
+                  <div
+                    key={em.id}
+                    className="p-4 bg-white rounded-2xl border border-slate-200/90 shadow-2xs flex items-start justify-between gap-4 flex-wrap"
+                  >
+                    <div className="space-y-1 min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold">
+                          {em.templateKey || 'GENERAL'}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                            em.status === 'SENT'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-rose-50 text-rose-700 border-rose-200'
+                          }`}
+                        >
+                          {em.status}
+                        </span>
+                        <span className="text-[11px] text-slate-500 font-mono">{em.recipientEmail}</span>
+                      </div>
+                      <div className="text-xs font-bold text-[#0B1F4D] truncate">{em.subject || '(No subject)'}</div>
+                      <div className="text-[11px] text-slate-400 font-mono">
+                        {em.sentAt ? new Date(em.sentAt).toLocaleString('en-GB') : '—'} • Provider: {em.provider || 'smtp'}
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {/* ================================================= */}
+          {/* TAB 7: ACTIVITY TIMELINE                          */}
+          {/* ================================================= */}
+          {activeTab === 'timeline' && (
+            <div className="space-y-2.5">
+              {apiTimeline.length === 0 ? (
+                <div className="p-8 bg-white rounded-2xl border border-slate-200 text-center text-xs text-slate-500">
+                  No activity events recorded for this client yet.
+                </div>
+              ) : (
+                apiTimeline.map((ev) => (
+                  <div
+                    key={ev.id}
+                    className="p-3.5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs flex items-start justify-between gap-3"
+                  >
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-violet-50 text-violet-800 border border-violet-200 font-bold">
+                          {ev.type}
+                        </span>
+                        <span className="text-[10px] text-slate-500 font-semibold uppercase">{ev.actorType || 'SYSTEM'}</span>
+                      </div>
+                      <p className="text-xs font-medium text-slate-800">{ev.summary}</p>
+                    </div>
+                    <span className="text-[11px] text-slate-400 font-mono shrink-0">
+                      {ev.createdAt ? new Date(ev.createdAt).toLocaleString('en-GB') : '—'}
+                    </span>
+                  </div>
+                ))
               )}
             </div>
           )}

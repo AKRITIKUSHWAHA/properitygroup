@@ -31,6 +31,7 @@ import {
   UserX,
   UserCheck,
   Trash2,
+  X,
 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
 import { useLiveRefresh } from '../../hooks/useLiveRefresh';
@@ -391,14 +392,32 @@ export const AdminJobsPage = () => {
   const [_backendMetrics, setBackendMetrics] = useState(null);
   const [serverMeta, setServerMeta] = useState(null);
 
+  const DASHBOARD_FILTER_LABELS = {
+    'terms-to-send': 'Terms to send',
+    'appointments-to-book': 'Appointments to book',
+    'appointments-to-confirm': 'Appointments to confirm',
+    'reports-to-submit': 'Reports to submit',
+  };
+
+  const dashboardFilter = useMemo(() => {
+    const f = new URLSearchParams(location.search).get('filter');
+    return f && DASHBOARD_FILTER_LABELS[f] ? f : null;
+  }, [location.search]);
+
   const queryFilter = useMemo(() => {
-    return new URLSearchParams(location.search).get('filter') || 'All';
+    const f = new URLSearchParams(location.search).get('filter') || 'All';
+    if (DASHBOARD_FILTER_LABELS[f]) return 'All';
+    return f;
   }, [location.search]);
 
   const [activeTab, setActiveTab] = useState(queryFilter);
   useEffect(() => {
     if (queryFilter) setActiveTab(queryFilter);
   }, [queryFilter]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [dashboardFilter]);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -412,22 +431,20 @@ export const AdminJobsPage = () => {
   const [pageSize] = useState(25);
   const [currentPage, setCurrentPage] = useState(1);
 
+  const clearDashboardFilter = useCallback(() => {
+    setCurrentPage(1);
+    navigate('/admin/jobs', { replace: true });
+  }, [navigate]);
+
   // Fetch survey jobs + metrics from backend API (server-side paginated)
   const fetchBackendJobs = useCallback(async () => {
     try {
-      const urlFilter = new URLSearchParams(window.location.search).get('filter');
-      const isDashFilter = [
-        'terms-to-send',
-        'appointments-to-book',
-        'appointments-to-confirm',
-        'reports-to-submit',
-      ].includes(urlFilter);
       const queryParams = {
         page: currentPage,
         limit: pageSize,
         ...(activeTab && activeTab !== 'All' ? { tab: activeTab } : {}),
         ...(debouncedSearch ? { search: debouncedSearch } : {}),
-        ...(isDashFilter ? { dashboardFilter: urlFilter } : {}),
+        ...(dashboardFilter ? { dashboardFilter } : {}),
       };
       const [jobsRes, metricsRes] = await Promise.allSettled([
         adminSurveyJobsApi.getJobs(queryParams),
@@ -450,18 +467,23 @@ export const AdminJobsPage = () => {
             syncContextJobs([]);
           } else {
             const mapped = apiJobs.map(mapBackendJobToFrontend);
-            // Deduplicate multiple entries for identical client instruction
-            const seen = new Set();
-            const deduplicated = [];
-            for (const item of mapped) {
-              const key = `${(item.customerEmail || '').toLowerCase()}_${(item.property || '').toLowerCase().replace(/\s+/g, '')}`;
-              if (!seen.has(key)) {
-                seen.add(key);
-                deduplicated.push(item);
+            if (dashboardFilter) {
+              setJobs(mapped);
+              syncContextJobs(mapped);
+            } else {
+              // Deduplicate multiple entries for identical client instruction
+              const seen = new Set();
+              const deduplicated = [];
+              for (const item of mapped) {
+                const key = `${(item.customerEmail || '').toLowerCase()}_${(item.property || '').toLowerCase().replace(/\s+/g, '')}`;
+                if (!seen.has(key)) {
+                  seen.add(key);
+                  deduplicated.push(item);
+                }
               }
+              setJobs(deduplicated);
+              syncContextJobs(deduplicated);
             }
-            setJobs(deduplicated);
-            syncContextJobs(deduplicated);
           }
         }
       }
@@ -472,7 +494,7 @@ export const AdminJobsPage = () => {
     } catch (err) {
       console.warn('Jobs backend sync error:', err);
     }
-  }, [syncContextJobs, currentPage, pageSize, activeTab, debouncedSearch]);
+  }, [syncContextJobs, currentPage, pageSize, activeTab, debouncedSearch, dashboardFilter]);
 
   const { updatedLabel, isRefreshing, refreshNow } = useLiveRefresh(fetchBackendJobs, {
     intervalMs: 45000,
@@ -810,6 +832,26 @@ export const AdminJobsPage = () => {
       {/* SurveyBooker Stage Tabs */}
       <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
 
+      {/* Active Dashboard Filter Chip */}
+      {dashboardFilter && (
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-50 border border-indigo-300 text-indigo-900 text-xs font-bold shadow-2xs">
+            <span>
+              Filter: {DASHBOARD_FILTER_LABELS[dashboardFilter] || dashboardFilter}
+              {serverMeta?.total !== undefined ? ` (${serverMeta.total})` : ''}
+            </span>
+            <button
+              type="button"
+              onClick={clearDashboardFilter}
+              aria-label="Clear filter"
+              className="p-0.5 rounded-full hover:bg-indigo-200/70 text-indigo-800 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </span>
+        </div>
+      )}
+
       {/* Toolbar: Search & Surveyor Filter */}
       <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-lg">
@@ -841,12 +883,13 @@ export const AdminJobsPage = () => {
             </select>
           </div>
 
-          {(searchTerm || surveyorFilter !== 'All' || activeTab !== 'All') && (
+          {(searchTerm || surveyorFilter !== 'All' || activeTab !== 'All' || dashboardFilter) && (
             <button
               onClick={() => {
                 setSearchTerm('');
                 setSurveyorFilter('All');
                 setActiveTab('All');
+                if (dashboardFilter) clearDashboardFilter();
               }}
               className="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors cursor-pointer min-h-[40px]"
             >

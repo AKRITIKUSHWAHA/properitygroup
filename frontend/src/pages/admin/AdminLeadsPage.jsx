@@ -29,6 +29,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Sparkles,
+  X,
 } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader';
 import { StatCard } from '../../components/common/StatCard';
@@ -353,6 +354,11 @@ export const AdminLeadsPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
+  const dashboardFilter = useMemo(() => {
+    const f = new URLSearchParams(location.search).get('filter');
+    return f === 'quotes-to-submit' ? f : null;
+  }, [location.search]);
+
   const queryFilter = useMemo(() => {
     const f = new URLSearchParams(location.search).get('filter') || 'All';
     if (f === 'not-viewed' || f === 'quotes-to-submit') return 'All';
@@ -363,6 +369,10 @@ export const AdminLeadsPage = () => {
   useEffect(() => {
     if (queryFilter) setActiveTab(queryFilter);
   }, [queryFilter]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [dashboardFilter]);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -389,19 +399,22 @@ export const AdminLeadsPage = () => {
   const [selectedRawLog, setSelectedRawLog] = useState(null);
   const [reprocessingLogId, setReprocessingLogId] = useState(null);
 
+  const clearDashboardFilter = useCallback(() => {
+    setCurrentPage(1);
+    navigate('/admin/leads', { replace: true });
+  }, [navigate]);
+
   // Fetch CRM leads from MySQL backend API (server-side paginated) and sync with UI
   const refreshLeadsFromBackend = useCallback(async () => {
     try {
       setIsLoadingLeads(true);
-      const urlFilter = new URLSearchParams(window.location.search).get('filter');
-      const isDashFilter = urlFilter === 'not-viewed' || urlFilter === 'quotes-to-submit';
       const queryParams = {
         page: currentPage,
         limit: pageSize,
         ...(activeTab && activeTab !== 'All' ? { tab: activeTab } : {}),
         ...(sourceFilter && sourceFilter !== 'All' ? { source: sourceFilter } : {}),
         ...(debouncedSearch ? { search: debouncedSearch } : {}),
-        ...(isDashFilter ? { dashboardFilter: urlFilter } : {}),
+        ...(dashboardFilter ? { dashboardFilter } : {}),
       };
       const res = await adminCrmAndLeadsApi.getLeads(queryParams);
       const payload = res?.data || res;
@@ -498,7 +511,7 @@ export const AdminLeadsPage = () => {
     } finally {
       setIsLoadingLeads(false);
     }
-  }, [setLeads, currentPage, pageSize, activeTab, sourceFilter, debouncedSearch]);
+  }, [setLeads, currentPage, pageSize, activeTab, sourceFilter, debouncedSearch, dashboardFilter]);
 
   useEffect(() => {
     refreshLeadsFromBackend();
@@ -944,6 +957,26 @@ export const AdminLeadsPage = () => {
       {/* Tabs */}
       <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
 
+      {/* Active Dashboard Filter Chip */}
+      {dashboardFilter && (
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold shadow-2xs">
+            <span>
+              Filter: {dashboardFilter === 'quotes-to-submit' ? 'Quotes to submit' : dashboardFilter}
+              {serverMeta?.total !== undefined ? ` (${serverMeta.total})` : ''}
+            </span>
+            <button
+              type="button"
+              onClick={clearDashboardFilter}
+              aria-label="Clear filter"
+              className="p-0.5 rounded-full hover:bg-amber-200/70 text-amber-800 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </span>
+        </div>
+      )}
+
       {/* Quoted Deals Executive Pipeline Banner */}
       {activeTab === 'Quoted' && (
         <div className="p-4 bg-gradient-to-r from-amber-500/15 via-amber-400/10 to-transparent border border-amber-300/80 rounded-2xl flex items-center justify-between flex-wrap gap-3 animate-in fade-in duration-200">
@@ -1047,13 +1080,14 @@ export const AdminLeadsPage = () => {
           </div>
 
           {/* Reset Filters */}
-          {(searchTerm || sourceFilter !== 'All' || ownerFilter !== 'All' || activeTab !== 'All') && (
+          {(searchTerm || sourceFilter !== 'All' || ownerFilter !== 'All' || activeTab !== 'All' || dashboardFilter) && (
             <button
               onClick={() => {
                 setSearchTerm('');
                 setSourceFilter('All');
                 setOwnerFilter('All');
                 setActiveTab('All');
+                if (dashboardFilter) clearDashboardFilter();
               }}
               className="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors min-h-[40px] cursor-pointer"
             >
