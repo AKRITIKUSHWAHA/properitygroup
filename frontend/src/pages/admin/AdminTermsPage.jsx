@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import {
   Search,
@@ -397,6 +397,7 @@ export const AdminTermsPage = () => {
   const [selectedAgreementDetail, setSelectedAgreementDetail] = useState(null);
 
   // Client Profile Modal
+  const navigate = useNavigate();
   const [selectedClientEmail, setSelectedClientEmail] = useState(null);
   const [clientModalTab, setClientModalTab] = useState('calls');
 
@@ -677,8 +678,10 @@ export const AdminTermsPage = () => {
         <div className="min-w-0">
           <button
             onClick={() => {
-              setSelectedClientEmail(row.signerEmail);
-              setClientModalTab('calls');
+              const params = new URLSearchParams();
+              if (row.signerEmail) params.set('email', row.signerEmail);
+              params.set('tab', 'calls');
+              navigate(`/admin/client-file?${params.toString()}`);
             }}
             className="text-left font-bold text-slate-900 hover:text-[#2563EB] hover:underline flex items-center gap-1 group cursor-pointer max-w-full"
             title="Click to view client profile, call notes & complaints"
@@ -770,8 +773,10 @@ export const AdminTermsPage = () => {
           onDownloadCopy={handleDownloadSignedCopy}
           onResendTerms={handleResendTerms}
           onOpenClientProfile={(email) => {
-            setSelectedClientEmail(email);
-            setClientModalTab('calls');
+            const params = new URLSearchParams();
+            if (email) params.set('email', email);
+            params.set('tab', 'calls');
+            navigate(`/admin/client-file?${params.toString()}`);
           }}
         />
       ),

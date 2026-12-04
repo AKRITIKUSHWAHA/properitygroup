@@ -988,8 +988,11 @@ export const AdminJobsPage = () => {
                           <button
                             type="button"
                             onClick={() => {
-                              setSelectedClientEmail(row.customerEmail);
-                              setClientModalTab('calls');
+                              const params = new URLSearchParams();
+                              if (row.customerEmail) params.set('email', row.customerEmail);
+                              if (row.dbId || row.id) params.set('jobId', String(row.dbId || row.id));
+                              params.set('tab', 'calls');
+                              navigate(`/admin/client-file?${params.toString()}`);
                             }}
                             className="text-left font-bold text-slate-900 hover:text-[#2563EB] hover:underline flex items-center gap-1.5 group/cust cursor-pointer text-xs"
                             title="Click to view client profile, call notes & complaints"
@@ -1092,8 +1095,11 @@ export const AdminJobsPage = () => {
                             job={row}
                             baseJobsPath={baseJobsPath}
                             onOpenClientProfile={(email, tab) => {
-                              setSelectedClientEmail(email);
-                              setClientModalTab(tab);
+                              const params = new URLSearchParams();
+                              if (email) params.set('email', email);
+                              if (row.dbId || row.id) params.set('jobId', String(row.dbId || row.id));
+                              params.set('tab', tab || 'overview');
+                              navigate(`/admin/client-file?${params.toString()}`);
                             }}
                             onReschedule={(targetJob) => setSelectedRescheduleJob(targetJob)}
                             onSendBookingReminder={handleSendBookingReminder}

@@ -1309,11 +1309,28 @@ export const AdminLeadsPage = () => {
                           <div className="text-[11px] text-slate-400 font-mono mt-0.5">{row.created}</div>
                         </td>
 
-                        {/* 2. Customer Name (Clean, No Phone Icon) */}
+                        {/* 2. Customer Name (Clean, Clickable -> Full-Screen Client / Job Page) */}
                         <td className="py-3 px-3 whitespace-nowrap">
-                          <span className="font-bold text-[#0B1F4D] text-xs block">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const linkedJobId = row.jobId || row.jobs?.[0]?.id;
+                              if (linkedJobId) {
+                                navigate(`/admin/jobs/${linkedJobId}`);
+                                return;
+                              }
+                              const params = new URLSearchParams();
+                              if (row.customerEmail) params.set('email', row.customerEmail);
+                              if (row.dbId) params.set('leadId', String(row.dbId));
+                              params.set('tab', 'overview');
+                              navigate(`/admin/client-file?${params.toString()}`);
+                            }}
+                            title="Open full-screen client / job file"
+                            className="font-bold text-[#0B1F4D] hover:text-[#2563EB] hover:underline text-xs block text-left cursor-pointer"
+                          >
                             {row.customerName || row.clientName || row.customer || 'Private Client'}
-                          </span>
+                          </button>
                           {(row.isTestLead || row.needsReview || row.needsPropertyDetails || row.lsdDuplicate || row.lsdDuff) && (
                             <div className="flex flex-wrap gap-1 mt-1">
                               {row.isTestLead && (
@@ -1480,8 +1497,11 @@ export const AdminLeadsPage = () => {
                             onAutoQuote={handleAutoQuote}
                             onConvert={handleConvertDeal}
                             onClientProfile={(email, tab) => {
-                              setSelectedClientEmail(email);
-                              setClientModalTab(tab);
+                              const params = new URLSearchParams();
+                              if (email) params.set('email', email);
+                              if (row.dbId) params.set('leadId', String(row.dbId));
+                              params.set('tab', tab || 'overview');
+                              navigate(`/admin/client-file?${params.toString()}`);
                             }}
                             onStatusChange={handleStatusChange}
                             onDelete={handleDeleteLead}
@@ -1925,8 +1945,12 @@ export const AdminLeadsPage = () => {
                 <button
                   type="button"
                   onClick={() => {
-                    setSelectedClientEmail(viewingLead.customerEmail);
-                    setClientModalTab('calls');
+                    const params = new URLSearchParams();
+                    if (viewingLead.customerEmail) params.set('email', viewingLead.customerEmail);
+                    if (viewingLead.dbId) params.set('leadId', String(viewingLead.dbId));
+                    params.set('tab', 'calls');
+                    setViewingLead(null);
+                    navigate(`/admin/client-file?${params.toString()}`);
                   }}
                   className="mt-2 w-full py-1.5 px-2 rounded-xl bg-blue-50 hover:bg-[#0B1F4D] text-[#0B1F4D] hover:text-white border border-blue-200/80 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >

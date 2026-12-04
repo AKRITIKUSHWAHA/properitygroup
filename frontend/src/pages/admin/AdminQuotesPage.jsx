@@ -1061,10 +1061,26 @@ export const AdminQuotesPage = () => {
         const displayPhone = resolveQuoteClientPhone(row?.clientPhone, row?.clientEmail);
         return (
           <div className="min-w-0">
-            <div className="font-bold text-slate-900 flex items-center gap-1 max-w-full">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                const targetJobId = row.jobId || row.dbJobId;
+                if (targetJobId) {
+                  navigate(`/admin/jobs/${targetJobId}`);
+                  return;
+                }
+                const params = new URLSearchParams();
+                if (row.clientEmail) params.set('email', row.clientEmail);
+                params.set('tab', 'overview');
+                navigate(`/admin/client-file?${params.toString()}`);
+              }}
+              title="Open full-screen client / job file"
+              className="font-bold text-slate-900 hover:text-[#2563EB] hover:underline flex items-center gap-1 max-w-full cursor-pointer text-left"
+            >
               <span className="truncate">{displayName}</span>
               <PhoneCall className="w-3 h-3 text-[#2563EB] opacity-60 shrink-0" />
-            </div>
+            </button>
             <div className="text-[11px] text-slate-500 truncate mt-0.5">{row.clientEmail}</div>
             <div className="text-[10px] text-slate-400 font-mono truncate">{displayPhone}</div>
           </div>
@@ -1152,8 +1168,11 @@ export const AdminQuotesPage = () => {
           onResendQuote={handleSendQuote}
           onDelete={(q) => setQuoteToDelete(q)}
           onOpenClientProfile={(email, tab) => {
-            setSelectedClientEmail(email);
-            setClientModalTab(tab);
+            const params = new URLSearchParams();
+            if (email) params.set('email', email);
+            if (row.jobId || row.dbJobId) params.set('jobId', String(row.jobId || row.dbJobId));
+            params.set('tab', tab || 'overview');
+            navigate(`/admin/client-file?${params.toString()}`);
           }}
         />
       ),
@@ -1286,8 +1305,10 @@ export const AdminQuotesPage = () => {
               navigate(`/admin/jobs/${targetJobId}`);
               return;
             }
-            setSelectedClientEmail(row.clientEmail);
-            setClientModalTab('overview');
+            const params = new URLSearchParams();
+            if (row.clientEmail) params.set('email', row.clientEmail);
+            params.set('tab', 'overview');
+            navigate(`/admin/client-file?${params.toString()}`);
           }}
         />
       )}

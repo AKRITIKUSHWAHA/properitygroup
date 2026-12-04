@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
   Users,
   Search,
@@ -57,6 +57,7 @@ const PROTECTED_PLATFORM_EMAILS = new Set([
 ]);
 
 export const AdminUsersPage = () => {
+  const navigate = useNavigate();
   const { addToast } = useToast();
   const { profiles } = useClientProfiles();
   const [selectedClientEmail, setSelectedClientEmail] = useState(null);
@@ -547,8 +548,10 @@ export const AdminUsersPage = () => {
           return (
             <button
               onClick={() => {
-                setSelectedClientEmail(row.email);
-                setClientModalTab('calls');
+                const params = new URLSearchParams();
+                if (row.email) params.set('email', row.email);
+                params.set('tab', 'calls');
+                navigate(`/admin/client-file?${params.toString()}`);
               }}
               className="text-left group cursor-pointer block max-w-full"
             >
@@ -1318,8 +1321,10 @@ export const AdminUsersPage = () => {
                     onClick={() => {
                       const email = viewingUser.email;
                       setViewingUser(null);
-                      setSelectedClientEmail(email);
-                      setClientModalTab('calls');
+                      const params = new URLSearchParams();
+                      if (email) params.set('email', email);
+                      params.set('tab', 'calls');
+                      navigate(`/admin/client-file?${params.toString()}`);
                     }}
                     className="flex-1 py-2 px-3 rounded-xl border border-blue-200 bg-blue-50 text-blue-700 font-semibold text-xs flex items-center justify-center gap-1.5 hover:bg-blue-100 transition-colors cursor-pointer"
                   >
@@ -1331,8 +1336,10 @@ export const AdminUsersPage = () => {
                     onClick={() => {
                       const email = viewingUser.email;
                       setViewingUser(null);
-                      setSelectedClientEmail(email);
-                      setClientModalTab('complaints');
+                      const params = new URLSearchParams();
+                      if (email) params.set('email', email);
+                      params.set('tab', 'complaints');
+                      navigate(`/admin/client-file?${params.toString()}`);
                     }}
                     className="flex-1 py-2 px-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-700 font-semibold text-xs flex items-center justify-center gap-1.5 hover:bg-amber-100 transition-colors cursor-pointer"
                   >
