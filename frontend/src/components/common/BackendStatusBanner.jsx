@@ -41,7 +41,9 @@ export function BackendStatusBanner({ onRecover }) {
   useEffect(() => {
     if (!unreachable) return undefined;
     const timer = setInterval(() => {
-      handleRetry();
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        handleRetry();
+      }
     }, 5000);
     return () => clearInterval(timer);
   }, [unreachable, handleRetry]);

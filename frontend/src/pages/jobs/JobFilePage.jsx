@@ -447,14 +447,14 @@ export const JobFilePage = () => {
           <ArrowLeft className="w-4 h-4" /> Back to Jobs
         </button>
         <div className="flex flex-wrap items-center gap-2">
-          {['INSPECTED', 'DRAFTING', 'QA_REVIEW'].includes(String(job.stage || '').toUpperCase()) && (
+          {['INSPECTED', 'DRAFTING', 'QA_REVIEW', 'COMPLETE'].includes(String(job.stage || '').toUpperCase()) && (
             <button
               type="button"
               onClick={() => setUploadReportOpen(true)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
             >
               <Upload className="w-3.5 h-3.5" />
-              <span>Upload / Send Report</span>
+              <span>{String(job.stage || '').toUpperCase() === 'COMPLETE' ? 'Preview / Re-send Report' : 'Upload / Preview / Send Report'}</span>
             </button>
           )}
           <button

@@ -1,21 +1,34 @@
 import React, { useState, useEffect } from 'react';
-import { X, UploadCloud, FileText, Send, CheckCircle2, AlertCircle } from 'lucide-react';
+import { X, UploadCloud, FileText, Send, CheckCircle2, AlertCircle, Eye } from 'lucide-react';
 import { useToast } from '../ToastContext';
 import { adminReportsAndAnalyticsApi } from '../../api/adminApi';
 
 export const UploadSendReportModal = ({ isOpen, onClose, job, onSent }) => {
   const { addToast } = useToast();
   const [selectedFile, setSelectedFile] = useState(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [objectUrl, setObjectUrl] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
     if (isOpen) {
       setSelectedFile(null);
+      setPreviewOpen(false);
       setErrorMsg('');
       setIsSubmitting(false);
     }
   }, [isOpen, job?.id]);
+
+  useEffect(() => {
+    if (!selectedFile) {
+      setObjectUrl('');
+      return undefined;
+    }
+    const url = URL.createObjectURL(selectedFile);
+    setObjectUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [selectedFile]);
 
   if (!isOpen || !job) return null;
 
@@ -170,29 +183,64 @@ export const UploadSendReportModal = ({ isOpen, onClose, job, onSent }) => {
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isSubmitting}
-              className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting || (!selectedFile && !hasExistingPdf)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-black shadow-sm cursor-pointer"
-            >
-              <Send className="w-3.5 h-3.5" />
-              <span>
-                {isSubmitting
-                  ? 'Uploading & Sending...'
-                  : selectedFile
-                    ? 'Upload & Send PDF to Client'
-                    : 'Send PDF Report to Client'}
-              </span>
-            </button>
+          {previewOpen && (objectUrl || job.reportPdfUrl) && (
+            <div className="border border-slate-200 rounded-2xl overflow-hidden bg-slate-100">
+              <div className="px-3 py-1.5 bg-slate-200/70 flex items-center justify-between text-[11px] font-bold text-slate-700">
+                <span>Report PDF Preview</span>
+                <a
+                  href={objectUrl || job.reportPdfUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#2563EB] hover:underline"
+                >
+                  Open in new tab
+                </a>
+              </div>
+              <iframe
+                title="Survey Report PDF Preview"
+                src={objectUrl || job.reportPdfUrl}
+                className="w-full h-64 bg-white"
+              />
+            </div>
+          )}
+
+          <div className="flex items-center justify-between gap-2.5 pt-2 flex-wrap">
+            <div>
+              {(selectedFile || hasExistingPdf) && (
+                <button
+                  type="button"
+                  onClick={() => setPreviewOpen((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-[#0B1F4D] cursor-pointer"
+                >
+                  <Eye className="w-3.5 h-3.5 text-[#2563EB]" />
+                  <span>{previewOpen ? 'Hide Preview' : 'Preview PDF'}</span>
+                </button>
+              )}
+            </div>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={isSubmitting}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting || (!selectedFile && !hasExistingPdf)}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-black shadow-sm cursor-pointer"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>
+                  {isSubmitting
+                    ? 'Uploading & Sending...'
+                    : selectedFile
+                      ? 'Upload & Send PDF to Client'
+                      : 'Send PDF Report to Client'}
+                </span>
+              </button>
+            </div>
           </div>
         </form>
       </div>

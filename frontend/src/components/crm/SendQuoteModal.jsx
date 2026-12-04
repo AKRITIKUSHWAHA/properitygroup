@@ -23,7 +23,8 @@ import {
   Info,
   HelpCircle,
   ArrowRight,
-  Calculator
+  Calculator,
+  Pencil,
 } from 'lucide-react';
 import { useToast } from '../ToastContext';
 import { useCompanySettings } from '../../context/CompanySettingsContext';
@@ -108,6 +109,11 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
   const [previewData, setPreviewData] = useState(null);
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
   const [previewError, setPreviewError] = useState('');
+  const [isEditingClient, setIsEditingClient] = useState(false);
+  const [clientNameInput, setClientNameInput] = useState('');
+  const [clientEmailInput, setClientEmailInput] = useState('');
+  const [clientPhoneInput, setClientPhoneInput] = useState('');
+  const [propertyAddressInput, setPropertyAddressInput] = useState('');
 
   // Reset cleanly whenever a new lead is passed
   useEffect(() => {
@@ -118,6 +124,11 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
       setBaseFee(String(initialFee));
       setDiscount('0');
       setModalMode('form');
+      setIsEditingClient(false);
+      setClientNameInput((lead?.customerName || lead?.clientName || lead?.name || 'Valued Client').trim());
+      setClientEmailInput((lead?.customerEmail || lead?.clientEmail || lead?.email || '').trim());
+      setClientPhoneInput((lead?.customerPhone || lead?.clientPhone || lead?.phone || '').trim());
+      setPropertyAddressInput((lead?.property || lead?.propertyAddress || lead?.address || 'Subject Property').trim());
     }
   }, [lead]);
 
@@ -133,11 +144,14 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
         baseFee: Math.max(0, parseFloat(baseFee) || 0),
         discount: Math.max(0, parseFloat(discount) || 0),
         surveyType,
-        clientName: (lead?.customerName || lead?.clientName || lead?.name || 'Valued Client').trim(),
-        clientEmail: (lead?.customerEmail || lead?.clientEmail || lead?.email || '').trim(),
-        propertyAddress: (lead?.property || lead?.propertyAddress || lead?.address || 'Subject Property').trim(),
+        clientName: (clientNameInput || lead?.customerName || lead?.clientName || lead?.name || 'Valued Client').trim(),
+        clientEmail: (clientEmailInput || lead?.customerEmail || lead?.clientEmail || lead?.email || '').trim(),
+        propertyAddress: (propertyAddressInput || lead?.property || lead?.propertyAddress || lead?.address || 'Subject Property').trim(),
         isLsdSource: lead?.source === 'Local Surveyors Direct',
         lsdEstimate: lead?.lsdEstimate || lead?.estimatedValue || null,
+        clientType: lead?.clientType,
+        clientCompanyName: lead?.clientCompanyName,
+        additionalClients: lead?.additionalClients,
       })
       .then((res) => {
         if (cancelled) return;
@@ -154,7 +168,7 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
     return () => {
       cancelled = true;
     };
-  }, [isOpen, modalMode, lead, baseFee, discount, surveyType]);
+  }, [isOpen, modalMode, lead, baseFee, discount, surveyType, clientNameInput, clientEmailInput, propertyAddressInput]);
 
   const { companySettings } = useCompanySettings();
   const vatRate = companySettings.vatStatus === 'REGISTERED' ? 0.2 : 0;
@@ -179,10 +193,10 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
   const totalAmount = subtotal + vatAmount;
   const combinedValuationAmount = totalAmount + 120.0;
 
-  const targetEmail = (lead?.customerEmail || lead?.clientEmail || lead?.email || '').trim();
-  const targetName = (lead?.customerName || lead?.clientName || lead?.name || 'Valued Client').trim();
-  const targetPhone = (lead?.customerPhone || lead?.clientPhone || lead?.phone || '').trim();
-  const targetAddress = (lead?.property || lead?.propertyAddress || lead?.address || 'Subject Property').trim();
+  const targetEmail = (clientEmailInput || lead?.customerEmail || lead?.clientEmail || lead?.email || '').trim();
+  const targetName = (clientNameInput || lead?.customerName || lead?.clientName || lead?.name || 'Valued Client').trim();
+  const targetPhone = (clientPhoneInput || lead?.customerPhone || lead?.clientPhone || lead?.phone || '').trim();
+  const targetAddress = (propertyAddressInput || lead?.property || lead?.propertyAddress || lead?.address || 'Subject Property').trim();
 
   const handleSendQuote = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
@@ -350,22 +364,69 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     Step 1 &bull; Recipient &amp; Property Details
                   </span>
-                  <span className="text-[10px] text-slate-400">From Lead Enquiry</span>
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingClient((v) => !v)}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#2563EB] hover:underline cursor-pointer"
+                  >
+                    <Pencil className="w-3 h-3" />
+                    <span>{isEditingClient ? 'Done Editing' : 'Edit Client Details'}</span>
+                  </button>
                 </div>
+                {isEditingClient ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3.5 bg-blue-50/50 rounded-2xl border border-blue-200">
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 mb-1">Client Name</label>
+                      <input
+                        type="text"
+                        value={clientNameInput}
+                        onChange={(e) => setClientNameInput(e.target.value)}
+                        className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 mb-1">Email Address</label>
+                      <input
+                        type="email"
+                        value={clientEmailInput}
+                        onChange={(e) => setClientEmailInput(e.target.value)}
+                        className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 mb-1">Telephone</label>
+                      <input
+                        type="text"
+                        value={clientPhoneInput}
+                        onChange={(e) => setClientPhoneInput(e.target.value)}
+                        className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 mb-1">Property Address</label>
+                      <input
+                        type="text"
+                        value={propertyAddressInput}
+                        onChange={(e) => setPropertyAddressInput(e.target.value)}
+                        className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs"
+                      />
+                    </div>
+                  </div>
+                ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 bg-slate-50/90 rounded-2xl border border-slate-200">
                   <div className="space-y-1">
                     <div className="flex items-center gap-1.5 text-slate-400 text-[10px] font-bold uppercase tracking-wider">
                       <User className="w-3 h-3 text-slate-500" />
                       <span>Client / Contact</span>
                     </div>
-                    <div className="font-bold text-slate-900 text-sm">{lead.customerName}</div>
+                    <div className="font-bold text-slate-900 text-sm">{targetName}</div>
                     <div className="text-slate-600 flex items-center gap-1.5 text-[11px]">
                       <Mail className="w-3 h-3 text-slate-400" />
-                      <span className="font-mono">{lead.customerEmail}</span>
+                      <span className="font-mono">{targetEmail}</span>
                     </div>
                     <div className="text-slate-500 flex items-center gap-1.5 text-[11px]">
                       <Phone className="w-3 h-3 text-slate-400" />
-                      <span className="font-mono">{lead.customerPhone}</span>
+                      <span className="font-mono">{targetPhone || '—'}</span>
                     </div>
                   </div>
 
@@ -406,6 +467,7 @@ export const SendQuoteModal = ({ isOpen, onClose, lead, onQuoteSent }) => {
                     )}
                   </div>
                 </div>
+                )}
               </div>
 
               {/* Step 2: Survey Type Selection */}

@@ -127,6 +127,10 @@ export const adminCrmAndLeadsApi = {
     leadsCache.invalidate();
     return api.post('/crm-and-leads/call-logs', callData);
   },
+  addClientNote: (noteData) => {
+    leadsCache.invalidate();
+    return api.post('/crm-and-leads/client-file/notes', noteData);
+  },
   addComplaint: (complaintData) => {
     leadsCache.invalidate();
     return api.post('/crm-and-leads/complaints', complaintData);
@@ -141,6 +145,25 @@ export const adminCrmAndLeadsApi = {
     if (jobId) qs.set('jobId', String(jobId));
     if (email) qs.set('email', String(email));
     return api.get(`/crm-and-leads/client-file?${qs.toString()}`);
+  },
+  archiveClientFile: (payload) => {
+    leadsCache.invalidate();
+    jobsCache.invalidate();
+    bucketsCache.invalidate();
+    statsCache.invalidate();
+    return api.post('/crm-and-leads/client-file/archive', payload);
+  },
+  updateClientFileDetails: (payload) => {
+    leadsCache.invalidate();
+    jobsCache.invalidate();
+    return api.patch('/crm-and-leads/client-file/details', payload);
+  },
+  deleteClientFile: (payload) => {
+    leadsCache.invalidate();
+    jobsCache.invalidate();
+    bucketsCache.invalidate();
+    statsCache.invalidate();
+    return api.post('/crm-and-leads/client-file/delete', payload);
   },
   importLsd: ({ mode = 'email', rawText }) => {
     leadsCache.invalidate();
