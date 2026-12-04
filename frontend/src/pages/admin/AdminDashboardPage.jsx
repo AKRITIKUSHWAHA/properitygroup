@@ -78,14 +78,13 @@ export const AdminDashboardPage = () => {
     { intervalMs: 20000 }
   );
 
-  const counters = summary?.counters || [
-    { id: 'not-viewed', label: 'Leads not viewed', count: 0, color: 'rose', route: '/admin/leads?filter=not-viewed' },
+  const counters = (summary?.counters || [
     { id: 'quotes-to-submit', label: 'Quotes to submit', count: 0, color: 'amber', route: '/admin/leads?filter=quotes-to-submit' },
     { id: 'terms-to-send', label: 'Terms to send', count: 0, color: 'indigo', route: '/admin/jobs?filter=terms-to-send' },
     { id: 'appointments-to-book', label: 'Appointments to book', count: 0, color: 'sky', route: '/admin/jobs?filter=appointments-to-book' },
     { id: 'appointments-to-confirm', label: 'Appointments to confirm', count: 0, color: 'violet', route: '/admin/jobs?filter=appointments-to-confirm' },
     { id: 'reports-to-submit', label: 'Reports to submit', count: 0, color: 'emerald', route: '/admin/jobs?filter=reports-to-submit' },
-  ];
+  ]).filter((c) => c.id !== 'not-viewed');
 
   const tiles = summary?.tiles || [
     { id: 'quotes', label: 'Quotes', count: 0, route: '/admin/quotes' },
@@ -118,9 +117,9 @@ export const AdminDashboardPage = () => {
         }
       />
 
-      {/* 6 Coloured Counters */}
+      {/* 5 Coloured Counters */}
       <section aria-label="Action counters">
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
           {counters.map((c) => (
             <StatCard
               key={c.id}
