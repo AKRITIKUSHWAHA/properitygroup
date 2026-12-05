@@ -237,9 +237,12 @@ export const dispatchQuoteAcceptance = async (quoteOrJob, customOverrides = {}) 
   }
 
   try {
+    const acceptBody = {};
+    if (quoteOrJob.propertyAddress) acceptBody.propertyAddress = String(quoteOrJob.propertyAddress).trim();
+    if (quoteOrJob.postcode) acceptBody.postcode = String(quoteOrJob.postcode).trim().toUpperCase();
     const resData = await api.post(
       `/customer/quotations/${encodeURIComponent(String(acceptTarget))}/accept`,
-      {}
+      acceptBody
     );
 
     const payload = resData?.data || resData || {};
@@ -547,7 +550,7 @@ Site inspection attended today by your surveyor, {{surveyor_name}}. Findings and
 What happens next:
 • Your surveyor is compiling detailed element observations, photographic defect evidence, and moisture readings.
 • The report will undergo our mandatory peer-review RICS Quality Assurance (QA) check.
-• Standard Delivery SLA: Your certified report will be released within 48 business hours.
+• Standard Delivery SLA: Your certified report will be released within 4-5 working days.
 
 Track your report status in real time:
 {{action_link}}
@@ -573,7 +576,7 @@ Phone: 0333 305 2777 • Email: info@njspropertygroup.com`;
     date: formattedTime,
     status: 'Delivered',
     body: resolvedBody,
-    preview: `Site inspection attended today by ${surveyorName}. Report compiling (48h turnaround SLA).`,
+    preview: `Site inspection attended today by ${surveyorName}. Report compiling (4-5 working days SLA).`,
     jobNo: jobNo,
   };
 

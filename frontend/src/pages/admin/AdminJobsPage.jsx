@@ -1290,7 +1290,7 @@ export const AdminJobsPage = () => {
         isOpen={!!selectedReportJob}
         onClose={() => setSelectedReportJob(null)}
         job={selectedReportJob}
-        onSent={() => fetchJobs()}
+        onSent={() => fetchBackendJobs()}
       />
 
       {/* Client Profile, Call Notes & Complaints Modal */}

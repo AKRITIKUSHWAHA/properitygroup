@@ -34,6 +34,7 @@ export const SendTermsModal = ({
   job = null,
   initialTemplateKey = null,
   onTermsSent = null,
+  onSent = null,
 }) => {
   const { addToast } = useToast();
   const { jobs, updateJob } = useJobs();
@@ -99,7 +100,7 @@ export const SendTermsModal = ({
   const [postcode, setPostcode] = useState('');
   const [baseFee, setBaseFee] = useState(700.0);
   const [selectedSurveyor, setSelectedSurveyor] = useState(SURVEYORS[0].name);
-  const [turnaroundTime, setTurnaroundTime] = useState('48 business hours from inspection');
+  const [turnaroundTime, setTurnaroundTime] = useState('4-5 working days from inspection');
   const [notes, setNotes] = useState('');
 
   // Expert Witness Editable Blanks (CPR Part 35)
@@ -275,6 +276,7 @@ export const SendTermsModal = ({
 
     // 3. Dispatch backend terms creation & email notification
     let emailSent = false;
+    let backendError = null;
     if (hasAuthToken() && currentJob?.id) {
       try {
         const resData = await api.post('/terms-and-documents/terms', {
@@ -284,9 +286,23 @@ export const SendTermsModal = ({
           clientName,
         });
         emailSent = Boolean(resData?.data?.emailSent || resData?.emailSent);
+        if (!emailSent) {
+          backendError = resData?.data?.emailError || resData?.emailError || null;
+        }
       } catch (err) {
-        console.error('Terms backend sync error:', err.message);
+        backendError = err?.response?.data?.message || err?.message || 'Failed to dispatch terms.';
+        console.error('Terms backend sync error:', backendError);
       }
+    }
+
+    if (backendError && !emailSent) {
+      addToast({
+        type: 'error',
+        title: 'Terms Dispatch Failed',
+        message: backendError,
+      });
+      setIsSubmitting(false);
+      return;
     }
 
     if (emailSent) {
@@ -299,12 +315,15 @@ export const SendTermsModal = ({
       addToast({
         type: 'warning',
         title: 'Email could not be delivered',
-        message: `Terms ${agreement.refNo} registered in portal, but email could not be delivered to ${signerEmail} (RESEND_API_KEY missing or invalid).`,
+        message: `Terms ${agreement.refNo} registered in portal, but email could not be delivered to ${signerEmail}.`,
       });
     }
 
     if (onTermsSent) {
       onTermsSent(agreement);
+    }
+    if (onSent) {
+      onSent(agreement);
     }
 
     setIsSubmitting(false);

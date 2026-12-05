@@ -1775,9 +1775,9 @@ export const AdminLeadsPage = () => {
                           const refreshed = await adminCrmAndLeadsApi.getLsdWebhookLogs({ limit: 50 });
                           setWebhookLogs(refreshed?.data?.logs || []);
                           refreshLeadsFromBackend();
-                          toast?.success({ title: 'Reprocessed', message: `Webhook log #${log.id} reprocessed.` });
+                          addToast({ type: 'success', title: 'Reprocessed', message: `Webhook log #${log.id} reprocessed.` });
                         } catch (err) {
-                          toast?.error({ title: 'Reprocess Failed', message: err?.message || 'Could not reprocess log.' });
+                          addToast({ type: 'error', title: 'Reprocess Failed', message: err?.message || 'Could not reprocess log.' });
                         } finally {
                           setReprocessingLogId(null);
                         }

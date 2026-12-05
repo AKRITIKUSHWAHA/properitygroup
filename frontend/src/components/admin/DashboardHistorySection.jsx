@@ -635,18 +635,18 @@ export function DashboardHistorySection() {
 
                 {/* Desktop Table */}
                 <div className="hidden md:block overflow-x-auto">
-                  <table className="w-full text-xs text-left">
+                  <table className="w-full text-[11px] text-left">
                     <thead className="bg-slate-50 text-slate-500 border-b border-slate-100">
                       <tr>
-                        <th className="px-3 py-2">Date (London)</th>
-                        <th className="px-3 py-2">Type</th>
-                        <th className="px-3 py-2">Customer</th>
-                        <th className="px-3 py-2">Property / Address</th>
-                        <th className="px-3 py-2">Reference</th>
-                        <th className="px-3 py-2">Sent By</th>
-                        <th className="px-3 py-2">Status</th>
-                        <th className="px-3 py-2">Email</th>
-                        <th className="px-3 py-2">Job File</th>
+                        <th className="px-1.5 py-2 whitespace-nowrap">Date (London)</th>
+                        <th className="px-1.5 py-2 whitespace-nowrap">Type</th>
+                        <th className="px-1.5 py-2">Customer</th>
+                        <th className="px-1.5 py-2">Property</th>
+                        <th className="px-1.5 py-2">Reference</th>
+                        <th className="px-1.5 py-2 whitespace-nowrap">Sent By</th>
+                        <th className="px-1.5 py-2 whitespace-nowrap">Status</th>
+                        <th className="px-1.5 py-2 whitespace-nowrap">Email</th>
+                        <th className="px-1.5 py-2 whitespace-nowrap">Job File</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -665,13 +665,13 @@ export function DashboardHistorySection() {
                       ) : (
                         sentLog.items.map((item) => (
                           <tr key={item.id} className="hover:bg-slate-50">
-                            <td className="px-3 py-2 whitespace-nowrap">{formatLondonDateTime(item.sentAt)}</td>
-                            <td className="px-3 py-2 font-semibold">{item.type}</td>
-                            <td className="px-3 py-2">{item.customer}</td>
-                            <td className="px-3 py-2">{item.propertyAddress}</td>
-                            <td className="px-3 py-2 font-mono">{item.reference}</td>
-                            <td className="px-3 py-2">{item.sentBy}</td>
-                            <td className="px-3 py-2">
+                            <td className="px-1.5 py-2 whitespace-nowrap">{formatLondonDateTime(item.sentAt)}</td>
+                            <td className="px-1.5 py-2 font-semibold whitespace-nowrap">{item.type}</td>
+                            <td className="px-1.5 py-2 max-w-[115px] truncate" title={item.customer || ''}>{item.customer}</td>
+                            <td className="px-1.5 py-2 max-w-[110px] truncate" title={item.propertyAddress || ''}>{item.propertyAddress}</td>
+                            <td className="px-1.5 py-2 font-mono max-w-[125px] truncate" title={item.reference || ''}>{item.reference}</td>
+                            <td className="px-1.5 py-2 whitespace-nowrap">{item.sentBy}</td>
+                            <td className="px-1.5 py-2 whitespace-nowrap">
                               <span
                                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                   item.status === 'Failed'
@@ -684,18 +684,18 @@ export function DashboardHistorySection() {
                                 {item.status}
                               </span>
                             </td>
-                            <td className="px-3 py-2">
+                            <td className="px-2 py-2 whitespace-nowrap">
                               <button
                                 type="button"
                                 onClick={() => setViewingSentItem(item)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0B1F4D] font-bold transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0B1F4D] font-bold transition-colors cursor-pointer"
                                 title="View email details & content"
                               >
                                 <Eye className="w-3 h-3 text-[#2563EB]" />
                                 <span>View</span>
                               </button>
                             </td>
-                            <td className="px-3 py-2">
+                            <td className="px-2 py-2 whitespace-nowrap">
                               {item.jobId ? (
                                 <button
                                   type="button"

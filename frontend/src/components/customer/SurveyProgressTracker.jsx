@@ -50,10 +50,16 @@ export const computeRICSStage = (job, apiTracking = null, userEmail = '') => {
     stage === 'PAID'
   );
 
+  const hasScheduledAppointment = Boolean(
+    (safeJob?.inspectionDate && !String(safeJob.inspectionDate).toLowerCase().includes('tbd')) ||
+    (Array.isArray(safeJob?.appointments) &&
+      safeJob.appointments.some((a) => ['SCHEDULED', 'CONFIRMED', 'COMPLETED'].includes(String(a?.status || '').toUpperCase())))
+  );
+
   let step = baseStep;
   if (termsSigned && step < 4) step = 4;
   if (invoicePaid && step < 5) step = 5;
-  if (safeJob?.date && !String(safeJob.date).toLowerCase().includes('tbd') && step < 6) step = 6;
+  if (hasScheduledAppointment && step < 6) step = 6;
 
   return step;
 };

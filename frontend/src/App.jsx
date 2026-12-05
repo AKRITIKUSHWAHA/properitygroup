@@ -16,8 +16,33 @@ import { BackendStatusBanner } from './components/common/BackendStatusBanner';
 // Core Landing Page - Statically loaded for instant First Contentful Paint
 import { HomePage } from './pages/public/HomePage';
 
-// Lazy loader helper for named exports
-const lazyNamed = (fn, name) => lazy(() => fn().then(m => ({ default: m[name] })));
+// Lazy loader helper for named exports (auto-recovers once on stale chunk after deploy)
+const lazyNamed = (fn, name) =>
+  lazy(() =>
+    fn()
+      .then((m) => {
+        if (typeof window !== 'undefined') {
+          sessionStorage.removeItem('njs_chunk_reload_once');
+        }
+        return { default: m[name] };
+      })
+      .catch((err) => {
+        const msg = String(err?.message || err || '');
+        const isChunkErr =
+          msg.includes('dynamically imported module') ||
+          msg.includes('Importing a module script failed') ||
+          msg.includes('Loading chunk');
+        if (isChunkErr && typeof window !== 'undefined') {
+          const key = 'njs_chunk_reload_once';
+          if (!sessionStorage.getItem(key)) {
+            sessionStorage.setItem(key, '1');
+            window.location.reload();
+            return new Promise(() => {});
+          }
+        }
+        throw err;
+      })
+  );
 
 // Public Marketing Subpages (Lazy loaded on demand)
 const HomebuyerSurveyPage = lazyNamed(() => import('./pages/public/HomebuyerSurveyPage'), 'HomebuyerSurveyPage');

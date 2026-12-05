@@ -1973,8 +1973,32 @@ export const CustomerQuotationsPage = () => {
   const [apiQuotes, setApiQuotes] = useState([]);
   const [acceptingQuoteId, setAcceptingQuoteId] = useState(null);
   const [confirmQuote, setConfirmQuote] = useState(null);
+  const [acceptAddressInput, setAcceptAddressInput] = useState('');
+  const [acceptPostcodeInput, setAcceptPostcodeInput] = useState('');
   const [acceptedSuccessQuote, setAcceptedSuccessQuote] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    if (!confirmQuote) {
+      setAcceptAddressInput('');
+      setAcceptPostcodeInput('');
+      return;
+    }
+    const rawAddr = String(
+      confirmQuote.property ||
+      confirmQuote.rawQuote?.job?.propertyAddress ||
+      confirmQuote.rawQuote?.lead?.propertyAddress ||
+      ''
+    ).trim();
+    const rawPc = String(
+      confirmQuote.postcode ||
+      confirmQuote.rawQuote?.job?.postcode ||
+      confirmQuote.rawQuote?.lead?.postcode ||
+      ''
+    ).trim().toUpperCase();
+    setAcceptAddressInput(rawAddr && rawAddr !== 'Subject Property' ? rawAddr : '');
+    setAcceptPostcodeInput(rawPc && rawPc !== 'N/A' ? rawPc : '');
+  }, [confirmQuote]);
 
   // Sync with live quote updates across tabs
   useEffect(() => {
@@ -2297,6 +2321,24 @@ export const CustomerQuotationsPage = () => {
   // SurveyBooker Trigger 2 Acceptance Handler
   const handleAcceptQuote = async (targetQuote) => {
     if (!targetQuote) return;
+    const resolvedAddress = String(acceptAddressInput || targetQuote.property || '').trim();
+    const resolvedPostcode = String(
+      acceptPostcodeInput ||
+      targetQuote.postcode ||
+      targetQuote.rawQuote?.job?.postcode ||
+      targetQuote.rawQuote?.lead?.postcode ||
+      ''
+    ).trim().toUpperCase();
+
+    if (!resolvedAddress || resolvedAddress === 'Subject Property' || !resolvedPostcode || resolvedPostcode === 'N/A') {
+      addToast({
+        type: 'error',
+        title: 'Address & Postcode Required',
+        message: 'Please enter both the Property Address and Postcode below to accept this quotation.',
+      });
+      return;
+    }
+
     setAcceptingQuoteId(targetQuote.id);
 
     try {
@@ -2311,8 +2353,9 @@ export const CustomerQuotationsPage = () => {
         refNo: targetQuote.reference || targetQuote.id,
         client: user?.name || userName || 'Valued Client',
         clientEmail: userEmail || user?.email || 'customer@demo.com',
-        property: targetQuote.property,
-        propertyAddress: targetQuote.property,
+        property: resolvedAddress,
+        propertyAddress: resolvedAddress,
+        postcode: resolvedPostcode,
         surveyType: targetQuote.surveyType,
         totalAmount: rawTotal,
         total: targetQuote.total,
@@ -2619,6 +2662,34 @@ export const CustomerQuotationsPage = () => {
               <div className="pt-2 border-t border-blue-200/60 flex items-center justify-between font-mono">
                 <span className="text-slate-500">Total Fixed Fee (Inc. 20% VAT):</span>
                 <span className="text-base font-black text-[#0B1F4D]">{confirmQuote.total}</span>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200 space-y-2.5">
+              <p className="font-bold text-slate-800">Confirm Property Address &amp; Postcode *</p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div className="sm:col-span-2">
+                  <label className="block text-[10px] font-bold text-slate-600 mb-1">Property Address *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. 18 Highfield Avenue"
+                    value={acceptAddressInput}
+                    onChange={(e) => setAcceptAddressInput(e.target.value)}
+                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-600 mb-1">Postcode *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. UB2 2ED"
+                    value={acceptPostcodeInput}
+                    onChange={(e) => setAcceptPostcodeInput(e.target.value.toUpperCase())}
+                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono text-slate-900 uppercase focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
               </div>
             </div>
 
